@@ -266,6 +266,7 @@ final class GameScene: SKScene {
     private var skyRow: SKNode?
     private var birdTextures = [SKTexture(), SKTexture(), SKTexture()]
     private var birdColor = "yellow"
+    private var customBirdColors: BirdColors?
     private var isNight = false
 
     // MARK: Feedback
@@ -336,9 +337,6 @@ final class GameScene: SKScene {
 
     private let tapTapTexture =
         Assets.shared.sprites.textureNamed("taptap")
-
-    private let defaultBirdTexture =
-        Assets.shared.sprites.textureNamed("yellow-bird-1")
 
     private let playButtonTexture =
         Assets.shared.sprites.textureNamed("flappyplay")
@@ -579,9 +577,7 @@ final class GameScene: SKScene {
 
     private func makeBird() -> SKSpriteNode {
         SKSpriteNode(
-            texture: defaultBirdTexture.then {
-                $0.filteringMode = .nearest
-            }
+            texture: BirdArt.textures(.yellow)[0]
         ).then {
             $0.setScale(Constants.birdScale)
             $0.zPosition = GameZPosition.bird
@@ -882,7 +878,13 @@ final class GameScene: SKScene {
 
     // MARK: Bird
 
+    /// Picks a bird for the next round.
     private func updateBirdTextures() {
+        if settings[.randomColors] {
+            useBird("custom", colors: .random())
+            return
+        }
+
         let randomValue = Float.random(in: 0..<1)
         let color: String
 
@@ -917,18 +919,18 @@ final class GameScene: SKScene {
         useBird(color)
     }
 
-    private func useBird(_ color: String) {
-        birdColor = color
-        setBirdTextures("\(color)-bird")
+    /// Uses a bird by name, or one with its own colors.
+    private func useBird(_ name: String, colors: BirdColors? = nil) {
+        birdColor = name
+        customBirdColors = colors
+        paintBird(colors ?? BirdColors(named: name))
     }
 
-    private func setBirdTextures(_ name: String) {
-        birdTextures = (1...3).map {
-            Assets.shared.sprites.textureNamed("\(name)-\($0)").then {
-                $0.filteringMode = .nearest
-            }
-        }
+    private func paintBird(_ colors: BirdColors) {
+        birdTextures = BirdArt.textures(colors)
 
+        // The animation doesn't run while the bird is stopped.
+        bird.texture = birdTextures[0]
         applyBirdAnimation()
     }
 
@@ -1252,7 +1254,12 @@ final class GameScene: SKScene {
         let seed = UInt64.random(in: .min ... .max)
 
         recorder = settings[.saveReplays]
-            ? ReplayRecorder(seed: seed, birdColor: birdColor, isNight: isNight)
+            ? ReplayRecorder(
+                seed: seed,
+                birdColor: birdColor,
+                customColors: customBirdColors,
+                isNight: isNight
+            )
             : nil
 
         flapCount = 0
@@ -1780,7 +1787,10 @@ final class GameScene: SKScene {
         addChild(controls)
         replayControls = controls
 
-        useBird(player.replay.birdColor)
+        useBird(
+            player.replay.birdColor,
+            colors: player.replay.customColors
+        )
         showSky(isNight: player.replay.isNight)
 
         replayPlayer = player
@@ -1951,6 +1961,8 @@ final class GameScene: SKScene {
         switch setting {
         case .adaptiveBackground:
             updateSky()
+        case .randomColors:
+            updateBirdTextures()
         case .legacySprites:
             updatePipeTextures()
         #if !os(watchOS)
@@ -2493,7 +2505,7 @@ final class GameScene: SKScene {
     }
 
     private func enableSuperBird() {
-        setBirdTextures("super-bird")
+        paintBird(.superBird)
     }
 
     private func handlePipeCollision() {

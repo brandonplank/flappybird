@@ -14,6 +14,7 @@ enum GameSetting: String, CaseIterable {
     // Raw values are the UserDefaults keys. Don't rename them.
     case sounds = "playSounds"
     case newBirds
+    case randomColors
     case haptics
     case scorePop
     case adaptiveBackground
@@ -27,6 +28,7 @@ enum GameSetting: String, CaseIterable {
         switch self {
         case .sounds: return ["SOUND"]
         case .newBirds: return ["NEW BIRDS"]
+        case .randomColors: return ["RANDOM", "COLORS"]
         case .haptics: return ["HAPTICS"]
         case .scorePop: return ["SCORE POP"]
         case .adaptiveBackground: return ["ADAPTIVE", "BACKGROUND"]
@@ -45,6 +47,9 @@ enum GameSetting: String, CaseIterable {
         case .newBirds:
             return "Adds green, peach and purple birds, and a rare one, " +
                 "to the red, blue and yellow."
+        case .randomColors:
+            return "Paints a bird in brand new colors every round, " +
+                "in place of the usual ones."
         case .haptics:
             return "Vibrates when you score, crash or press a button."
         case .scorePop:
@@ -73,7 +78,8 @@ enum GameSetting: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .sounds, .newBirds, .haptics, .scorePop, .saveReplays, .telemetry: return true
-        case .adaptiveBackground, .classicPhysics, .legacySprites: return false
+        case .randomColors, .adaptiveBackground, .classicPhysics, .legacySprites:
+            return false
         }
     }
 

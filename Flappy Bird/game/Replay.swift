@@ -43,6 +43,9 @@ struct Replay: Codable, Identifiable {
     /// Nil in replays saved before favorites were added.
     var isFavorite: Bool?
 
+    /// The bird's colors, if it isn't one of the birds with a name.
+    var customColors: BirdColors?
+
     var seed: UInt64 { UInt64(bitPattern: seedBits) }
 
     var summary: Summary {
@@ -69,6 +72,7 @@ struct ReplayFrame {
 struct ReplayRecorder {
     private let seed: UInt64
     private let birdColor: String
+    private let customColors: BirdColors?
     private let isNight: Bool
 
     private var flaps = [TimeInterval]()
@@ -77,9 +81,15 @@ struct ReplayRecorder {
     private var frames = Data()
     private var lastTick = 0
 
-    init(seed: UInt64, birdColor: String, isNight: Bool) {
+    init(
+        seed: UInt64,
+        birdColor: String,
+        customColors: BirdColors? = nil,
+        isNight: Bool
+    ) {
         self.seed = seed
         self.birdColor = birdColor
+        self.customColors = customColors
         self.isNight = isNight
     }
 
@@ -128,7 +138,8 @@ struct ReplayRecorder {
             flaps: flaps,
             points: points,
             crashTime: crashTime ?? .infinity,
-            frames: frames
+            frames: frames,
+            customColors: customColors
         )
     }
 }

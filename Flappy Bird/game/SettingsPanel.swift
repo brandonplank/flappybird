@@ -42,7 +42,7 @@ final class SettingsPanel: PixelPanel {
         static let infoScale: CGFloat = 1.5
         static let versionX: CGFloat = 0
         #else
-        static let rowsPerPage = 9
+        static let rowsPerPage = 10
         static let controlScale: CGFloat = 1
 
         static let headerY: CGFloat = 25
