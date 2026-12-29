@@ -33,6 +33,12 @@ With **Moving Pipes** switched on in the settings, the pipes start going up and 
 that get that far are marked `MOVING` in the replays (`AUTO-M` for the autopilot) and have their own best
 score.
 
+### Developer menu
+Debug builds have a `DEV` button in the top right corner. It opens a menu with the autopilot, invincibility,
+pipes that move from the start, a fixed level seed, hitboxes and a frame rate counter. Tapping it during a
+round pauses first. The choices last until the app closes. Rounds played with invincibility, early moving pipes
+or a fixed seed don't count toward the best score or the stats.
+
 ## Installation
 The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/crypticplank/flappybird/releases).
 

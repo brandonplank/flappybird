@@ -275,6 +275,26 @@ final class GameScene: SKScene {
     private var autopilotLabel: SKNode?
     private var autopilotLabelText: String?
 
+    // MARK: Developer Menu
+
+    private var devOptions = DevOptions()
+    private var devPanel: DevPanel?
+
+    /// Whether the developer menu changed any of this round.
+    private var isDevRound = false
+
+    private lazy var devButton = SKSpriteNode.pixelArt("dev").then {
+        $0.name = DevPanel.openButtonName
+        $0.setScale(Constants.pauseButtonScale)
+        // Above the pause overlay, below the panels, which cover the corner on
+        // a watch.
+        $0.zPosition = GameZPosition.resultText + 4.5
+    }
+
+    /// Rounds that weren't played fairly don't count toward the best score or
+    /// the stats.
+    private var countsTowardScores: Bool { !isAutopilotRound && !isDevRound }
+
     // MARK: Stats
 
     private var statsPanel: StatsPanel?
@@ -606,6 +626,7 @@ final class GameScene: SKScene {
         addChild(playButton)
         addChild(selectionCursor)
         pauseButton.removeFromParent()
+        showDevButton()
 
         score = 0
 
@@ -1260,9 +1281,29 @@ final class GameScene: SKScene {
             return
         }
 
+        if let option = name.flatMap(DevOption.init(buttonName:)) {
+            toggleDevOption(option)
+            return
+        }
+
+        if let key = name.flatMap(DevKey.init(buttonName:)) {
+            pressDevKey(key)
+            return
+        }
+
         switch name {
         case "play":
             handlePlayTap()
+
+        case DevPanel.openButtonName:
+            handleDevTap()
+
+        case DevPanel.seedButtonName:
+            pressFeedback()
+            showDevPanel(.seed)
+
+        case DevPanel.backButtonName:
+            handleDevBack()
 
         case "pause":
             handlePauseTap()
@@ -1340,7 +1381,7 @@ final class GameScene: SKScene {
     }
 
     private func handleGameTap() {
-        guard !isPausedByUser else {
+        guard !isPausedByUser, devPanel == nil else {
             return
         }
 
@@ -1381,10 +1422,17 @@ final class GameScene: SKScene {
         autopilot = makeAutopilot()
         lastAutopilotFlap = 0
 
-        let firstMovingPipe = settings[.movingPipes] ? PipeMotion.stillPipes : nil
+        isDevRound = devOptions.changesRound
+
+        let firstMovingPipe = devOptions[.movingPipes]
+            ? 0
+            : settings[.movingPipes] ? PipeMotion.stillPipes : nil
 
         // A new level every round.
-        let seed = UInt64.random(in: .min ... .max)
+        let seed = devOptions[.fixedSeed]
+            ? devOptions.seed
+            : UInt64.random(in: .min ... .max)
+        devOptions.lastSeed = seed
 
         recorder = settings[.saveReplays]
             ? ReplayRecorder(
@@ -1540,7 +1588,7 @@ final class GameScene: SKScene {
             crashTime = roundTime
             recordStats()
 
-            if !isAutopilotRound, score > ResultBoard.bestScore(scoreCategory) {
+            if countsTowardScores, score > ResultBoard.bestScore(scoreCategory) {
                 ResultBoard.setBestScore(score, scoreCategory)
             }
         }
@@ -1577,6 +1625,7 @@ final class GameScene: SKScene {
 
         pauseMenu.removeFromParent()
         settingsNode.removeFromParent()
+        closeDevPanel()
 
         pauseOverlay.run(
             .sequence([
@@ -1861,7 +1910,7 @@ final class GameScene: SKScene {
     // MARK: Stats
 
     private func recordStats() {
-        guard !isAutopilotRound else {
+        guard countsTowardScores else {
             return
         }
 
@@ -2046,6 +2095,7 @@ final class GameScene: SKScene {
         showSky(isNight: player.replay.isNight)
 
         replayPlayer = player
+        devButton.removeFromParent()
         updateAutopilotLabel()
         startLevel(
             seed: player.replay.seed,
@@ -2241,7 +2291,7 @@ final class GameScene: SKScene {
     /// Can be switched on from the home and game over screens, or before the
     /// first flap, and off at any time.
     func toggleAutopilot() {
-        guard replayPlayer == nil, !isPausedByUser else {
+        guard replayPlayer == nil, !isPausedByUser, devPanel == nil else {
             return
         }
 
@@ -2257,6 +2307,7 @@ final class GameScene: SKScene {
         }
 
         isAutopilotOn.toggle()
+        devOptions[.autopilot] = isAutopilotOn
         updateAutopilotLabel()
         pressFeedback()
     }
@@ -2341,8 +2392,189 @@ final class GameScene: SKScene {
         return CGPoint(
             x: corner.x + Self.smallPauseButtonTexture.size().width *
                 Constants.pauseButtonScale / 2,
-            y: corner.y
+            // The developer button has the corner.
+            y: corner.y - (DevOptions.isAvailable ? devButton.height / 2 + 15 : 0)
         )
+    }
+
+    // MARK: Developer Menu
+
+    /// Puts the button in the top right corner, in builds that have it.
+    private func showDevButton() {
+        guard DevOptions.isAvailable, devButton.parent == nil else {
+            return
+        }
+
+        devButton.position = cornerPosition(isRight: true)
+        addChild(devButton)
+    }
+
+    /// Works on the home and game over screens, before the first flap, and
+    /// during a round, which it pauses.
+    private func handleDevTap() {
+        guard !Self.hitButton,
+              devPanel == nil,
+              statsPanel == nil,
+              replayPanel == nil,
+              replayPlayer == nil,
+              settingsNode.parent == nil else {
+            return
+        }
+
+        if isWaitingToStart || playButton.parent != nil ||
+            (isPausedByUser && !isCountingDown) {
+            pressFeedback()
+        } else {
+            handlePauseTap()
+
+            // The bird has crashed, and the results aren't there yet.
+            guard isPausedByUser else {
+                return
+            }
+        }
+
+        Self.hitButton = true
+
+        if isWaitingToStart {
+            setStartUIHidden(true)
+        } else {
+            hideMenu()
+        }
+
+        showDevPanel(.options)
+        unlockButtons()
+    }
+
+    private func setStartUIHidden(_ isHidden: Bool) {
+        [bird, tapTap, getReady, scoreLabelNode].forEach { $0.isHidden = isHidden }
+    }
+
+    private func showDevPanel(_ page: DevPanel.Page) {
+        let isOpen = devPanel != nil
+        closeDevPanel()
+
+        let panel = DevPanel(options: devOptions, page: page)
+        panel.zPosition = GameZPosition.resultText + 5
+        panel.position = panelPosition
+        devPanel = panel
+
+        if isOpen {
+            // Only the page changes.
+            panel.setScale(Constants.settingsPanelScale)
+            addChild(panel)
+        } else {
+            openPanel(panel)
+        }
+    }
+
+    private func closeDevPanel() {
+        devPanel?.removeFromParent()
+        devPanel = nil
+    }
+
+    private func handleDevBack() {
+        guard let devPanel, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+
+        if devPanel.page == .seed {
+            showDevPanel(.options)
+            return
+        }
+
+        closeDevPanel()
+
+        if isWaitingToStart {
+            setStartUIHidden(false)
+        } else {
+            showMenu()
+        }
+    }
+
+    private func toggleDevOption(_ option: DevOption) {
+        devOptions[option].toggle()
+        let isOn = devOptions[option]
+
+        devPanel?.setToggle(option, isOn: isOn)
+        pressFeedback()
+
+        switch option {
+        case .autopilot:
+            isAutopilotOn = isOn
+            updateAutopilotLabel()
+
+            // It can take over a paused round.
+            if isOn, isPausedByUser {
+                isAutopilotRound = true
+                recorder?.isAutopilot = true
+            }
+        case .invincible:
+            bird.physicsBody?.collisionBitMask = birdCollisions
+
+            if isPausedByUser {
+                isDevRound = true
+            }
+        case .movingPipes, .fixedSeed:
+            // From the next round on.
+            break
+        case .hitboxes, .performance:
+            #if !os(watchOS)
+            view?.showsPhysics = devOptions[.hitboxes]
+            view?.showsFPS = devOptions[.performance]
+            view?.showsNodeCount = devOptions[.performance]
+            #endif
+        }
+    }
+
+    /// Editing the seed also switches it on.
+    private func pressDevKey(_ key: DevKey) {
+        guard let devPanel, devPanel.page == .seed else {
+            return
+        }
+
+        guard key != .done else {
+            handleDevBack()
+            return
+        }
+
+        pressFeedback()
+
+        switch key {
+        case .digit(let digit):
+            let (tens, isTooBig) = devOptions.seed.multipliedReportingOverflow(by: 10)
+            let (seed, isStillTooBig) = tens.addingReportingOverflow(digit)
+
+            guard !isTooBig, !isStillTooBig else {
+                return
+            }
+
+            devOptions.seed = seed
+        case .delete:
+            devOptions.seed /= 10
+        case .clear:
+            devOptions.seed = 0
+        case .random:
+            devOptions.seed = .random(in: .min ... .max)
+        case .last:
+            guard let lastSeed = devOptions.lastSeed else {
+                return
+            }
+
+            devOptions.seed = lastSeed
+        case .done:
+            break
+        }
+
+        devOptions[.fixedSeed] = true
+        devPanel.showSeed(devOptions.seed)
+    }
+
+    private var birdCollisions: UInt32 {
+        devOptions[.invincible]
+            ? PhysicsCategory.land
+            : PhysicsCategory.land | PhysicsCategory.pipe
     }
 
     // MARK: GitHub
@@ -2873,7 +3105,7 @@ final class GameScene: SKScene {
         }
 
         resultNode.setScale(0)
-        resultNode.countsAsBest = !isAutopilotRound
+        resultNode.countsAsBest = countsTowardScores
         resultNode.category = scoreCategory
         resultNode.score = score
         addChild(resultNode)
@@ -2927,6 +3159,8 @@ final class GameScene: SKScene {
         stopCountdown()
         physicsWorld.speed = 1
         settingsNode.removeFromParent()
+        closeDevPanel()
+        showDevButton()
 
         [
             pauseButton, pauseMenu, pauseOverlay,
@@ -2964,9 +3198,7 @@ final class GameScene: SKScene {
 
         bird.physicsBody?.isDynamic = false
         bird.physicsBody?.velocity = .zero
-        bird.physicsBody?.collisionBitMask =
-            PhysicsCategory.land |
-            PhysicsCategory.pipe
+        bird.physicsBody?.collisionBitMask = birdCollisions
 
         hasHitGround = false
         isGameOver = false
@@ -3079,6 +3311,10 @@ extension GameScene: SKPhysicsContactDelegate {
             }
         }
 
+        guard !devOptions[.invincible] || isShowingGameOver else {
+            return
+        }
+
         if !isShowingGameOver &&
             isContact(
                 contact,
@@ -3178,12 +3414,18 @@ extension GameScene {
 
     /// The buttons that can be chosen right now. Empty during play.
     private var selectableButtons: [SKNode] {
+        if let devPanel {
+            return devPanel.buttons
+        }
+
         if settingsNode.parent != nil {
             return settingsNode.buttons
         }
 
         if isPausedByUser {
-            return pauseMenu.parent == nil ? [] : pauseMenu.buttons
+            return pauseMenu.parent == nil
+                ? []
+                : pauseMenu.buttons + [devButton].filter { $0.parent != nil }
         }
 
         if let replayPanel {
@@ -3198,7 +3440,12 @@ extension GameScene {
             return replayControls.buttons + [exitReplayButton]
         }
 
-        return ([playButton] + menuRow(withGitHub: true))
+        // The others are only there along with the play button.
+        guard playButton.parent != nil else {
+            return []
+        }
+
+        return ([playButton] + menuRow(withGitHub: true) + [devButton])
             .filter { $0.parent === self }
     }
 
@@ -3259,6 +3506,11 @@ extension GameScene {
     /// go back from, so that the system can handle the press.
     @discardableResult
     func backAction() -> Bool {
+        if devPanel != nil {
+            handleDevBack()
+            return true
+        }
+
         if settingsNode.parent != nil {
             if settingsNode.isShowingInfo {
                 closeSettingInfo()
@@ -3317,6 +3569,7 @@ extension GameScene {
         pauseButton.position = pauseButtonPosition()
         exitReplayButton.position = pauseButtonPosition()
         autopilotLabel?.position = autopilotLabelPosition()
+        devButton.position = cornerPosition(isRight: true)
     }
 
     private func scenePosition(of node: SKNode) -> CGPoint {
@@ -3371,6 +3624,7 @@ extension GameScene {
         static let returnKey: UInt16 = 36
         static let p: UInt16 = 35
         static let space: UInt16 = 49
+        static let delete: UInt16 = 51
         static let escape: UInt16 = 53
         static let left: UInt16 = 123
         static let right: UInt16 = 124
@@ -3410,8 +3664,17 @@ extension GameScene {
         case Key.p:
             if !isRepeat { togglePause() }
 
+        case Key.delete where devPanel != nil:
+            pressDevKey(.delete)
+
         default:
-            super.keyDown(with: event)
+            if devPanel != nil,
+               let digit = event.characters.flatMap({ UInt64($0) }),
+               digit < 10 {
+                pressDevKey(.digit(digit))
+            } else {
+                super.keyDown(with: event)
+            }
         }
     }
 }
@@ -3437,6 +3700,7 @@ extension GameScene {
 
         addChild(camera)
         self.camera = camera
+        viewDidResize()
     }
 
     /// Handles a tap given as a fraction of the screen, from the top left.
@@ -3477,9 +3741,19 @@ extension GameScene {
             return
         }
 
-        let buttons = pauseButton.parent == nil
+        if let devPanel {
+            if let name = devPanel.controlName(
+                near: convert(location, to: devPanel)
+            ) {
+                performAction(named: name)
+            }
+
+            return
+        }
+
+        let buttons = (pauseButton.parent == nil
             ? selectableButtons
-            : [pauseButton]
+            : [pauseButton]) + [devButton]
 
         let hit = buttons.first { button in
             guard let parent = button.parent else {

@@ -110,7 +110,7 @@ struct ReplayRecorder {
     private let birdColor: String
     private let customColors: BirdColors?
     private let isNight: Bool
-    private let isAutopilot: Bool
+    var isAutopilot: Bool
     private let firstMovingPipe: Int?
 
     private var flaps = [TimeInterval]()

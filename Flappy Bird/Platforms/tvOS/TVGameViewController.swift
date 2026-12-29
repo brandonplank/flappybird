@@ -41,6 +41,11 @@ final class TVGameViewController: UIViewController {
         }
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        scene.viewDidResize()
+    }
+
     func pauseGame() {
         scene.pauseGame()
     }
