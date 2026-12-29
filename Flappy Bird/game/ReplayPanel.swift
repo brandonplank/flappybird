@@ -231,10 +231,20 @@ final class ReplayPanel: PixelPanel {
         }
     }
 
+    /// Short enough to leave room for a big score.
+    private static func title(of replay: Replay.Summary) -> String {
+        switch (replay.category, replay.isAutopilot) {
+        case (.still, false): return "SCORE"
+        case (.still, true): return "AUTO"
+        case (.moving, false): return "MOVING"
+        case (.moving, true): return "AUTO-M"
+        }
+    }
+
     private func addRow(_ replay: Replay.Summary, y: CGFloat) {
         let isPending = replay.id == pendingDeletion
         let score = (Layout.playX == nil ? "> " : "") + 
-            "\(replay.isAutopilot ? "AUTO" : "SCORE") \(replay.score)"
+            "\(Self.title(of: replay)) \(replay.score)"
 
         addLabel(
             [

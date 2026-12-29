@@ -122,7 +122,14 @@ final class GameScene: SKScene {
         // In scene units, and units per second.
         static let pipeSpeed: CGFloat = 200
         static let pipeSpacing: CGFloat = 200
+        /// The pipe groups are this far below the bottom of the scene.
+        static let pipeGroupY: CGFloat = -352
         static let firstPipeDistance: CGFloat = 500
+
+        // For the pipes that are on a wide screen when the round starts. They
+        // are in place well before the bird gets to the first one.
+        static let pipeEntranceDuration: TimeInterval = 0.6
+        static let pipeEntranceDelay: TimeInterval = 0.15
 
         // After a hitch, slow down rather than jump ahead.
         static let longestFrame: TimeInterval = 0.1
@@ -193,9 +200,42 @@ final class GameScene: SKScene {
     
     // MARK: Level
 
-    /// The pipes ahead, with the position each one had when the round started.
-    private var activePipes = [(node: SKNode, startX: CGFloat, gapBottom: CGFloat)]()
+    private struct Pipe {
+        let index: Int
+        let node: SKNode
+        let up: SKNode
+        let down: SKNode
+
+        /// The position it had when the round started.
+        let startX: CGFloat
+
+        /// Where the gap starts while the pipe is still.
+        let gapBottom: CGFloat
+    }
+
+    private var activePipes = [Pipe]()
+
+    /// Nil if all pipes stay still.
+    private var pipeMotion: PipeMotion?
     private var pipeCount = 0
+
+    /// The name of the way the pipes move, for a moment.
+    private var actLabel: SKNode?
+    private var lastAnnouncedPipe = -1
+
+    /// The pipes sliding in from the top and bottom at the start of a round.
+    private var enteringPipes = [PipeEntrance]()
+    private var entranceTime: TimeInterval = 0
+    private var lastEntranceUpdate: TimeInterval?
+
+    /// A half of a pipe on its way to its place.
+    private struct PipeEntrance {
+        let node: SKNode
+        let finalY: CGFloat
+        /// From the final place to just out of sight.
+        let offset: CGFloat
+        let delay: TimeInterval
+    }
     private var pipeRandom = SeededRandomNumberGenerator(seed: 0)
 
     // MARK: Round Clock
@@ -1107,6 +1147,7 @@ final class GameScene: SKScene {
         }
 
         advanceRound(to: currentTime)
+        advancePipeEntrance(to: currentTime)
         flyAutopilot()
         updateSelectionCursor()
 
@@ -1304,6 +1345,8 @@ final class GameScene: SKScene {
         autopilot = makeAutopilot()
         lastAutopilotFlap = 0
 
+        let firstMovingPipe = settings[.movingPipes] ? PipeMotion.stillPipes : nil
+
         // A new level every round.
         let seed = UInt64.random(in: .min ... .max)
 
@@ -1313,12 +1356,13 @@ final class GameScene: SKScene {
                 birdColor: birdColor,
                 customColors: customBirdColors,
                 isNight: isNight,
-                isAutopilot: isAutopilotRound
+                isAutopilot: isAutopilotRound,
+                firstMovingPipe: firstMovingPipe
             )
             : nil
 
         flapCount = 0
-        startLevel(seed: seed)
+        startLevel(seed: seed, firstMovingPipe: firstMovingPipe)
 
         bird.physicsBody?.isDynamic = true
 
@@ -1685,7 +1729,8 @@ final class GameScene: SKScene {
     private func showStats() {
         let panel = StatsPanel(
             stats: .load(),
-            bestScore: ResultBoard.bestScore()
+            bestScore: ResultBoard.bestScore(.still),
+            bestMovingScore: ResultBoard.bestScore(.moving)
         )
         panel.zPosition = settingsNode.zPosition
         panel.position = panelPosition
@@ -1852,7 +1897,10 @@ final class GameScene: SKScene {
 
         replayPlayer = player
         updateAutopilotLabel()
-        startLevel(seed: player.replay.seed)
+        startLevel(
+            seed: player.replay.seed,
+            firstMovingPipe: player.replay.movingPipesStart
+        )
         applyReplaySpeed()
 
         Self.hitButton = false
@@ -2092,12 +2140,11 @@ final class GameScene: SKScene {
             return
         }
 
-        let gaps = activePipes.map {
-            Autopilot.Gap(
-                x: $0.node.position.x - bird.position.x,
-                bottom: $0.gapBottom,
-                top: $0.gapBottom + Constants.verticalPipeGap
-            )
+        let gaps = activePipes.map { pipe in
+            Autopilot.Gap(x: pipe.node.position.x - bird.position.x) {
+                [unowned self, roundTime] in
+                gapEdges(of: pipe, at: roundTime + $0)
+            }
         }
 
         if autopilot.shouldFlap(
@@ -2284,21 +2331,90 @@ final class GameScene: SKScene {
     // MARK: Pipes
 
     /// Builds a level and starts the round clock.
-    private func startLevel(seed: UInt64) {
+    private func startLevel(seed: UInt64, firstMovingPipe: Int?) {
         clearPipes()
         pipeRandom = SeededRandomNumberGenerator(seed: seed)
+        pipeMotion = firstMovingPipe.map {
+            makePipeMotion(seed: seed, firstMovingPipe: $0)
+        }
 
         roundTime = 0
         lastUpdateTime = nil
         isRoundRunning = true
 
         updatePipes(at: 0)
+        startPipeEntrance()
     }
 
     private func clearPipes() {
         pipes.removeAllChildren()
         activePipes = []
         pipeCount = 0
+        enteringPipes = []
+        actLabel?.removeFromParent()
+        actLabel = nil
+        lastAnnouncedPipe = -1
+    }
+
+    /// Hides the pipes that are already on the screen, which only wide ones
+    /// have. The rest come in from the right.
+    private func startPipeEntrance() {
+        entranceTime = 0
+        lastEntranceUpdate = nil
+
+        let groundTop = groundTexture.height * 2
+
+        enteringPipes = activePipes.flatMap { pipe -> [PipeEntrance] in
+            let delay = Double(pipe.index) * Constants.pipeEntranceDelay
+
+            return [
+                PipeEntrance(
+                    node: pipe.up,
+                    finalY: pipe.up.position.y,
+                    offset: groundTop - pipe.gapBottom,
+                    delay: delay
+                ),
+                PipeEntrance(
+                    node: pipe.down,
+                    finalY: pipe.down.position.y,
+                    offset: height - pipe.gapBottom - Constants.verticalPipeGap,
+                    delay: delay
+                )
+            ]
+        }
+
+        placeEnteringPipes()
+    }
+
+    /// Follows the round, so that it keeps up with a sped up replay, but also
+    /// finishes if the bird crashes first.
+    private func advancePipeEntrance(to currentTime: TimeInterval) {
+        guard !enteringPipes.isEmpty else {
+            return
+        }
+
+        let elapsed = currentTime - (lastEntranceUpdate ?? currentTime)
+        lastEntranceUpdate = currentTime
+
+        if isRoundRunning {
+            entranceTime = roundTime
+        } else {
+            entranceTime += min(max(elapsed, 0), Constants.longestFrame)
+        }
+
+        placeEnteringPipes()
+    }
+
+    private func placeEnteringPipes() {
+        enteringPipes.removeAll { pipe in
+            let progress = CGFloat(
+                min(max((entranceTime - pipe.delay) / Constants.pipeEntranceDuration, 0), 1)
+            )
+
+            // Fast at first, then settles.
+            pipe.node.position.y = pipe.finalY + pipe.offset * pow(1 - progress, 3)
+            return progress == 1
+        }
     }
 
     /// Moves the pipes to where they are at a time in the round.
@@ -2320,7 +2436,10 @@ final class GameScene: SKScene {
 
         for pipe in activePipes {
             pipe.node.position.x = pipe.startX - travelled
+            movePipe(pipe, at: time)
         }
+
+        announceAct()
 
         while let first = activePipes.first, first.node.position.x < -pipeWidth {
             first.node.removeFromParent()
@@ -2328,14 +2447,85 @@ final class GameScene: SKScene {
         }
     }
 
-    private func addPipe(startX: CGFloat) {
+    /// How far up the lower half of a pipe can be placed.
+    private var pipeYRange: ClosedRange<Int> {
         let quarterHeight = Int(height / 4)
+        return quarterHeight...(quarterHeight * 2)
+    }
 
-        let y = CGFloat(
-            pipeRandom.nextInt(
-                in: quarterHeight...(quarterHeight * 2)
-            )
+    private func gapBottom(pipeY: CGFloat) -> CGFloat {
+        Constants.pipeGroupY + pipeY +
+            pipeTextureUp.height * Constants.pipeScale / 2
+    }
+
+    private func makePipeMotion(seed: UInt64, firstMovingPipe: Int) -> PipeMotion {
+        let lastStillX = Constants.firstPipeDistance +
+            CGFloat(firstMovingPipe - 1) * Constants.pipeSpacing
+        let pipeWidth = pipeTextureUp.width * Constants.pipeScale
+
+        return PipeMotion(
+            seed: seed,
+            firstMovingPipe: firstMovingPipe,
+            startTime: TimeInterval((lastStillX + pipeWidth) / Constants.pipeSpeed),
+            heights: gapBottom(pipeY: CGFloat(pipeYRange.lowerBound))...gapBottom(
+                pipeY: CGFloat(pipeYRange.upperBound)
+            ),
+            gapHeight: Constants.verticalPipeGap
         )
+    }
+
+    private func gapEdges(
+        of pipe: Pipe,
+        at time: TimeInterval
+    ) -> (bottom: CGFloat, top: CGFloat) {
+        pipeMotion?.gap(ofPipe: pipe.index, height: pipe.gapBottom, at: time) ??
+            (pipe.gapBottom, pipe.gapBottom + Constants.verticalPipeGap)
+    }
+
+    /// Moves the halves of the pipes that don't stay still.
+    private func movePipe(_ pipe: Pipe, at time: TimeInterval) {
+        guard let pipeMotion, pipe.index >= pipeMotion.firstMovingPipe else {
+            return
+        }
+
+        let gap = gapEdges(of: pipe, at: time)
+        let halfHeight = pipeTextureUp.height * Constants.pipeScale / 2
+
+        pipe.up.position.y = gap.bottom - halfHeight - Constants.pipeGroupY
+        pipe.down.position.y = gap.top + halfHeight - Constants.pipeGroupY
+    }
+
+    /// Shows the name of an act as its first pipe gets close.
+    private func announceAct() {
+        let next = activePipes.first { $0.node.position.x > bird.position.x }
+
+        guard let next, next.index > lastAnnouncedPipe,
+              let pattern = pipeMotion?.patternStarting(atPipe: next.index) else {
+            return
+        }
+
+        lastAnnouncedPipe = next.index
+        actLabel?.removeFromParent()
+
+        let label = makeStatusLabel("\(pattern.title)!", alignment: .center)
+        label.position = CGPoint(x: width / 2, y: 3 * height / 4 - 50)
+        label.setScale(0)
+        addChild(label)
+        actLabel = label
+
+        label.run(
+            .sequence([
+                .scale(to: 1.7, duration: 0.15),
+                .scale(to: 1.5, duration: 0.1),
+                .wait(forDuration: 1.4),
+                .fadeOut(withDuration: 0.3),
+                .removeFromParent()
+            ])
+        )
+    }
+
+    private func addPipe(startX: CGFloat) {
+        let y = CGFloat(pipeRandom.nextInt(in: pipeYRange))
 
         let pipeDown = makePipe(
             named: "PipeDown",
@@ -2355,17 +2545,24 @@ final class GameScene: SKScene {
         )
 
         let pipeGroup = SKNode().then {
-            $0.position = CGPoint(x: startX, y: -352)
+            $0.position = CGPoint(x: startX, y: Constants.pipeGroupY)
             $0.zPosition = GameZPosition.pipe
         }
 
         [pipeDown, pipeUp, makeScoreNode()].forEach(pipeGroup.addChild)
 
         pipes.addChild(pipeGroup)
-        let gapBottom = pipeGroup.position.y + y +
-            pipeTextureUp.height * Constants.pipeScale / 2
 
-        activePipes.append((pipeGroup, startX, gapBottom))
+        activePipes.append(
+            Pipe(
+                index: pipeCount,
+                node: pipeGroup,
+                up: pipeUp,
+                down: pipeDown,
+                startX: startX,
+                gapBottom: gapBottom(pipeY: y)
+            )
+        )
         pipeCount += 1
     }
 
@@ -2525,6 +2722,10 @@ final class GameScene: SKScene {
 
         resultNode.setScale(0)
         resultNode.countsAsBest = !isAutopilotRound
+        resultNode.category = ScoreCategory(
+            score: score,
+            firstMovingPipe: pipeMotion?.firstMovingPipe
+        )
         resultNode.score = score
         addChild(resultNode)
 

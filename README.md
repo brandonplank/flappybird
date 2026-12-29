@@ -26,6 +26,10 @@ On iPhone and iPad, hold three fingers on the home screen to switch the autopilo
 them during a round hands control back to you. Its scores are marked `AUTO` in the replays, and don't
 count toward the best score or the stats.
 
+With **Moving Pipes** switched on in the settings, the pipes start going up and down after a while. Rounds
+that get that far are marked `MOVING` in the replays (`AUTO-M` for the autopilot) and have their own best
+score.
+
 ## Installation
 The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/crypticplank/flappybird/releases).
 

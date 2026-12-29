@@ -24,7 +24,7 @@ public class ResultBoard: SKSpriteNode {
         let image = Assets.shared.sprites.textureNamed("scoreboard").then { $0.filteringMode = .nearest }
         self.init(texture: image, color: SKColor.clear, size: image.size())
         
-        bestScore.value = ResultBoard.bestScore()
+        bestScore.value = ResultBoard.bestScore(category)
         
         addChild(new)
         new.setScale(0)
@@ -32,6 +32,7 @@ public class ResultBoard: SKSpriteNode {
         addChild(currentScore)
         addChild(bestScore)
         addChild(medal)
+        addChild(movingLabel)
         self.score = score
     }
     
@@ -64,6 +65,13 @@ public class ResultBoard: SKSpriteNode {
         $0.setScale(0)
     }
     
+    /// Shows that the best score is the one for moving pipes.
+    private lazy var movingLabel = PixelText.makeLabel(["MOVING"]).then {
+        $0.zPosition = GamezPosition.resultText
+        $0.position = CGPoint(x: frame.midX - 64 - $0.size.width / 2, y: frame.midY - 41)
+        $0.isHidden = true
+    }
+    
     private lazy var sparkle = SKSpriteNode(texture: Assets.shared.sprites.textureNamed("sparkle")).then {
         $0.setScale(0)
         $0.zPosition = GamezPosition.resultText+1
@@ -83,15 +91,20 @@ public class ResultBoard: SKSpriteNode {
     /// Whether the score can become the best score. Set it before the score.
     var countsAsBest = true
     
+    /// Which best score it's up against. Set it before the score.
+    var category = ScoreCategory.still {
+        didSet { movingLabel.isHidden = category != .moving }
+    }
+    
     var score: Int = 0 {
         didSet {
             #if DEBUG
             print(timeTook)
             #endif
             if canShowScore {
-                let previousBest = ResultBoard.bestScore()
+                let previousBest = ResultBoard.bestScore(category)
                 if countsAsBest && score > previousBest {
-                    ResultBoard.setBestScore(score)
+                    ResultBoard.setBestScore(score, category)
                 }
                 
                 countUp(previousBest: previousBest)
@@ -145,13 +158,20 @@ public class ResultBoard: SKSpriteNode {
     }
 }
 
-public extension ResultBoard {
-    class func bestScore() -> Int {
-        return UserDefaults.standard.integer(forKey: "bestScore")
+extension ResultBoard {
+    private class func key(_ category: ScoreCategory) -> String {
+        switch category {
+        case .still: return "bestScore"
+        case .moving: return "bestScoreMovingPipes"
+        }
     }
     
-    class func setBestScore(_ score: Int) {
-        UserDefaults.standard.set(score, forKey: "bestScore")
+    class func bestScore(_ category: ScoreCategory) -> Int {
+        return UserDefaults.standard.integer(forKey: key(category))
+    }
+    
+    class func setBestScore(_ score: Int, _ category: ScoreCategory) {
+        UserDefaults.standard.set(score, forKey: key(category))
         UserDefaults.standard.synchronize()
     }
 }

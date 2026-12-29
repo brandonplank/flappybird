@@ -13,6 +13,18 @@
 import CoreGraphics
 import Foundation
 
+/// Scores that are kept apart, because the rounds aren't equally hard.
+enum ScoreCategory {
+    case still
+    /// The round got as far as the moving pipes. Until then it's the same as one
+    /// without them.
+    case moving
+
+    init(score: Int, firstMovingPipe: Int?) {
+        self = firstMovingPipe.map { score >= $0 } ?? false ? .moving : .still
+    }
+}
+
 struct Replay: Codable, Identifiable {
 
     struct Summary: Identifiable {
@@ -21,6 +33,7 @@ struct Replay: Codable, Identifiable {
         let score: Int
         var isFavorite: Bool
         let isAutopilot: Bool
+        let category: ScoreCategory
     }
 
     let id: UUID
@@ -51,6 +64,17 @@ struct Replay: Codable, Identifiable {
     /// was one.
     var isAutopilot: Bool?
 
+    /// The first pipe that moves. Nil if they all stay still, as in replays saved
+    /// before pipes could move.
+    var firstMovingPipe: Int?
+
+    /// From before `firstMovingPipe` was stored. Nil in newer replays.
+    private(set) var hasMovingPipes: Bool?
+
+    var movingPipesStart: Int? {
+        firstMovingPipe ?? (hasMovingPipes == true ? PipeMotion.stillPipes : nil)
+    }
+
     var seed: UInt64 { UInt64(bitPattern: seedBits) }
 
     var summary: Summary {
@@ -59,7 +83,8 @@ struct Replay: Codable, Identifiable {
             date: date,
             score: score,
             isFavorite: isFavorite ?? false,
-            isAutopilot: isAutopilot ?? false
+            isAutopilot: isAutopilot ?? false,
+            category: ScoreCategory(score: score, firstMovingPipe: movingPipesStart)
         )
     }
 }
@@ -86,6 +111,7 @@ struct ReplayRecorder {
     private let customColors: BirdColors?
     private let isNight: Bool
     private let isAutopilot: Bool
+    private let firstMovingPipe: Int?
 
     private var flaps = [TimeInterval]()
     private var points = [TimeInterval]()
@@ -98,13 +124,15 @@ struct ReplayRecorder {
         birdColor: String,
         customColors: BirdColors? = nil,
         isNight: Bool,
-        isAutopilot: Bool = false
+        isAutopilot: Bool = false,
+        firstMovingPipe: Int? = nil
     ) {
         self.seed = seed
         self.birdColor = birdColor
         self.customColors = customColors
         self.isNight = isNight
         self.isAutopilot = isAutopilot
+        self.firstMovingPipe = firstMovingPipe
     }
 
     mutating func addFlap(at time: TimeInterval) {
@@ -154,7 +182,8 @@ struct ReplayRecorder {
             crashTime: crashTime ?? .infinity,
             frames: frames,
             customColors: customColors,
-            isAutopilot: isAutopilot
+            isAutopilot: isAutopilot,
+            firstMovingPipe: firstMovingPipe
         )
     }
 }

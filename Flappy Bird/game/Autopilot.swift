@@ -4,6 +4,7 @@
 //
 
 import CoreGraphics
+import Foundation
 
 /// Decides when to flap. Before each decision it plans the next moments of the
 /// flight, because a flap too many inside one pipe can make a much lower gap
@@ -14,8 +15,8 @@ struct Autopilot {
     struct Gap {
         /// The center of the pipe, relative to the bird.
         let x: CGFloat
-        let bottom: CGFloat
-        let top: CGFloat
+        /// Where it will be, a number of seconds from now.
+        let edges: (TimeInterval) -> (bottom: CGFloat, top: CGFloat)
     }
 
     // MARK: How the Game Moves
@@ -129,18 +130,20 @@ struct Autopilot {
             let reach = pilot.pipeHalfWidth + radius + 5
 
             for index in 0...Autopilot.stepCount {
-                let travelled = CGFloat(index) * Autopilot.step * pilot.pipeSpeed
+                let time = CGFloat(index) * Autopilot.step
+                let travelled = time * pilot.pipeSpeed
                 var low = pilot.floor + radius + margin
                 var high = pilot.ceiling
                 var target = (pilot.floor + pilot.ceiling) / 2
 
                 for gap in gaps where abs(gap.x - travelled) < reach {
-                    low = max(low, gap.bottom + radius + margin)
-                    high = min(high, gap.top - radius - margin)
+                    let edges = gap.edges(TimeInterval(time))
+                    low = max(low, edges.bottom + radius + margin)
+                    high = min(high, edges.top - radius - margin)
                 }
 
                 if let next = gaps.first(where: { $0.x - travelled > -reach }) {
-                    target = next.bottom + radius + Autopilot.aim
+                    target = next.edges(TimeInterval(time)).bottom + radius + Autopilot.aim
                 }
 
                 lowest.append(low)

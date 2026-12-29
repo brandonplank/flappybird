@@ -38,9 +38,10 @@ final class StatsPanel: PixelPanel {
     /// Everything that can be chosen with a remote or keyboard.
     var buttons: [SKNode] { touchBoxes }
 
-    init(stats: GameStats, bestScore: Int) {
+    init(stats: GameStats, bestScore: Int, bestMovingScore: Int) {
         let rows = [
             ("BEST SCORE", "\(bestScore)"),
+            ("BEST MOVING", "\(bestMovingScore)"),
             ("AVERAGE", stats.averageText),
             ("ROUNDS", "\(stats.rounds)"),
             ("PIPES", "\(stats.points)"),

@@ -19,6 +19,7 @@ enum GameSetting: String, CaseIterable {
     case scorePop
     case adaptiveBackground
     case classicPhysics
+    case movingPipes
     case legacySprites
     case saveReplays
     case telemetry
@@ -33,6 +34,7 @@ enum GameSetting: String, CaseIterable {
         case .scorePop: return ["SCORE POP"]
         case .adaptiveBackground: return ["ADAPTIVE", "BACKGROUND"]
         case .classicPhysics: return ["CLASSIC", "PHYSICS"]
+        case .movingPipes: return ["MOVING", "PIPES"]
         case .legacySprites: return ["LEGACY", "SPRITES"]
         case .saveReplays: return ["SAVE", "REPLAYS"]
         case .telemetry: return ["TELEMETRY"]
@@ -64,6 +66,9 @@ enum GameSetting: String, CaseIterable {
         case .classicPhysics:
             return "The old way to fly. The bird tilts with its speed, and " +
                 "flaps are a little stronger."
+        case .movingPipes:
+            return "From \(PipeMotion.stillPipes) points on, the pipes go up and " +
+                "down. Scores that get there have their own best."
         case .legacySprites:
             return "Pipes in the style of the original game."
         case .saveReplays:
@@ -77,7 +82,8 @@ enum GameSetting: String, CaseIterable {
 
     var defaultValue: Bool {
         switch self {
-        case .sounds, .newBirds, .haptics, .scorePop, .saveReplays, .telemetry: return true
+        case .sounds, .newBirds, .haptics, .scorePop, .movingPipes, .saveReplays, .telemetry:
+            return true
         case .randomColors, .adaptiveBackground, .classicPhysics, .legacySprites:
             return false
         }
