@@ -27,7 +27,65 @@
 		DD898B16245CD23A00478094 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B12245CD23A00478094 /* GameScene.swift */; };
 		DD898B18245CD26600478094 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = DD898B17245CD26600478094 /* fonts */; };
 		DD898B1A245CD2C200478094 /* Actions.sks in Resources */ = {isa = PBXBuildFile; fileRef = DD898B19245CD2C100478094 /* Actions.sks */; };
+		F1A9065D6E9F541B56BDED16 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */; };
+		F1A907BCAD89552B5630C564 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = DD898B17245CD26600478094 /* fonts */; };
+		F1A9087111EFE4084F1FD87C /* MacGameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A95BAB3FA1FF72B5D63DB6 /* MacGameViewController.swift */; };
+		F1A9109231A2C3C1C121BD33 /* MKOutlinedLabelNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885E0F9628559FC2008C70EF /* MKOutlinedLabelNode.swift */; };
+		F1A9145A6269BDC6EE40B345 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F1A9291E069AA262B0887F91 /* Assets.xcassets */; };
+		F1A91835000342730147D9EA /* PixelText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9C3689546A20F6DE221C7 /* PixelText.swift */; };
+		F1A91C9E56E37E328BF47EF5 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */; };
+		F1A921CADDAEAEE6DDB8AC65 /* PixelText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9C3689546A20F6DE221C7 /* PixelText.swift */; };
+		F1A92321D7CB16928795C193 /* TVGameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9DE39928F0EE269ABB112 /* TVGameViewController.swift */; };
+		F1A9269605D45C104F12CBCD /* Flappy Bird watchOS.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F1A9A74D8CDB42E9F5671639 /* Flappy Bird watchOS.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1A92A0CD8CBA48BF6CAF36A /* ResultBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B11245CD23A00478094 /* ResultBoard.swift */; };
+		F1A93134B9FCC1485A705AE4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DD23770E245B73B700B570A3 /* Assets.xcassets */; };
+		F1A93B40E9F9B599008AB565 /* MacAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9242534A170255E0F41D8 /* MacAppDelegate.swift */; };
+		F1A9453E3397F6B0B4E25FE9 /* SettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B0F245CD23A00478094 /* SettingsPanel.swift */; };
+		F1A9483EC7DE661829050056 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
+		F1A94B4766C3ED955B67E9A3 /* SettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B0F245CD23A00478094 /* SettingsPanel.swift */; };
+		F1A95072BA4531B734249898 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B12245CD23A00478094 /* GameScene.swift */; };
+		F1A95B95DB25C45727E42656 /* Assets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888D9F602707E5EA00F76EF3 /* Assets.swift */; };
+		F1A95C1783C3F6655FD90F73 /* Then.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881336382700DF5A00252F12 /* Then.swift */; };
+		F1A95CF8C44B2FFE1FF8AA6D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F1A964223E40842235BE5576 /* Assets.xcassets */; };
+		F1A96C17126215EF4B0B9A11 /* PixelText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9C3689546A20F6DE221C7 /* PixelText.swift */; };
+		F1A96D9C38BAE687A2ED52AB /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A96E98318C8FFA805C47A0 /* WatchApp.swift */; };
+		F1A9703F846C2B6074123A04 /* ResultBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B11245CD23A00478094 /* ResultBoard.swift */; };
+		F1A97F9179E05B45D8D61F20 /* Then.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881336382700DF5A00252F12 /* Then.swift */; };
+		F1A98D95EAE7AD9F60D2E1EC /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = DD898B17245CD26600478094 /* fonts */; };
+		F1A98FE838CC74289DF3DCBE /* MKOutlinedLabelNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885E0F9628559FC2008C70EF /* MKOutlinedLabelNode.swift */; };
+		F1A9932AF110BE22DB650AB2 /* MKOutlinedLabelNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885E0F9628559FC2008C70EF /* MKOutlinedLabelNode.swift */; };
+		F1A994BD83EC6FB2A784A78E /* Then.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881336382700DF5A00252F12 /* Then.swift */; };
+		F1A997A668FC47102865927B /* sounds in Resources */ = {isa = PBXBuildFile; fileRef = DD898AFC245CCFC400478094 /* sounds */; };
+		F1A99854F95E4289A153DED3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DD23770E245B73B700B570A3 /* Assets.xcassets */; };
+		F1A99A196BEED67785181AE3 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
+		F1A99D60B7C2BEAD47E06D45 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = DD898B17245CD26600478094 /* fonts */; };
+		F1A9A527A92E8E654E40AD4A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F1A9F546FFC94D4C7FDF4A42 /* Assets.xcassets */; };
+		F1A9A65965815089E92F2285 /* PixelText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9C3689546A20F6DE221C7 /* PixelText.swift */; };
+		F1A9AA280D91532593A9B5C1 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
+		F1A9B50CAD50C38331C6C28F /* sounds in Resources */ = {isa = PBXBuildFile; fileRef = DD898AFC245CCFC400478094 /* sounds */; };
+		F1A9B5434A07D8C81AF4953D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DD23770E245B73B700B570A3 /* Assets.xcassets */; };
+		F1A9C791BC5822EBF3997828 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */; };
+		F1A9D4FE7F8E928B14B75A88 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B12245CD23A00478094 /* GameScene.swift */; };
+		F1A9D53E0C4E957AC699FB24 /* Assets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888D9F602707E5EA00F76EF3 /* Assets.swift */; };
+		F1A9D8F65572DBAE722A2592 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B12245CD23A00478094 /* GameScene.swift */; };
+		F1A9DEC401705482F264B4F8 /* ResultBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B11245CD23A00478094 /* ResultBoard.swift */; };
+		F1A9E70064A010B4313CDDA4 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
+		F1A9EF55D26BC7BB04A35DB5 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */; };
+		F1A9F5E8B34987FEDF2CE5AE /* TVAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9F9020E1AD3CE1CB3A417 /* TVAppDelegate.swift */; };
+		F1A9F6A77A093982F6EC7454 /* SettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B0F245CD23A00478094 /* SettingsPanel.swift */; };
+		F1A9FB5B993D281AA71B01D3 /* Assets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888D9F602707E5EA00F76EF3 /* Assets.swift */; };
+		F1A9FEB458878FBF35BC86C6 /* sounds in Resources */ = {isa = PBXBuildFile; fileRef = DD898AFC245CCFC400478094 /* sounds */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F1A9431387EB7262E1CFC79B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD2376F6245B73B500B570A3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1A9561A32BA59938F517EAA;
+			remoteInfo = "Flappy Bird watchOS";
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		88AB408D24A58388000818D4 /* Embed Libraries */ = {
@@ -38,6 +96,17 @@
 			files = (
 			);
 			name = "Embed Libraries";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A97091FF7ED9DE226C9D4D /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				F1A9269605D45C104F12CBCD /* Flappy Bird watchOS.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -65,6 +134,24 @@
 		DD898B12245CD23A00478094 /* GameScene.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GameScene.swift; sourceTree = "<group>"; };
 		DD898B17245CD26600478094 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = fonts; sourceTree = "<group>"; };
 		DD898B19245CD2C100478094 /* Actions.sks */ = {isa = PBXFileReference; lastKnownFileType = file.sks; path = Actions.sks; sourceTree = "<group>"; };
+		F1A9119C037224197552B661 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F1A922DE9C57C37B7C93711F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F1A9242534A170255E0F41D8 /* MacAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAppDelegate.swift; sourceTree = "<group>"; };
+		F1A9291E069AA262B0887F91 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1A95BAB3FA1FF72B5D63DB6 /* MacGameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacGameViewController.swift; sourceTree = "<group>"; };
+		F1A964223E40842235BE5576 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1A966A8C5C438ADD65FC994 /* macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = macOS.entitlements; sourceTree = "<group>"; };
+		F1A96E98318C8FFA805C47A0 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
+		F1A982A382574EFFDE9F2A7D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F1A9A0895D3532EFFF120373 /* Flappy Bird.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Flappy Bird.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A9A74D8CDB42E9F5671639 /* Flappy Bird watchOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Flappy Bird watchOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSettings.swift; sourceTree = "<group>"; };
+		F1A9B0F3C04B96E5958817C2 /* Flappy Bird.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Flappy Bird.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A9B91C7063A5D4FB6B994C /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
+		F1A9C3689546A20F6DE221C7 /* PixelText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelText.swift; sourceTree = "<group>"; };
+		F1A9DE39928F0EE269ABB112 /* TVGameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVGameViewController.swift; sourceTree = "<group>"; };
+		F1A9F546FFC94D4C7FDF4A42 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1A9F9020E1AD3CE1CB3A417 /* TVAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVAppDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -73,6 +160,27 @@
 			buildActionMask = 2147483647;
 			files = (
 				886C3FC2270A1C9C00EF00C3 /* IQKeyboardManagerSwift in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A93E1EEFEE942409D99179 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A94B9BD6C985CF2841B9E8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A9FD46966D01390502F8EA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -89,6 +197,8 @@
 		88138F9724A55BEF00D80F49 /* Support */ = {
 			isa = PBXGroup;
 			children = (
+				F1A9B91C7063A5D4FB6B994C /* Platform.swift */,
+				F1A9C3689546A20F6DE221C7 /* PixelText.swift */,
 				881336382700DF5A00252F12 /* Then.swift */,
 				888E79C927093B9700912CD9 /* CustomVisualEffectsView.swift */,
 				885E0F9628559FC2008C70EF /* MKOutlinedLabelNode.swift */,
@@ -143,6 +253,9 @@
 			isa = PBXGroup;
 			children = (
 				DD2376FE245B73B500B570A3 /* Flappy Bird.app */,
+				F1A9B0F3C04B96E5958817C2 /* Flappy Bird.app */,
+				F1A9A0895D3532EFFF120373 /* Flappy Bird.app */,
+				F1A9A74D8CDB42E9F5671639 /* Flappy Bird watchOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -154,6 +267,7 @@
 				886C3FB5270A127200EF00C3 /* Controllers */,
 				886C3FB4270A126500EF00C3 /* Delegates */,
 				88138F9724A55BEF00D80F49 /* Support */,
+				F1A9E1AB6E61A02A03627A2E /* Platforms */,
 				DD898AFC245CCFC400478094 /* sounds */,
 				DD898B17245CD26600478094 /* fonts */,
 				DD898B0E245CD23A00478094 /* game */,
@@ -170,6 +284,7 @@
 			children = (
 				DD898B19245CD2C100478094 /* Actions.sks */,
 				DD898B0F245CD23A00478094 /* SettingsPanel.swift */,
+				F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */,
 				DD898B10245CD23A00478094 /* GameScene.sks */,
 				DD898B11245CD23A00478094 /* ResultBoard.swift */,
 				DD898B12245CD23A00478094 /* GameScene.swift */,
@@ -177,6 +292,49 @@
 				888D9F602707E5EA00F76EF3 /* Assets.swift */,
 			);
 			path = game;
+			sourceTree = "<group>";
+		};
+		F1A900C63F3D74F3F07071BB /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				F1A9242534A170255E0F41D8 /* MacAppDelegate.swift */,
+				F1A95BAB3FA1FF72B5D63DB6 /* MacGameViewController.swift */,
+				F1A922DE9C57C37B7C93711F /* Info.plist */,
+				F1A966A8C5C438ADD65FC994 /* macOS.entitlements */,
+				F1A9291E069AA262B0887F91 /* Assets.xcassets */,
+			);
+			path = macOS;
+			sourceTree = "<group>";
+		};
+		F1A9199D36B97A0CC7355A07 /* tvOS */ = {
+			isa = PBXGroup;
+			children = (
+				F1A9F9020E1AD3CE1CB3A417 /* TVAppDelegate.swift */,
+				F1A9DE39928F0EE269ABB112 /* TVGameViewController.swift */,
+				F1A982A382574EFFDE9F2A7D /* Info.plist */,
+				F1A964223E40842235BE5576 /* Assets.xcassets */,
+			);
+			path = tvOS;
+			sourceTree = "<group>";
+		};
+		F1A9B4DE7DC17AB8A686A4AD /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				F1A96E98318C8FFA805C47A0 /* WatchApp.swift */,
+				F1A9119C037224197552B661 /* Info.plist */,
+				F1A9F546FFC94D4C7FDF4A42 /* Assets.xcassets */,
+			);
+			path = watchOS;
+			sourceTree = "<group>";
+		};
+		F1A9E1AB6E61A02A03627A2E /* Platforms */ = {
+			isa = PBXGroup;
+			children = (
+				F1A900C63F3D74F3F07071BB /* macOS */,
+				F1A9199D36B97A0CC7355A07 /* tvOS */,
+				F1A9B4DE7DC17AB8A686A4AD /* watchOS */,
+			);
+			path = Platforms;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -190,10 +348,12 @@
 				DD2376FB245B73B500B570A3 /* Frameworks */,
 				DD2376FC245B73B500B570A3 /* Resources */,
 				88AB408D24A58388000818D4 /* Embed Libraries */,
+				F1A97091FF7ED9DE226C9D4D /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F1A92254342BECCEAFBD0453 /* PBXTargetDependency */,
 			);
 			name = "Flappy Bird";
 			packageProductDependencies = (
@@ -201,6 +361,57 @@
 			);
 			productName = "Flappy Bird";
 			productReference = DD2376FE245B73B500B570A3 /* Flappy Bird.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F1A92541D60FD4589127FD6E /* Flappy Bird macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1A9E82E5B75DDE041272137 /* Build configuration list for PBXNativeTarget "Flappy Bird macOS" */;
+			buildPhases = (
+				F1A9CA32E75EB90075E616B3 /* Sources */,
+				F1A9FD46966D01390502F8EA /* Frameworks */,
+				F1A9C170FB0DC8C7F23C8211 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Flappy Bird macOS";
+			productName = "Flappy Bird macOS";
+			productReference = F1A9B0F3C04B96E5958817C2 /* Flappy Bird.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F1A9561A32BA59938F517EAA /* Flappy Bird watchOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1A9C5B5E924983D3FB9684D /* Build configuration list for PBXNativeTarget "Flappy Bird watchOS" */;
+			buildPhases = (
+				F1A9EE72FA0D0C3A3D11DEF8 /* Sources */,
+				F1A93E1EEFEE942409D99179 /* Frameworks */,
+				F1A9D07810453B3BCAC633CC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Flappy Bird watchOS";
+			productName = "Flappy Bird watchOS";
+			productReference = F1A9A74D8CDB42E9F5671639 /* Flappy Bird watchOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F1A9D759FA8C62B4C68F553D /* Flappy Bird tvOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1A9E6BAFDC7BC480D9E79FE /* Build configuration list for PBXNativeTarget "Flappy Bird tvOS" */;
+			buildPhases = (
+				F1A9E39A7587822BEE36888E /* Sources */,
+				F1A94B9BD6C985CF2841B9E8 /* Frameworks */,
+				F1A99C03AC78A3E21C59D769 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Flappy Bird tvOS";
+			productName = "Flappy Bird tvOS";
+			productReference = F1A9A0895D3532EFFF120373 /* Flappy Bird.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -236,6 +447,9 @@
 			projectRoot = "";
 			targets = (
 				DD2376FD245B73B500B570A3 /* Flappy Bird */,
+				F1A92541D60FD4589127FD6E /* Flappy Bird macOS */,
+				F1A9D759FA8C62B4C68F553D /* Flappy Bird tvOS */,
+				F1A9561A32BA59938F517EAA /* Flappy Bird watchOS */,
 			);
 		};
 /* End PBXProject section */
@@ -255,6 +469,39 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1A99C03AC78A3E21C59D769 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A997A668FC47102865927B /* sounds in Resources */,
+				F1A99D60B7C2BEAD47E06D45 /* fonts in Resources */,
+				F1A99854F95E4289A153DED3 /* Assets.xcassets in Resources */,
+				F1A95CF8C44B2FFE1FF8AA6D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A9C170FB0DC8C7F23C8211 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A9B50CAD50C38331C6C28F /* sounds in Resources */,
+				F1A907BCAD89552B5630C564 /* fonts in Resources */,
+				F1A93134B9FCC1485A705AE4 /* Assets.xcassets in Resources */,
+				F1A9145A6269BDC6EE40B345 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A9D07810453B3BCAC633CC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A9FEB458878FBF35BC86C6 /* sounds in Resources */,
+				F1A98D95EAE7AD9F60D2E1EC /* fonts in Resources */,
+				F1A9B5434A07D8C81AF4953D /* Assets.xcassets in Resources */,
+				F1A9A527A92E8E654E40AD4A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -263,6 +510,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DD676405246DF93D00632CA8 /* Reachability.swift in Sources */,
+				F1A9483EC7DE661829050056 /* Platform.swift in Sources */,
 				888E79CA27093B9700912CD9 /* CustomVisualEffectsView.swift in Sources */,
 				DD898B16245CD23A00478094 /* GameScene.swift in Sources */,
 				885785C52855532B00D55755 /* LoadingViewController.swift in Sources */,
@@ -272,12 +520,76 @@
 				885E0F9728559FC2008C70EF /* MKOutlinedLabelNode.swift in Sources */,
 				DD898B15245CD23A00478094 /* ResultBoard.swift in Sources */,
 				DD898B13245CD23A00478094 /* SettingsPanel.swift in Sources */,
+				F1A921CADDAEAEE6DDB8AC65 /* PixelText.swift in Sources */,
+				F1A91C9E56E37E328BF47EF5 /* GameSettings.swift in Sources */,
 				881336392700DF5A00252F12 /* Then.swift in Sources */,
 				CE55ED83305317960031EB43 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1A9CA32E75EB90075E616B3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A93B40E9F9B599008AB565 /* MacAppDelegate.swift in Sources */,
+				F1A9087111EFE4084F1FD87C /* MacGameViewController.swift in Sources */,
+				F1A99A196BEED67785181AE3 /* Platform.swift in Sources */,
+				F1A994BD83EC6FB2A784A78E /* Then.swift in Sources */,
+				F1A98FE838CC74289DF3DCBE /* MKOutlinedLabelNode.swift in Sources */,
+				F1A9D53E0C4E957AC699FB24 /* Assets.swift in Sources */,
+				F1A95072BA4531B734249898 /* GameScene.swift in Sources */,
+				F1A92A0CD8CBA48BF6CAF36A /* ResultBoard.swift in Sources */,
+				F1A9F6A77A093982F6EC7454 /* SettingsPanel.swift in Sources */,
+				F1A91835000342730147D9EA /* PixelText.swift in Sources */,
+				F1A9C791BC5822EBF3997828 /* GameSettings.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A9E39A7587822BEE36888E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A9F5E8B34987FEDF2CE5AE /* TVAppDelegate.swift in Sources */,
+				F1A92321D7CB16928795C193 /* TVGameViewController.swift in Sources */,
+				F1A9AA280D91532593A9B5C1 /* Platform.swift in Sources */,
+				F1A95C1783C3F6655FD90F73 /* Then.swift in Sources */,
+				F1A9109231A2C3C1C121BD33 /* MKOutlinedLabelNode.swift in Sources */,
+				F1A9FB5B993D281AA71B01D3 /* Assets.swift in Sources */,
+				F1A9D4FE7F8E928B14B75A88 /* GameScene.swift in Sources */,
+				F1A9DEC401705482F264B4F8 /* ResultBoard.swift in Sources */,
+				F1A9453E3397F6B0B4E25FE9 /* SettingsPanel.swift in Sources */,
+				F1A9A65965815089E92F2285 /* PixelText.swift in Sources */,
+				F1A9065D6E9F541B56BDED16 /* GameSettings.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A9EE72FA0D0C3A3D11DEF8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A96D9C38BAE687A2ED52AB /* WatchApp.swift in Sources */,
+				F1A9E70064A010B4313CDDA4 /* Platform.swift in Sources */,
+				F1A97F9179E05B45D8D61F20 /* Then.swift in Sources */,
+				F1A9932AF110BE22DB650AB2 /* MKOutlinedLabelNode.swift in Sources */,
+				F1A95B95DB25C45727E42656 /* Assets.swift in Sources */,
+				F1A9D8F65572DBAE722A2592 /* GameScene.swift in Sources */,
+				F1A9703F846C2B6074123A04 /* ResultBoard.swift in Sources */,
+				F1A94B4766C3ED955B67E9A3 /* SettingsPanel.swift in Sources */,
+				F1A96C17126215EF4B0B9A11 /* PixelText.swift in Sources */,
+				F1A9EF55D26BC7BB04A35DB5 /* GameSettings.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F1A92254342BECCEAFBD0453 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = F1A9561A32BA59938F517EAA /* Flappy Bird watchOS */;
+			targetProxy = F1A9431387EB7262E1CFC79B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		DD23770B245B73B500B570A3 /* Main.storyboard */ = {
@@ -488,6 +800,152 @@
 			};
 			name = Release;
 		};
+		F1A9259E79388001294E79BD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-tvOS";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GR3NL679U6;
+				INFOPLIST_FILE = "Flappy Bird/Platforms/tvOS/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 4.5;
+				PRODUCT_BUNDLE_IDENTIFIER = org.brandonplank.flappybird;
+				PRODUCT_MODULE_NAME = Flappy_Bird;
+				PRODUCT_NAME = "Flappy Bird";
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 16.0;
+			};
+			name = Release;
+		};
+		F1A95CE57519DF5D7207DEAC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-tvOS";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GR3NL679U6;
+				INFOPLIST_FILE = "Flappy Bird/Platforms/tvOS/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 4.5;
+				PRODUCT_BUNDLE_IDENTIFIER = org.brandonplank.flappybird;
+				PRODUCT_MODULE_NAME = Flappy_Bird;
+				PRODUCT_NAME = "Flappy Bird";
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 16.0;
+			};
+			name = Debug;
+		};
+		F1A972204493E9FF7E2D6268 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-macOS";
+				CODE_SIGN_ENTITLEMENTS = "Flappy Bird/Platforms/macOS/macOS.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GR3NL679U6;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "Flappy Bird/Platforms/macOS/Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 4.6;
+				PRODUCT_BUNDLE_IDENTIFIER = org.brandonplank.flappybird;
+				PRODUCT_MODULE_NAME = Flappy_Bird;
+				PRODUCT_NAME = "Flappy Bird";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F1A9A7CB32EB57C37D6D2706 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-watchOS";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GR3NL679U6;
+				INFOPLIST_FILE = "Flappy Bird/Platforms/watchOS/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 4.5;
+				PRODUCT_BUNDLE_IDENTIFIER = org.brandonplank.flappybird.watchkitapp;
+				PRODUCT_MODULE_NAME = Flappy_Bird;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+			};
+			name = Release;
+		};
+		F1A9C3F5A88E1977B5A0D568 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-watchOS";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GR3NL679U6;
+				INFOPLIST_FILE = "Flappy Bird/Platforms/watchOS/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 4.5;
+				PRODUCT_BUNDLE_IDENTIFIER = org.brandonplank.flappybird.watchkitapp;
+				PRODUCT_MODULE_NAME = Flappy_Bird;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+			};
+			name = Debug;
+		};
+		F1A9E76E4287E2882238420D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-macOS";
+				CODE_SIGN_ENTITLEMENTS = "Flappy Bird/Platforms/macOS/macOS.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GR3NL679U6;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "Flappy Bird/Platforms/macOS/Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 4.6;
+				PRODUCT_BUNDLE_IDENTIFIER = org.brandonplank.flappybird;
+				PRODUCT_MODULE_NAME = Flappy_Bird;
+				PRODUCT_NAME = "Flappy Bird";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -505,6 +963,33 @@
 			buildConfigurations = (
 				DD237717245B73B700B570A3 /* Debug */,
 				DD237718245B73B700B570A3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1A9C5B5E924983D3FB9684D /* Build configuration list for PBXNativeTarget "Flappy Bird watchOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1A9C3F5A88E1977B5A0D568 /* Debug */,
+				F1A9A7CB32EB57C37D6D2706 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1A9E6BAFDC7BC480D9E79FE /* Build configuration list for PBXNativeTarget "Flappy Bird tvOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1A95CE57519DF5D7207DEAC /* Debug */,
+				F1A9259E79388001294E79BD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1A9E82E5B75DDE041272137 /* Build configuration list for PBXNativeTarget "Flappy Bird macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1A972204493E9FF7E2D6268 /* Debug */,
+				F1A9E76E4287E2882238420D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

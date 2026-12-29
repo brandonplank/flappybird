@@ -12,7 +12,7 @@ import Network
 
 public class ResultBoard: SKSpriteNode {
     
-    override init(texture: SKTexture?, color: UIColor, size: CGSize) {
+    override init(texture: SKTexture?, color: SKColor, size: CGSize) {
         super.init(texture: texture, color: color, size: size)
     }
     
@@ -22,7 +22,7 @@ public class ResultBoard: SKSpriteNode {
     
     convenience init(score: Int) {
         let image = Assets.shared.sprites.textureNamed("scoreboard").then { $0.filteringMode = .nearest }
-        self.init(texture: image, color: UIColor.clear, size: image.size())
+        self.init(texture: image, color: SKColor.clear, size: image.size())
         
         bestScore.text = "\(ResultBoard.bestScore())"
         bestScoreInside.text = "\(ResultBoard.bestScore())"

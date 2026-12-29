@@ -1,0 +1,106 @@
+//
+//  TVGameViewController.swift
+//  Flappy Bird (tvOS)
+//
+
+import SpriteKit
+import UIKit
+
+final class TVGameViewController: UIViewController {
+
+    private let scene = GameScene(
+        size: CGSize(width: 1366, height: 768)
+    ).then {
+        $0.scaleMode = .aspectFill
+    }
+
+    override func loadView() {
+        view = SKView().then {
+            $0.ignoresSiblingOrder = true
+        }
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        Assets.shared.preloadAssets()
+        GameScene.hitButton = false
+        (view as? SKView)?.presentScene(scene)
+
+        // Swiping on the remote. Clicks arrive through `pressesBegan`.
+        let directions: [UISwipeGestureRecognizer.Direction] =
+            [.up, .down, .left, .right]
+
+        for direction in directions {
+            let swipe = UISwipeGestureRecognizer(
+                target: self,
+                action: #selector(handleSwipe)
+            )
+            swipe.direction = direction
+            view.addGestureRecognizer(swipe)
+        }
+    }
+
+    func pauseGame() {
+        scene.pauseGame()
+    }
+
+    @objc private func handleSwipe(_ swipe: UISwipeGestureRecognizer) {
+        switch swipe.direction {
+        case .up: scene.moveSelection(.up)
+        case .down: scene.moveSelection(.down)
+        case .left: scene.moveSelection(.left)
+        default: scene.moveSelection(.right)
+        }
+    }
+
+    override func pressesBegan(
+        _ presses: Set<UIPress>,
+        with event: UIPressesEvent?
+    ) {
+        let unhandled = presses.filter { !handle($0) }
+
+        if !unhandled.isEmpty {
+            super.pressesBegan(unhandled, with: event)
+        }
+    }
+
+    private func handle(_ press: UIPress) -> Bool {
+        switch press.type {
+        case .select:
+            scene.primaryAction()
+
+        case .playPause:
+            scene.togglePause()
+
+        case .menu:
+            // Unhandled, this leaves the app, as tvOS expects.
+            return scene.backAction()
+
+        case .upArrow:
+            move(.up)
+
+        case .downArrow:
+            move(.down)
+
+        case .leftArrow:
+            move(.left)
+
+        case .rightArrow:
+            move(.right)
+
+        default:
+            return false
+        }
+
+        return true
+    }
+
+    /// Clicking near the edge of the remote's touch surface sends an arrow
+    /// press. During play that should still flap.
+    private func move(_ direction: GameScene.Direction) {
+        if !scene.moveSelection(direction) {
+            scene.primaryAction()
+        }
+    }
+}

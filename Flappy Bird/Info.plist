@@ -81,7 +81,8 @@
 	<array>
 		<string>armv7</string>
 	</array>
-	<key>UIRequiresFullScreen</key>
+	<!-- iPad only: on iPhone this letterboxes the unfolded iPhone Duo in landscape. -->
+	<key>UIRequiresFullScreen~ipad</key>
 	<true/>
 	<key>UIStatusBarHidden</key>
 	<true/>

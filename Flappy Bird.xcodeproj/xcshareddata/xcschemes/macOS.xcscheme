@@ -14,9 +14,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DD2376FD245B73B500B570A3"
+               BlueprintIdentifier = "F1A92541D60FD4589127FD6E"
                BuildableName = "Flappy Bird.app"
-               BlueprintName = "Flappy Bird"
+               BlueprintName = "Flappy Bird macOS"
                ReferencedContainer = "container:Flappy Bird.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -44,9 +44,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DD2376FD245B73B500B570A3"
+            BlueprintIdentifier = "F1A92541D60FD4589127FD6E"
             BuildableName = "Flappy Bird.app"
-            BlueprintName = "Flappy Bird"
+            BlueprintName = "Flappy Bird macOS"
             ReferencedContainer = "container:Flappy Bird.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -61,9 +61,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DD2376FD245B73B500B570A3"
+            BlueprintIdentifier = "F1A92541D60FD4589127FD6E"
             BuildableName = "Flappy Bird.app"
-            BlueprintName = "Flappy Bird"
+            BlueprintName = "Flappy Bird macOS"
             ReferencedContainer = "container:Flappy Bird.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
