@@ -5,7 +5,7 @@
 
 import SpriteKit
 
-/// The list of saved replays, newest first.
+/// The list of saved replays: favorites, then the rest, newest first.
 final class ReplayPanel: PixelPanel {
 
     static let backButtonName = "replaysBack"
@@ -15,14 +15,17 @@ final class ReplayPanel: PixelPanel {
     /// What tapping part of a row does.
     enum RowAction {
         case play(UUID)
+        case favorite(UUID)
         case delete(UUID)
 
         private static let playPrefix = "replay.play."
+        private static let favoritePrefix = "replay.favorite."
         private static let deletePrefix = "replay.delete."
 
         var buttonName: String {
             switch self {
             case .play(let id): return Self.playPrefix + id.uuidString
+            case .favorite(let id): return Self.favoritePrefix + id.uuidString
             case .delete(let id): return Self.deletePrefix + id.uuidString
             }
         }
@@ -36,6 +39,8 @@ final class ReplayPanel: PixelPanel {
 
             if let id = id(after: Self.playPrefix) {
                 self = .play(id)
+            } else if let id = id(after: Self.favoritePrefix) {
+                self = .favorite(id)
             } else if let id = id(after: Self.deletePrefix) {
                 self = .delete(id)
             } else {
@@ -58,7 +63,9 @@ final class ReplayPanel: PixelPanel {
 
         static let showsTitle = false
         static let labelX: CGFloat = -104
-        static let playX: CGFloat = 46
+        // No room for a play button: tapping the text plays.
+        static let playX: CGFloat? = nil
+        static let favoriteX: CGFloat = 46
         static let deleteX: CGFloat = 90
         static let backX: CGFloat = -88
         static let previousX: CGFloat = 0
@@ -75,8 +82,9 @@ final class ReplayPanel: PixelPanel {
         static let lastRowY: CGFloat = 30
 
         static let showsTitle = true
-        static let labelX: CGFloat = -98
-        static let playX: CGFloat = 60
+        static let labelX: CGFloat = -104
+        static let playX: CGFloat? = 28
+        static let favoriteX: CGFloat = 60
         static let deleteX: CGFloat = 92
         static let backX: CGFloat = -92
         static let previousX: CGFloat = 24
@@ -116,7 +124,7 @@ final class ReplayPanel: PixelPanel {
     )
 
     init(replays: [Replay.Summary]) {
-        self.replays = replays
+        self.replays = replays.filter(\.isFavorite) + replays.filter { !$0.isFavorite }
         super.init(height: Layout.height)
 
         addChild(
@@ -156,11 +164,24 @@ final class ReplayPanel: PixelPanel {
         showContent()
     }
 
-    func update(replays: [Replay.Summary]) {
-        self.replays = replays
+    func remove(_ id: UUID) {
+        replays.removeAll { $0.id == id }
         pendingDeletion = nil
         page = min(page, pageCount - 1)
         showContent()
+    }
+
+    /// Favorites only move to the top the next time the list is opened, so
+    /// that rows don't jump around under your finger.
+    func toggleFavorite(_ id: UUID) -> Bool {
+        guard let index = replays.firstIndex(where: { $0.id == id }) else {
+            return false
+        }
+
+        replays[index].isFavorite.toggle()
+        pendingDeletion = nil
+        showContent()
+        return replays[index].isFavorite
     }
 
     /// The name of the control nearest to a point, for small screens where
@@ -212,36 +233,59 @@ final class ReplayPanel: PixelPanel {
 
     private func addRow(_ replay: Replay.Summary, y: CGFloat) {
         let isPending = replay.id == pendingDeletion
+        let score = (Layout.playX == nil ? "> " : "") + "SCORE \(replay.score)"
 
         addLabel(
             [
-                isPending ? "DELETE?" : "SCORE \(replay.score)",
+                isPending ? "DELETE?" : score,
                 Self.dateFormatter.string(from: replay.date)
             ],
             at: CGPoint(x: Layout.labelX, y: y),
             to: content
         )
 
-        // While confirming, the first button cancels.
-        addIcon(isPending ? "smallclose" : "smallresume", x: Layout.playX, y: y)
-        addIcon(isPending ? "smallconfirm" : "smalltrash", x: Layout.deleteX, y: y)
+        if isPending {
+            addIcon("smallclose", x: Layout.favoriteX, y: y)
+            addIcon("smallconfirm", x: Layout.deleteX, y: y)
+        } else {
+            if let playX = Layout.playX {
+                addIcon("smallresume", x: playX, y: y)
+            }
 
-        let boundary = (Layout.playX + Layout.deleteX) / 2
-        let left = -Self.width / 2 + 6
-        let height = Layout.rowHeight - 4
-
-        addTouchBox(
-            makeTouchBox(
-                named: RowAction.play(replay.id).buttonName,
-                at: CGPoint(x: (left + boundary) / 2, y: y),
-                size: CGSize(width: boundary - left, height: height)
+            addIcon(
+                replay.isFavorite ? "smallstar-on" : "smallstar",
+                x: Layout.favoriteX,
+                y: y
             )
+            addIcon("smalltrash", x: Layout.deleteX, y: y)
+        }
+
+        // The rest of the row, left of the last two buttons, plays.
+        let buttonWidth = Layout.deleteX - Layout.favoriteX
+        let left = -Self.width / 2 + 6
+        let right = Layout.favoriteX - buttonWidth / 2
+
+        addRowTouchBox(.play(replay.id), from: left, to: right, y: y)
+        addRowTouchBox(.favorite(replay.id), from: right, to: right + buttonWidth, y: y)
+        addRowTouchBox(
+            .delete(replay.id),
+            from: right + buttonWidth,
+            to: right + buttonWidth * 2,
+            y: y
         )
+    }
+
+    private func addRowTouchBox(
+        _ action: RowAction,
+        from left: CGFloat,
+        to right: CGFloat,
+        y: CGFloat
+    ) {
         addTouchBox(
             makeTouchBox(
-                named: RowAction.delete(replay.id).buttonName,
-                at: CGPoint(x: Layout.deleteX, y: y),
-                size: CGSize(width: (Layout.deleteX - boundary) * 2, height: height)
+                named: action.buttonName,
+                at: CGPoint(x: (left + right) / 2, y: y),
+                size: CGSize(width: right - left, height: Layout.rowHeight - 4)
             )
         )
     }

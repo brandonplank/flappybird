@@ -141,7 +141,9 @@ final class GameScene: SKScene {
         static let pauseButtonMargin: CGFloat = 30
         #else
         static let playButtonScale: CGFloat = 1.2
-        static let settingsButtonScale: CGFloat = 1.2
+        // Small enough for four in a row on the narrowest iPhone.
+        static let settingsButtonScale: CGFloat = 1
+        static let menuButtonSpacing: CGFloat = 72
         static let pauseButtonScale: CGFloat = 2.4
         static let settingsPanelScale: CGFloat = 1.2
         static let panelOffsetY: CGFloat = -12
@@ -205,6 +207,13 @@ final class GameScene: SKScene {
     private var recorder: ReplayRecorder?
     private var replayPlayer: ReplayPlayer?
     private var replayPanel: ReplayPanel?
+    private var replayControls: ReplayControls?
+
+    // MARK: Stats
+
+    private var statsPanel: StatsPanel?
+    private var flapCount = 0
+    private var crashTime: TimeInterval = 0
 
     static var width: CGFloat {
         shared.width
@@ -343,7 +352,14 @@ final class GameScene: SKScene {
     private lazy var resumeButton = makeResumeButton()
     private lazy var pauseOverlay = makePauseOverlay()
 
-    private lazy var replaysButton = makeReplaysButton()
+    private lazy var replaysButton = makeMenuButton(
+        "replays",
+        named: SettingsPanel.replaysButtonName
+    )
+    private lazy var statsButton = makeMenuButton(
+        "stats",
+        named: SettingsPanel.statsButtonName
+    )
     private lazy var exitReplayButton = makeExitReplayButton()
     private lazy var replayLabel = makeReplayLabel()
 
@@ -408,31 +424,35 @@ final class GameScene: SKScene {
         #endif
     }
 
-    private static func settingsButtonPosition(besideGitHub: Bool) -> CGPoint {
-        let center = CGPoint(
-            x: ScreenData.shared.width / 2,
-            y: ScreenData.shared.height / 2
-        )
-
+    /// The row of buttons above the play button, from left to right. Only the
+    /// home screen has the GitHub button.
+    private func menuRow(withGitHub: Bool) -> [SKNode] {
         #if os(watchOS)
-        return CGPoint(x: center.x + 108, y: center.y - 129)
+        // There is no room for more. The settings panel has the others.
+        return [Self.settingsButton]
         #else
-        return CGPoint(x: center.x + (besideGitHub ? 90 : 45), y: center.y - 25)
+        return (withGitHub ? [Self.githubButton] : []) +
+            [statsButton, replaysButton, Self.settingsButton]
         #endif
     }
 
-    /// Left of the settings button. The GitHub button, if any, is further left.
-    private static func replaysButtonPosition(besideGitHub: Bool) -> CGPoint {
-        let settings = settingsButtonPosition(besideGitHub: besideGitHub)
-        return CGPoint(x: settings.x - 90, y: settings.y)
-    }
+    private func layOutMenuRow(withGitHub: Bool) {
+        let center = CGPoint(x: width / 2, y: height / 2)
 
-    /// A watch has no room for it, so it's in the settings panel there.
-    private static var showsReplaysButton: Bool {
         #if os(watchOS)
-        return false
+        Self.settingsButton.position =
+            CGPoint(x: center.x + 108, y: center.y - 129)
         #else
-        return true
+        let row = menuRow(withGitHub: withGitHub)
+
+        for (index, button) in row.enumerated() {
+            let offset = CGFloat(index) - CGFloat(row.count - 1) / 2
+
+            button.position = CGPoint(
+                x: center.x + offset * Constants.menuButtonSpacing,
+                y: center.y - 25
+            )
+        }
         #endif
     }
 
@@ -448,9 +468,6 @@ final class GameScene: SKScene {
             $0.size = Assets.shared.sprites.textureNamed("flappyplay").size()
             #endif
             $0.setScale(Constants.settingsButtonScale)
-            $0.position = settingsButtonPosition(
-                besideGitHub: Platform.canOpenLinks
-            )
         }
 
     private static var githubButton =
@@ -460,11 +477,7 @@ final class GameScene: SKScene {
             }
         ).then {
             $0.name = "github"
-            $0.setScale(1.2)
-            $0.position = CGPoint(
-                x: ScreenData.shared.width / 2 - 90,
-                y: ScreenData.shared.height / 2 - 25
-            )
+            $0.setScale(Constants.settingsButtonScale)
         }
 
     // MARK: Idle Animation
@@ -520,14 +533,9 @@ final class GameScene: SKScene {
         addChild(bird)
         addChild(ground)
 
-        if Platform.canOpenLinks {
-            addChild(Self.githubButton)
-        }
-        addChild(Self.settingsButton)
+        layOutMenuRow(withGitHub: Platform.canOpenLinks)
+        menuRow(withGitHub: Platform.canOpenLinks).forEach(addChild)
         addChild(playButton)
-        if Self.showsReplaysButton {
-            addChild(replaysButton)
-        }
         addChild(selectionCursor)
         pauseButton.removeFromParent()
         resumeButton.removeFromParent()
@@ -795,13 +803,22 @@ final class GameScene: SKScene {
         }
     }
 
-    private func makeReplaysButton() -> SKSpriteNode {
-        SKSpriteNode.pixelArt("replays").then {
-            $0.name = SettingsPanel.replaysButtonName
+    private func makeMenuButton(_ image: String, named name: String) -> SKSpriteNode {
+        SKSpriteNode.pixelArt(image).then {
+            $0.name = name
             $0.setScale(Constants.settingsButtonScale)
-            $0.position = Self.replaysButtonPosition(
-                besideGitHub: Platform.canOpenLinks
-            )
+        }
+    }
+
+    private func makeReplayControls() -> ReplayControls {
+        ReplayControls().then {
+            $0.zPosition = GameZPosition.resultText + 5
+            #if os(watchOS)
+            $0.position = CGPoint(x: width / 2, y: visibleFrame.minY + 56)
+            #else
+            // On the ground, out of the bird's way.
+            $0.position = CGPoint(x: width / 2, y: 120)
+            #endif
         }
     }
 
@@ -938,6 +955,7 @@ final class GameScene: SKScene {
 
         lastFlapTime = CFAbsoluteTimeGetCurrent()
         recorder?.addFlap(at: roundTime)
+        flapCount += 1
 
         if !settings[.classicPhysics] {
             bird.zRotation = Constants.flapRotation
@@ -1044,17 +1062,20 @@ final class GameScene: SKScene {
         if hasHitGround {
             isRoundRunning = false
             saveReplay()
+            recordStats()
         }
     }
 
     private func advanceRound(to currentTime: TimeInterval) {
-        guard isRoundRunning else {
+        guard isRoundRunning, replayControls?.isReplayPaused != true else {
+            lastUpdateTime = nil
             return
         }
 
         let elapsed = currentTime - (lastUpdateTime ?? currentTime)
         lastUpdateTime = currentTime
-        roundTime += min(max(elapsed, 0), Constants.longestFrame)
+        roundTime += min(max(elapsed, 0), Constants.longestFrame) *
+            (replayControls?.replaySpeed ?? 1)
 
         if replayPlayer != nil {
             updateReplay()
@@ -1114,6 +1135,21 @@ final class GameScene: SKScene {
 
         case ReplayPanel.backButtonName:
             handleReplaysBack()
+
+        case SettingsPanel.statsButtonName:
+            handleStatsTap()
+
+        case StatsPanel.backButtonName:
+            handleStatsBack()
+
+        case ReplayControls.pauseButtonName:
+            toggleReplayPause()
+
+        case ReplayControls.speedButtonName:
+            changeReplaySpeed()
+
+        case ReplayControls.restartButtonName:
+            restartReplay()
 
         case ReplayPanel.previousButtonName:
             turnReplayPage(by: -1)
@@ -1186,6 +1222,7 @@ final class GameScene: SKScene {
             ? ReplayRecorder(seed: seed, birdColor: birdColor, isNight: isNight)
             : nil
 
+        flapCount = 0
         startLevel(seed: seed)
 
         bird.physicsBody?.isDynamic = true
@@ -1344,10 +1381,7 @@ final class GameScene: SKScene {
             updateBirdTextures()
         }
 
-        Self.settingsButton.removeFromParent()
-        Self.githubButton.removeFromParent()
-        replaysButton.removeFromParent()
-        playButton.removeFromParent()
+        removeMenuButtons()
 
         isWaitingToStart = true
         isGameOver = false
@@ -1415,35 +1449,28 @@ final class GameScene: SKScene {
         unlockButtons()
     }
 
-    /// The menu's buttons, and their usual scales.
-    private var menuButtons: [(node: SKNode, scale: CGFloat)] {
-        [
-            (Self.settingsButton, Constants.settingsButtonScale),
-            (replaysButton, Constants.settingsButtonScale),
-            (playButton, Constants.playButtonScale)
-        ]
+    private func removeMenuButtons() {
+        menuRow(withGitHub: true).forEach { $0.removeFromParent() }
+        playButton.removeFromParent()
     }
 
     /// Makes room for a panel.
     private func hideMenu() {
-        menuButtons.forEach { resize($0.node, to: 0) }
-
-        if isGameOver {
-            resize(resultNode, to: 0)
-        } else {
-            resize(bird, to: 0)
-            resize(Self.githubButton, to: 0)
-        }
+        menuRow(withGitHub: !isGameOver).forEach { resize($0, to: 0) }
+        resize(playButton, to: 0)
+        resize(isGameOver ? resultNode : bird, to: 0)
     }
 
     private func showMenu() {
-        menuButtons.forEach { resize($0.node, to: $0.scale) }
+        menuRow(withGitHub: !isGameOver).forEach {
+            resize($0, to: Constants.settingsButtonScale)
+        }
+        resize(playButton, to: Constants.playButtonScale)
 
         if isGameOver {
             resize(resultNode, to: 1.2)
         } else {
             resize(bird, to: Constants.birdScale)
-            resize(Self.githubButton, to: 1.2)
         }
     }
 
@@ -1495,9 +1522,8 @@ final class GameScene: SKScene {
         showMenu()
     }
 
-    // MARK: Replay List
-
-    private func handleReplaysTap() {
+    /// Presses a menu button, then replaces the menu with a panel.
+    private func openFromMenu(_ button: SKNode, show: @escaping () -> Void) {
         guard !Self.hitButton else {
             return
         }
@@ -1506,7 +1532,7 @@ final class GameScene: SKScene {
 
         playSound(swooshSound)
 
-        replaysButton.setScale(
+        button.setScale(
             Constants.settingsButtonScale * Constants.pressedScale
         )
 
@@ -1519,16 +1545,71 @@ final class GameScene: SKScene {
                     self.feedback.impact()
                 }
 
-                // On a watch, this is opened from the settings.
+                // On a watch, these are opened from the settings.
                 if self.settingsNode.parent != nil {
                     self.settingsNode.removeFromParent()
                 } else {
                     self.hideMenu()
                 }
 
-                self.showReplays()
+                show()
             }
         )
+    }
+
+    private func pressFeedback() {
+        playSound(swooshSound)
+
+        if settings[.haptics] {
+            feedback.impact()
+        }
+    }
+
+    // MARK: Stats
+
+    private func recordStats() {
+        var stats = GameStats.load()
+        stats.addRound(score: score, flaps: flapCount, seconds: crashTime)
+        stats.save()
+    }
+
+    private func handleStatsTap() {
+        openFromMenu(statsButton) { [weak self] in
+            self?.showStats()
+        }
+    }
+
+    private func showStats() {
+        let panel = StatsPanel(
+            stats: .load(),
+            bestScore: ResultBoard.bestScore()
+        )
+        panel.zPosition = settingsNode.zPosition
+        panel.position = settingsNode.position
+
+        statsPanel = panel
+        openPanel(panel)
+        unlockButtons()
+    }
+
+    private func handleStatsBack() {
+        guard let statsPanel, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+
+        statsPanel.removeFromParent()
+        self.statsPanel = nil
+        showMenu()
+    }
+
+    // MARK: Replay List
+
+    private func handleReplaysTap() {
+        openFromMenu(replaysButton) { [weak self] in
+            self?.showReplays()
+        }
     }
 
     private func showReplays() {
@@ -1551,22 +1632,14 @@ final class GameScene: SKScene {
             return
         }
 
-        playSound(swooshSound)
-
-        if settings[.haptics] {
-            feedback.impact()
-        }
+        pressFeedback()
 
         hideReplays()
         showMenu()
     }
 
     private func turnReplayPage(by offset: Int) {
-        playSound(swooshSound)
-
-        if settings[.haptics] {
-            feedback.impact()
-        }
+        pressFeedback()
 
         replayPanel?.turnPage(by: offset)
     }
@@ -1576,11 +1649,7 @@ final class GameScene: SKScene {
             return
         }
 
-        playSound(swooshSound)
-
-        if settings[.haptics] {
-            feedback.impact()
-        }
+        pressFeedback()
 
         switch action {
         case .play(let id):
@@ -1590,6 +1659,17 @@ final class GameScene: SKScene {
                 openReplay(id)
             }
 
+        case .favorite(let id):
+            // While confirming a deletion, this button cancels it.
+            if replayPanel.pendingDeletion == id {
+                replayPanel.setPendingDeletion(nil)
+            } else {
+                ReplayStore.shared.setFavorite(
+                    id,
+                    replayPanel.toggleFavorite(id)
+                )
+            }
+
         case .delete(let id):
             guard replayPanel.pendingDeletion == id else {
                 replayPanel.setPendingDeletion(id)
@@ -1597,7 +1677,7 @@ final class GameScene: SKScene {
             }
 
             ReplayStore.shared.delete(id)
-            replayPanel.update(replays: ReplayStore.shared.summaries)
+            replayPanel.remove(id)
         }
     }
 
@@ -1614,7 +1694,9 @@ final class GameScene: SKScene {
 
     private func openReplay(_ id: UUID) {
         guard let player = ReplayStore.shared.load(id).flatMap(ReplayPlayer.init) else {
-            replayPanel?.update(replays: ReplayStore.shared.summaries)
+            // Damaged, or cleared by the system.
+            ReplayStore.shared.delete(id)
+            replayPanel?.remove(id)
             return
         }
 
@@ -1636,13 +1718,15 @@ final class GameScene: SKScene {
         run(.wait(forDuration: 0.25), completion: change)
     }
 
-    private func startReplay(_ player: ReplayPlayer) {
+    private func startReplay(
+        _ player: ReplayPlayer,
+        speedFrom previousControls: ReplayControls? = nil
+    ) {
         hideReplays()
         resetWorld()
 
         flappyBird.removeFromParent()
-        Self.githubButton.removeFromParent()
-        menuButtons.forEach { $0.node.removeFromParent() }
+        removeMenuButtons()
 
         addChild(scoreLabelNode)
         addChild(scoreLabelNodeInside)
@@ -1651,13 +1735,74 @@ final class GameScene: SKScene {
         exitReplayButton.position = pauseButtonPosition()
         addChild(exitReplayButton)
 
+        let controls = makeReplayControls()
+        while let previousControls, controls.replaySpeed != previousControls.replaySpeed {
+            controls.nextSpeed()
+        }
+        addChild(controls)
+        replayControls = controls
+
         useBird(player.replay.birdColor)
         showSky(isNight: player.replay.isNight)
 
         replayPlayer = player
         startLevel(seed: player.replay.seed)
+        applyReplaySpeed()
 
         Self.hitButton = false
+    }
+
+    private func setReplayPaused(_ isPaused: Bool) {
+        // Once the bird has landed there is nothing left to pause.
+        guard let replayControls, isRoundRunning else {
+            return
+        }
+
+        replayControls.setPaused(isPaused)
+        applyReplaySpeed()
+    }
+
+    private func toggleReplayPause() {
+        guard let replayControls else {
+            return
+        }
+
+        pressFeedback()
+        setReplayPaused(!replayControls.isReplayPaused)
+    }
+
+    private func changeReplaySpeed() {
+        pressFeedback()
+        replayControls?.nextSpeed()
+        applyReplaySpeed()
+    }
+
+    private func restartReplay() {
+        guard !Self.hitButton,
+              let replay = replayPlayer?.replay,
+              let player = ReplayPlayer(replay) else {
+            return
+        }
+
+        pressFeedback()
+        startReplay(player, speedFrom: replayControls)
+    }
+
+    /// Keeps the scenery and the bird's wings in step with the replay.
+    private func applyReplaySpeed() {
+        guard let replayControls else {
+            return
+        }
+
+        let speed = replayControls.isReplayPaused
+            ? 0
+            : CGFloat(replayControls.replaySpeed)
+
+        bird.speed = speed
+
+        if !isShowingGameOver {
+            moving.speed = speed
+        }
     }
 
     private func updateReplay() {
@@ -1726,20 +1871,9 @@ final class GameScene: SKScene {
         )
         startIdleAnimation()
 
-        Self.settingsButton.position =
-            Self.settingsButtonPosition(besideGitHub: Platform.canOpenLinks)
-        replaysButton.position =
-            Self.replaysButtonPosition(besideGitHub: Platform.canOpenLinks)
+        layOutMenuRow(withGitHub: Platform.canOpenLinks)
 
-        var nodes: [SKNode] = [Self.settingsButton, playButton, bird]
-
-        if Self.showsReplaysButton {
-            nodes.append(replaysButton)
-        }
-
-        if Platform.canOpenLinks {
-            nodes.append(Self.githubButton)
-        }
+        let nodes = menuRow(withGitHub: Platform.canOpenLinks) + [playButton, bird]
 
         addChild(flappyBird)
 
@@ -1792,7 +1926,9 @@ final class GameScene: SKScene {
 
         playSound(swooshSound)
 
-        Self.githubButton.setScale(1.15)
+        Self.githubButton.setScale(
+            Constants.settingsButtonScale * Constants.pressedScale
+        )
 
         run(
             .sequence([
@@ -1805,7 +1941,7 @@ final class GameScene: SKScene {
                     }
                 },
                 .run {
-                    Self.githubButton.setScale(1.2)
+                    Self.githubButton.setScale(Constants.settingsButtonScale)
                 },
                 .wait(forDuration: 0.9)
             ]),
@@ -2061,6 +2197,7 @@ final class GameScene: SKScene {
         isGameOver = true
         playFlapSound = false
         recorder?.addCrash(at: roundTime)
+        crashTime = roundTime
 
         showCrash()
 
@@ -2129,7 +2266,8 @@ final class GameScene: SKScene {
                         secondScaleDuration: 0.1
                     )
                 }
-            ])
+            ]),
+            withKey: "crashLabels"
         )
 
         moving.speed = 0
@@ -2154,26 +2292,12 @@ final class GameScene: SKScene {
             secondScaleDuration: 0.1
         )
 
-        Self.settingsButton.position =
-            Self.settingsButtonPosition(besideGitHub: false)
+        layOutMenuRow(withGitHub: false)
 
-        Self.settingsButton.setScale(0)
-        addChild(Self.settingsButton)
-
-        scaleTwice(
-            node: Self.settingsButton,
-            firstScale: 1,
-            firstScaleDuration: 0.1,
-            secondScale: Constants.settingsButtonScale,
-            secondScaleDuration: 0.1
-        )
-
-        if Self.showsReplaysButton {
-            replaysButton.position =
-                Self.replaysButtonPosition(besideGitHub: false)
-            replaysButton.setScale(0)
-            addChild(replaysButton)
-            resize(replaysButton, to: Constants.settingsButtonScale)
+        for button in menuRow(withGitHub: false) {
+            button.setScale(0)
+            addChild(button)
+            resize(button, to: Constants.settingsButtonScale)
         }
 
         playButton.setScale(0)
@@ -2221,6 +2345,10 @@ final class GameScene: SKScene {
         isRoundRunning = false
         recorder = nil
         replayPlayer = nil
+        replayControls?.removeFromParent()
+        replayControls = nil
+        removeAction(forKey: "replayEnd")
+        removeAction(forKey: "crashLabels")
 
         scoreLabelNode.setScale(1)
         scoreLabelNodeInside.setScale(1)
@@ -2471,11 +2599,15 @@ extension GameScene {
             return replayPanel.buttons
         }
 
-        if replayPlayer != nil {
-            return [exitReplayButton]
+        if let statsPanel {
+            return statsPanel.buttons
         }
 
-        return [playButton, Self.settingsButton, replaysButton, Self.githubButton]
+        if let replayControls {
+            return replayControls.buttons + [exitReplayButton]
+        }
+
+        return ([playButton] + menuRow(withGitHub: true))
             .filter { $0.parent === self }
     }
 
@@ -2548,6 +2680,11 @@ extension GameScene {
             return true
         }
 
+        if statsPanel != nil {
+            handleStatsBack()
+            return true
+        }
+
         if replayPlayer != nil {
             exitReplay()
             return true
@@ -2562,15 +2699,19 @@ extension GameScene {
     }
 
     func togglePause() {
-        if isPausedByUser {
+        if replayPlayer != nil {
+            toggleReplayPause()
+        } else if isPausedByUser {
             handleResumeTap()
         } else {
             pauseGame()
         }
     }
 
-    /// Pauses if a round is in progress. Safe to call at any time.
+    /// Pauses a round or replay in progress. Safe to call at any time.
     func pauseGame() {
+        setReplayPaused(true)
+
         guard pauseButton.parent != nil else {
             return
         }
@@ -2736,12 +2877,28 @@ extension GameScene {
             return
         }
 
+        if let statsPanel {
+            if let name = statsPanel.controlName(
+                near: convert(location, to: statsPanel)
+            ) {
+                performAction(named: name)
+            }
+
+            return
+        }
+
         let buttons = pauseButton.parent == nil
             ? selectableButtons
             : [pauseButton]
 
-        let hit = buttons.first {
-            $0.frame.insetBy(dx: -8, dy: -12).contains(location)
+        let hit = buttons.first { button in
+            guard let parent = button.parent else {
+                return false
+            }
+
+            return button.frame
+                .insetBy(dx: -8, dy: -12)
+                .contains(convert(location, to: parent))
         }
 
         performAction(named: hit?.name)

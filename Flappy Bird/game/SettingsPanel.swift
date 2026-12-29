@@ -14,6 +14,7 @@ final class SettingsPanel: PixelPanel {
     static let backButtonName = "settingsBack"
     static let nextPageButtonName = "settingsNextPage"
     static let replaysButtonName = "replays"
+    static let statsButtonName = "stats"
 
     private enum Layout {
         // Distances from the edges of the panel to the center of a row.
@@ -69,17 +70,19 @@ final class SettingsPanel: PixelPanel {
             )
         }
 
-        // A watch has no room for a replays button outside of the panel.
+        // A watch has no room for these buttons outside of the panel.
         #if os(watchOS)
-        rows.insert(
+        rows = [
+            (["WATCH", "REPLAYS"], Self.replaysButtonName),
+            (["STATS"], Self.statsButtonName)
+        ].map {
             LinkRow(
-                label: ["WATCH", "REPLAYS"],
-                buttonName: Self.replaysButtonName,
+                label: $0.0,
+                buttonName: $0.1,
                 labelX: Layout.labelX,
                 iconX: Layout.toggleX
-            ),
-            at: 0
-        )
+            )
+        } + rows
         #endif
 
         self.rows = rows

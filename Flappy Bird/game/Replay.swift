@@ -19,6 +19,7 @@ struct Replay: Codable, Identifiable {
         let id: UUID
         let date: Date
         let score: Int
+        var isFavorite: Bool
     }
 
     let id: UUID
@@ -39,9 +40,14 @@ struct Replay: Codable, Identifiable {
     /// Packed `ReplayFrame`s.
     let frames: Data
 
+    /// Nil in replays saved before favorites were added.
+    var isFavorite: Bool?
+
     var seed: UInt64 { UInt64(bitPattern: seedBits) }
 
-    var summary: Summary { Summary(id: id, date: date, score: score) }
+    var summary: Summary {
+        Summary(id: id, date: date, score: score, isFavorite: isFavorite ?? false)
+    }
 }
 
 /// Where the bird was at one moment of the round.
@@ -214,7 +220,8 @@ struct ReplayPlayer {
 
 // MARK: - Storage
 
-/// Saved replays, one file each. Keeps the newest `limit`.
+/// Saved replays, one file each. Past `limit`, the oldest one that isn't a
+/// favorite makes room.
 final class ReplayStore {
     static let shared = ReplayStore(directory: defaultDirectory)
     static let limit = 100
@@ -250,6 +257,34 @@ final class ReplayStore {
         // Load the list first, so the new file isn't counted twice.
         var updated = summaries
 
+        guard write(replay) else {
+            return
+        }
+
+        updated.insert(replay.summary, at: 0)
+        summaries = updated
+
+        // If everything else is a favorite, that is the new replay itself.
+        while summaries.count > Self.limit,
+              let oldest = summaries.last(where: { !$0.isFavorite }) {
+            delete(oldest.id)
+        }
+    }
+
+    func setFavorite(_ id: UUID, _ isFavorite: Bool) {
+        guard var replay = load(id),
+              let index = summaries.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+
+        replay.isFavorite = isFavorite
+
+        if write(replay) {
+            summaries[index].isFavorite = isFavorite
+        }
+    }
+
+    private func write(_ replay: Replay) -> Bool {
         do {
             try fileManager.createDirectory(
                 at: directory,
@@ -259,15 +294,11 @@ final class ReplayStore {
             let encoder = PropertyListEncoder()
             encoder.outputFormat = .binary
             try encoder.encode(replay).write(to: url(for: replay.id), options: .atomic)
+            return true
         } catch {
             print("Could not save replay: \(error)")
-            return
+            return false
         }
-
-        updated.insert(replay.summary, at: 0)
-        summaries = updated
-
-        summaries.dropFirst(Self.limit).forEach { delete($0.id) }
     }
 
     func load(_ id: UUID) -> Replay? {
