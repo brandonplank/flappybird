@@ -96,3 +96,6 @@ fastlane/test_output
 # https://github.com/johnno1962/injectionforxcode
 
 iOSInjectionProject/
+
+# Settings for official builds, such as the Sentry DSN
+/Local.xcconfig

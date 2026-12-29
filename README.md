@@ -28,6 +28,17 @@ The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://
 ## Changing the version
 Edit `Version.xcconfig`. Every app reads its version and build number from there.
 
+## Crash reports
+Official builds send crash reports to Sentry, except on Apple Watch, where Sentry can't detect crashes.
+Builds you make yourself send nothing. To send reports to your own Sentry project, create
+`Local.xcconfig` (ignored by git) next to `Version.xcconfig`, with your DSN:
+
+```
+SENTRY_DSN = https:/$()/key@example.ingest.sentry.io/project
+```
+
+The `$()` is needed because `//` starts a comment in these files.
+
 ## License
 - [MIT](https://choosealicense.com/licenses/mit/)
 - Copyright (c) 2019 - 2022 Brandon Plank, ThatcherDev (The FlappyBird Revision Team)

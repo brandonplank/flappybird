@@ -10,7 +10,6 @@ import UIKit
 import AVFoundation
 import Foundation
 import SpriteKit
-// import Sentry
 import IQKeyboardManagerSwift
 
 @main
@@ -23,18 +22,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
 
+        CrashReporting.start()
+
         IQKeyboardManager.shared.enable = true
         // Assets.shared.preloadAssets()
 
         // Allow background audio playback
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
         try? AVAudioSession.sharedInstance().setActive(true)
-
-        // SentrySDK.start { options in
-        //     options.dsn = "..."
-        //     options.tracesSampleRate = 0.5
-        //     options.debug = false
-        // }
 
         return true
     }

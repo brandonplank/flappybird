@@ -24,6 +24,8 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        CrashReporting.start()
+
         NSApp.mainMenu = makeMainMenu()
 
         let window = NSWindow(

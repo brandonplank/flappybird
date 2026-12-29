@@ -99,6 +99,12 @@
 		F1A9FA92807F7BB3C1804291 /* PixelPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A999EA9179DA37695F8D3E /* PixelPanel.swift */; };
 		F1A9FB5B993D281AA71B01D3 /* Assets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888D9F602707E5EA00F76EF3 /* Assets.swift */; };
 		F1A9FEB458878FBF35BC86C6 /* sounds in Resources */ = {isa = PBXBuildFile; fileRef = DD898AFC245CCFC400478094 /* sounds */; };
+		F1A94F1076F93A1B776D2C21 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9689CD0A8559C113BA4D2 /* Sentry */; };
+		F1A91F1A0167AE7DA00831DA /* CrashReporting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A982F573292360F5930448 /* CrashReporting.swift */; };
+		F1A9C011E20388A6C246837B /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9CE9EC418B5DDBA72A7F9 /* Sentry */; };
+		F1A9874FF3D6DD66E80AAE6E /* CrashReporting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A982F573292360F5930448 /* CrashReporting.swift */; };
+		F1A9F87EBD17FA0463E3A33B /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9C95C45D4659BA2BB6087 /* Sentry */; };
+		F1A902CE4CA466CDE3F1EFE7 /* CrashReporting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A982F573292360F5930448 /* CrashReporting.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -183,6 +189,7 @@
 		F1A9F9020E1AD3CE1CB3A417 /* TVAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVAppDelegate.swift; sourceTree = "<group>"; };
 		F1A9F9F3F8A5EF5F03D5BE66 /* Replay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Replay.swift; sourceTree = "<group>"; };
 		F1A9C0DE5E7510A1BEEF0001 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+		F1A982F573292360F5930448 /* CrashReporting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporting.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -190,6 +197,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A94F1076F93A1B776D2C21 /* Sentry in Frameworks */,
 				886C3FC2270A1C9C00EF00C3 /* IQKeyboardManagerSwift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -205,6 +213,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9F87EBD17FA0463E3A33B /* Sentry in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -212,6 +221,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9C011E20388A6C246837B /* Sentry in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -228,6 +238,7 @@
 		88138F9724A55BEF00D80F49 /* Support */ = {
 			isa = PBXGroup;
 			children = (
+				F1A982F573292360F5930448 /* CrashReporting.swift */,
 				F1A9B91C7063A5D4FB6B994C /* Platform.swift */,
 				F1A9C3689546A20F6DE221C7 /* PixelText.swift */,
 				881336382700DF5A00252F12 /* Then.swift */,
@@ -395,6 +406,7 @@
 			);
 			name = "Flappy Bird";
 			packageProductDependencies = (
+				F1A9689CD0A8559C113BA4D2 /* Sentry */,
 				886C3FC1270A1C9C00EF00C3 /* IQKeyboardManagerSwift */,
 			);
 			productName = "Flappy Bird";
@@ -414,6 +426,9 @@
 			dependencies = (
 			);
 			name = "Flappy Bird macOS";
+			packageProductDependencies = (
+				F1A9CE9EC418B5DDBA72A7F9 /* Sentry */,
+			);
 			productName = "Flappy Bird macOS";
 			productReference = F1A9B0F3C04B96E5958817C2 /* Flappy Bird.app */;
 			productType = "com.apple.product-type.application";
@@ -448,6 +463,9 @@
 			dependencies = (
 			);
 			name = "Flappy Bird tvOS";
+			packageProductDependencies = (
+				F1A9C95C45D4659BA2BB6087 /* Sentry */,
+			);
 			productName = "Flappy Bird tvOS";
 			productReference = F1A9A0895D3532EFFF120373 /* Flappy Bird.app */;
 			productType = "com.apple.product-type.application";
@@ -479,6 +497,7 @@
 			mainGroup = DD2376F5245B73B500B570A3;
 			packageReferences = (
 				886C3FC0270A1C9C00EF00C3 /* XCRemoteSwiftPackageReference "IQKeyboardManager" */,
+				F1A9229F79812088B500C357 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 			);
 			productRefGroup = DD2376FF245B73B500B570A3 /* Products */;
 			projectDirPath = "";
@@ -547,6 +566,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A91F1A0167AE7DA00831DA /* CrashReporting.swift in Sources */,
 				DD676405246DF93D00632CA8 /* Reachability.swift in Sources */,
 				F1A9483EC7DE661829050056 /* Platform.swift in Sources */,
 				888E79CA27093B9700912CD9 /* CustomVisualEffectsView.swift in Sources */,
@@ -575,6 +595,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9874FF3D6DD66E80AAE6E /* CrashReporting.swift in Sources */,
 				F1A93B40E9F9B599008AB565 /* MacAppDelegate.swift in Sources */,
 				F1A9087111EFE4084F1FD87C /* MacGameViewController.swift in Sources */,
 				F1A99A196BEED67785181AE3 /* Platform.swift in Sources */,
@@ -599,6 +620,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A902CE4CA466CDE3F1EFE7 /* CrashReporting.swift in Sources */,
 				F1A9F5E8B34987FEDF2CE5AE /* TVAppDelegate.swift in Sources */,
 				F1A92321D7CB16928795C193 /* TVGameViewController.swift in Sources */,
 				F1A9AA280D91532593A9B5C1 /* Platform.swift in Sources */,
@@ -1053,6 +1075,14 @@
 				version = 6.5.6;
 			};
 		};
+		F1A9229F79812088B500C357 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.38.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1060,6 +1090,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 886C3FC0270A1C9C00EF00C3 /* XCRemoteSwiftPackageReference "IQKeyboardManager" */;
 			productName = IQKeyboardManagerSwift;
+		};
+		F1A9689CD0A8559C113BA4D2 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1A9229F79812088B500C357 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
+		};
+		F1A9CE9EC418B5DDBA72A7F9 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1A9229F79812088B500C357 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
+		};
+		F1A9C95C45D4659BA2BB6087 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1A9229F79812088B500C357 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
