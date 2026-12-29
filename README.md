@@ -22,6 +22,9 @@ The Apple Watch app is embedded in the iPhone app, and also runs without it.
 | Mac | Click, Space or Return (Up also flaps) | Arrow keys | P, Esc or pause button | Esc |
 | Apple TV | Click the remote | Swipe or arrows | Play/Pause or Menu | Menu |
 
+The pause menu can resume (after a short countdown) or restart the round, go back to the home screen, or open the settings. A round
+that is left early still counts toward the best score and the stats, but isn't saved as a replay.
+
 On iPhone and iPad, hold three fingers on the home screen to switch the autopilot on or off. Holding
 them during a round hands control back to you. Its scores are marked `AUTO` in the replays, and don't
 count toward the best score or the stats.

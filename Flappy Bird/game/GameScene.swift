@@ -138,6 +138,10 @@ final class GameScene: SKScene {
 
         static let uiAnimationDuration: TimeInterval = 0.1
 
+        /// Before a paused round goes on.
+        static let countdownStart = 3
+        static let countdownStep: TimeInterval = 0.7
+
         #if os(watchOS)
         // A watch shows the scene at under half size, so its buttons are
         // drawn much bigger to stay around 44 points tall.
@@ -292,9 +296,6 @@ final class GameScene: SKScene {
     static let githubButtonTexture =
         Assets.shared.sprites.textureNamed("github")
     
-    static let smallPlayButtonTexture =
-        Assets.shared.sprites.textureNamed("smallresume")
-    
     static let smallPauseButtonTexture =
         Assets.shared.sprites.textureNamed("smallpause")
     
@@ -423,7 +424,7 @@ final class GameScene: SKScene {
 
     private lazy var playButton = makePlayButton()
     private lazy var pauseButton = makePauseButton()
-    private lazy var resumeButton = makeResumeButton()
+    private lazy var pauseMenu = makePauseMenu()
     private lazy var pauseOverlay = makePauseOverlay()
 
     private lazy var replaysButton = makeMenuButton(
@@ -437,7 +438,16 @@ final class GameScene: SKScene {
     private lazy var exitReplayButton = makeExitReplayButton()
     private lazy var replayLabel = makeReplayLabel()
 
+    /// Only the world stops, not the scene, so that the pause menu can move.
     private var isPausedByUser = false
+
+    /// Counts down to the end of a pause. The world is still frozen meanwhile.
+    private lazy var countdownLabel = ScoreLabel(pixelSize: 5).then {
+        $0.position = CGPoint(x: width / 2, y: height / 2 + 70)
+        $0.zPosition = GameZPosition.resultText + 5
+    }
+
+    private var isCountingDown: Bool { countdownLabel.parent != nil }
 
     // MARK: Button Selection (remote and keyboard)
 
@@ -596,7 +606,6 @@ final class GameScene: SKScene {
         addChild(playButton)
         addChild(selectionCursor)
         pauseButton.removeFromParent()
-        resumeButton.removeFromParent()
 
         score = 0
 
@@ -732,9 +741,9 @@ final class GameScene: SKScene {
     }
 
     private func makeSettingsNode() -> SettingsPanel {
-        SettingsPanel(settings: settings).then {
+        SettingsPanel(settings: settings, showsLinks: !isPausedByUser).then {
             $0.setScale(Constants.settingsPanelScale)
-            $0.zPosition = GameZPosition.resultText + 4
+            $0.zPosition = GameZPosition.resultText + 5
             $0.position = panelPosition
             $0.position.y -= max($0.panelHeight - Constants.centeredPanelHeight, 0) *
                 Constants.settingsPanelScale / 2
@@ -861,16 +870,27 @@ final class GameScene: SKScene {
         }
     }
 
-    private func makeResumeButton() -> SKSpriteNode {
-        SKSpriteNode(
-            texture: Self.smallPlayButtonTexture.then {
-                $0.filteringMode = .nearest
-            }
+    private func makePauseMenu() -> PauseMenu {
+        let center = CGPoint(x: width / 2, y: height / 2)
+        let resume = Self.playButtonPosition()
+
+        #if os(watchOS)
+        let rowY = resume.y - center.y + 122
+        let spacing: CGFloat = 0
+        #else
+        let rowY: CGFloat = -25
+        let spacing = Constants.menuButtonSpacing
+        #endif
+
+        return PauseMenu(
+            resumePosition: CGPoint(x: resume.x - center.x, y: resume.y - center.y),
+            resumeScale: Constants.playButtonScale,
+            rowY: rowY,
+            buttonScale: Constants.settingsButtonScale,
+            spacing: spacing
         ).then {
-            $0.name = "resume"
-            $0.setScale(Constants.pauseButtonScale)
-            $0.position = pauseButtonPosition()
-            $0.zPosition = 100
+            $0.position = center
+            $0.zPosition = GameZPosition.resultText + 5
         }
     }
 
@@ -1138,11 +1158,18 @@ final class GameScene: SKScene {
 
     // MARK: Game Loop
 
+    /// Leaving the app pauses every node, but coming back only unpauses the ones
+    /// that are still in the scene. Wake up the others when they return to it.
+    override func addChild(_ node: SKNode) {
+        node.isPaused = false
+        super.addChild(node)
+    }
+
     override func update(_ currentTime: TimeInterval) {
-        // SpriteKit unpauses the scene when the app becomes active again.
         if isPausedByUser {
-            isPaused = true
-            lastUpdateTime = nil
+            // Keep the clock in step with the physics when the round goes on.
+            lastUpdateTime = currentTime
+            updateSelectionCursor()
             return
         }
 
@@ -1159,7 +1186,7 @@ final class GameScene: SKScene {
     }
 
     override func didSimulatePhysics() {
-        guard isRoundRunning, replayPlayer == nil else {
+        guard isRoundRunning, replayPlayer == nil, !isPausedByUser else {
             return
         }
 
@@ -1240,8 +1267,17 @@ final class GameScene: SKScene {
         case "pause":
             handlePauseTap()
 
-        case "resume":
+        case PauseMenu.resumeButtonName:
             handleResumeTap()
+
+        case PauseMenu.restartButtonName:
+            leaveRound { $0.startOver() }
+
+        case PauseMenu.homeButtonName:
+            leaveRound { $0.goHome() }
+
+        case PauseMenu.settingsButtonName:
+            handlePauseSettingsTap()
 
         case "settings":
             handleSettingsTap()
@@ -1436,7 +1472,7 @@ final class GameScene: SKScene {
               !isWaitingToStart,
               !isGameOver,
               !isShowingGameOver,
-              !isPausedByUser else {
+              !isPausedByUser || isCountingDown else {
             return
         }
 
@@ -1452,26 +1488,86 @@ final class GameScene: SKScene {
         pauseButton.removeAllActions()
         pauseButton.removeFromParent()
 
-        pauseOverlay.setScale(1)
+        stopCountdown()
+        setWorldFrozen(true)
+
+        pauseOverlay.removeAllActions()
+        pauseOverlay.removeFromParent()
         pauseOverlay.alpha = 0.55
         addChild(pauseOverlay)
 
-        resumeButton.removeAllActions()
-        resumeButton.position = pauseButtonPosition()
-        resumeButton.setScale(Constants.pauseButtonScale)
-        addChild(resumeButton)
-
-        isPaused = true
+        selectedButtonName = PauseMenu.resumeButtonName
+        showPauseMenu()
+        unlockButtons()
     }
 
-    private func handleResumeTap() {
-        guard isPausedByUser else {
+    private func setWorldFrozen(_ isFrozen: Bool) {
+        let speed: CGFloat = isFrozen ? 0 : 1
+
+        physicsWorld.speed = speed
+        moving.speed = speed
+        bird.speed = speed
+        actLabel?.speed = speed
+    }
+
+    private func showPauseMenu() {
+        pauseMenu.removeAllActions()
+        pauseMenu.removeFromParent()
+        pauseMenu.setScale(0)
+        addChild(pauseMenu)
+        resize(pauseMenu, to: 1)
+    }
+
+    private func handlePauseSettingsTap() {
+        guard isPausedByUser, !Self.hitButton else {
             return
         }
 
-        isPaused = false
-        isPausedByUser = false
-        lastUpdateTime = nil
+        pressFeedback()
+        showSettings()
+    }
+
+    /// Ends a paused round early. It still counts toward the best score and the
+    /// stats, but isn't saved as a replay.
+    private func leaveRound(then show: @escaping (GameScene) -> Void) {
+        guard isPausedByUser, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+
+        if score > 0 {
+            crashTime = roundTime
+            recordStats()
+
+            if !isAutopilotRound, score > ResultBoard.bestScore(scoreCategory) {
+                ResultBoard.setBestScore(score, scoreCategory)
+            }
+        }
+
+        fadeThroughBlack { [weak self] in
+            self.map(show)
+        }
+    }
+
+    private func startOver() {
+        resetScene()
+        updateBirdTextures()
+        Self.hitButton = false
+    }
+
+    private func goHome() {
+        returnToMenu()
+        updateSky()
+        selectedButtonName = "play"
+        showMenu()
+        unlockButtons()
+    }
+
+    private func handleResumeTap() {
+        guard isPausedByUser, !isCountingDown, !Self.hitButton else {
+            return
+        }
 
         playSound(swooshSound)
 
@@ -1479,8 +1575,8 @@ final class GameScene: SKScene {
             feedback.impact()
         }
 
-        resumeButton.removeAllActions()
-        resumeButton.removeFromParent()
+        pauseMenu.removeFromParent()
+        settingsNode.removeFromParent()
 
         pauseOverlay.run(
             .sequence([
@@ -1504,11 +1600,49 @@ final class GameScene: SKScene {
                     to: Constants.pauseButtonScale,
                     duration: 0.1
                 )
-            ]),
-            completion: {
-                Self.hitButton = false
-            }
+            ])
         )
+
+        startCountdown()
+    }
+
+    private func startCountdown() {
+        let steps = (1...Constants.countdownStart).reversed().map { number in
+            SKAction.sequence([
+                .run { [weak self] in
+                    self?.countdownLabel.value = number
+                    self?.countdownLabel.setScale(1.3)
+                },
+                .scale(to: 1, duration: 0.15),
+                .wait(forDuration: Constants.countdownStep - 0.15)
+            ])
+        }
+
+        // Two numbers this close together would be confusing.
+        scoreLabelNode.isHidden = true
+        addChild(countdownLabel)
+        countdownLabel.run(.sequence(steps)) { [weak self] in
+            self?.resumeRound()
+        }
+    }
+
+    private func stopCountdown() {
+        countdownLabel.removeAllActions()
+        countdownLabel.removeFromParent()
+        scoreLabelNode.isHidden = false
+    }
+
+    private func resumeRound() {
+        stopCountdown()
+        isPausedByUser = false
+        setWorldFrozen(false)
+
+        // These may have changed in the settings.
+        autopilot = makeAutopilot()
+
+        if !settings[.saveReplays] {
+            recorder = nil
+        }
     }
 
     private func prepareNewGame() {
@@ -1582,7 +1716,8 @@ final class GameScene: SKScene {
 
     private func showSettings() {
         hideMenu()
-        settingsNode.showFirstPage()
+        // A watch can't go on to the replays or stats during a round.
+        settingsNode = makeSettingsNode()
         openPanel(settingsNode)
         unlockButtons()
     }
@@ -1594,12 +1729,22 @@ final class GameScene: SKScene {
 
     /// Makes room for a panel.
     private func hideMenu() {
+        guard !isPausedByUser else {
+            pauseMenu.removeFromParent()
+            return
+        }
+
         menuRow(withGitHub: !isGameOver).forEach { resize($0, to: 0) }
         resize(playButton, to: 0)
         resize(isGameOver ? resultNode : bird, to: 0)
     }
 
     private func showMenu() {
+        guard !isPausedByUser else {
+            showPauseMenu()
+            return
+        }
+
         menuRow(withGitHub: !isGameOver).forEach {
             resize($0, to: Constants.settingsButtonScale)
         }
@@ -1661,6 +1806,11 @@ final class GameScene: SKScene {
     }
 
     private func hideSettings() {
+        // Resuming closes them too.
+        guard settingsNode.parent != nil else {
+            return
+        }
+
         settingsNode.removeFromParent()
         showMenu()
     }
@@ -2065,9 +2215,11 @@ final class GameScene: SKScene {
         }
 
         switch setting {
-        case .adaptiveBackground:
+        // During a round, these wait for the next one. Its replay already has a
+        // sky and a bird.
+        case .adaptiveBackground where !isPausedByUser:
             updateSky()
-        case .randomColors:
+        case .randomColors where !isPausedByUser:
             updateBirdTextures()
         case .legacySprites:
             updatePipeTextures()
@@ -2626,11 +2778,7 @@ final class GameScene: SKScene {
         }
         
         pauseButton.removeFromParent()
-        resumeButton.removeFromParent()
         pauseOverlay.removeFromParent()
-
-        isPausedByUser = false
-        isPaused = false
 
         timeTook =
             CFAbsoluteTimeGetCurrent() - gameStartTime
@@ -2715,6 +2863,10 @@ final class GameScene: SKScene {
 
     // MARK: Results
 
+    private var scoreCategory: ScoreCategory {
+        ScoreCategory(score: score, firstMovingPipe: pipeMotion?.firstMovingPipe)
+    }
+
     private func addResultsAndButtons() {
         guard canShowScore else {
             return
@@ -2722,10 +2874,7 @@ final class GameScene: SKScene {
 
         resultNode.setScale(0)
         resultNode.countsAsBest = !isAutopilotRound
-        resultNode.category = ScoreCategory(
-            score: score,
-            firstMovingPipe: pipeMotion?.firstMovingPipe
-        )
+        resultNode.category = scoreCategory
         resultNode.score = score
         addChild(resultNode)
 
@@ -2774,11 +2923,13 @@ final class GameScene: SKScene {
 
     /// Clears away the last round or replay.
     private func resetWorld() {
-        isPaused = false
         isPausedByUser = false
+        stopCountdown()
+        physicsWorld.speed = 1
+        settingsNode.removeFromParent()
 
         [
-            pauseButton, resumeButton, pauseOverlay,
+            pauseButton, pauseMenu, pauseOverlay,
             exitReplayButton, replayLabel,
             resultNode, gameOverNode,
             tapTap, getReady,
@@ -3031,6 +3182,10 @@ extension GameScene {
             return settingsNode.buttons
         }
 
+        if isPausedByUser {
+            return pauseMenu.parent == nil ? [] : pauseMenu.buttons
+        }
+
         if let replayPanel {
             return replayPanel.buttons
         }
@@ -3056,9 +3211,7 @@ extension GameScene {
 
     /// Select on the remote, or Space / Return on a keyboard.
     func primaryAction() {
-        if isPausedByUser {
-            handleResumeTap()
-        } else if let selectedButton {
+        if let selectedButton {
             performAction(named: selectedButton.name)
         } else {
             handleGameTap()
@@ -3068,7 +3221,7 @@ extension GameScene {
     /// Moves the selection. Returns false when there is nothing to select.
     @discardableResult
     func moveSelection(_ direction: Direction) -> Bool {
-        guard !isPausedByUser, let current = selectedButton else {
+        guard let current = selectedButton else {
             return false
         }
 
@@ -3141,7 +3294,7 @@ extension GameScene {
     func togglePause() {
         if replayPlayer != nil {
             toggleReplayPause()
-        } else if isPausedByUser {
+        } else if isPausedByUser, !isCountingDown {
             handleResumeTap()
         } else {
             pauseGame()
@@ -3162,7 +3315,6 @@ extension GameScene {
     /// Keeps the pause button in the corner when the view changes size.
     func viewDidResize() {
         pauseButton.position = pauseButtonPosition()
-        resumeButton.position = pauseButtonPosition()
         exitReplayButton.position = pauseButtonPosition()
         autopilotLabel?.position = autopilotLabelPosition()
     }
@@ -3294,11 +3446,6 @@ extension GameScene {
             x: visibleFrame.minX + point.x * visibleFrame.width,
             y: visibleFrame.maxY - point.y * visibleFrame.height
         )
-
-        if isPausedByUser {
-            handleResumeTap()
-            return
-        }
 
         if settingsNode.parent != nil {
             let point = convert(location, to: settingsNode)

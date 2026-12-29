@@ -72,7 +72,13 @@ final class SettingsPanel: PixelPanel {
         rows.filter { !$0.isHidden }
     }
 
-    init(settings: GameSettings, showing options: [GameSetting] = GameSetting.available) {
+    /// - Parameter showsLinks: Whether a watch gets the rows that lead to the
+    ///   replays and stats.
+    init(
+        settings: GameSettings,
+        showing options: [GameSetting] = GameSetting.available,
+        showsLinks: Bool = true
+    ) {
         var rows: [PanelRow] = options.map {
             SettingRow(
                 setting: $0,
@@ -87,10 +93,10 @@ final class SettingsPanel: PixelPanel {
 
         // A watch has no room for these buttons outside of the panel.
         #if os(watchOS)
-        rows = [
+        rows = (!showsLinks ? [] : [
             (["WATCH", "REPLAYS"], Self.replaysButtonName),
             (["STATS"], Self.statsButtonName)
-        ].map {
+        ]).map {
             LinkRow(
                 label: $0.0,
                 buttonName: $0.1,
