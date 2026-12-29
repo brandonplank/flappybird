@@ -81,7 +81,8 @@
 	<array>
 		<string>armv7</string>
 	</array>
-	<key>UIRequiresFullScreen</key>
+	<!-- iPad only: on iPhone this letterboxes the unfolded iPhone Duo in landscape. -->
+	<key>UIRequiresFullScreen~ipad</key>
 	<true/>
 	<key>UIStatusBarHidden</key>
 	<true/>
@@ -98,5 +99,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>SentryDSN</key>
+	<string>$(SENTRY_DSN)</string>
 </dict>
 </plist>

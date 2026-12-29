@@ -4,12 +4,12 @@
 //  Created by Mario Klaver on 13-8-2015.
 //  Copyright (c) 2015 Endpoint ICT. All rights reserved.
 //
-import UIKit
+import CoreText
 import SpriteKit
 
 class MKOutlinedLabelNode: SKLabelNode {
     
-    var borderColor: UIColor = UIColor.black
+    var borderColor: SKColor = SKColor.black
     var borderWidth: CGFloat = 7.0
     var borderOffset : CGPoint = CGPoint(x: 0, y: 0)
     enum borderStyleType {

@@ -20,9 +20,16 @@ class GameViewController: UIViewController {
     override var canBecomeFirstResponder: Bool { true }
     var preferredFramesPerSecond: Int { 120 }
     
+    // Wide enough to fill a landscape iPad or an unfolded iPhone Duo without
+    // cropping the top and bottom. Narrower screens crop the sides.
+    private static let sceneSize = CGSize(width: 1152, height: 768)
+
     lazy var scene = GameScene(fileNamed: "GameScene")?.then {
+        $0.size = Self.sceneSize
         $0.scaleMode = .aspectFill
     }
+
+    private var lastViewSize = CGSize.zero
     
     override func loadView() {
         view = SKView().then {
@@ -39,6 +46,38 @@ class GameViewController: UIViewController {
         guard let scene = scene, let skView = self.view as? SKView else { return }
         skView.presentScene(scene)
         becomeFirstResponder()
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(pauseGame),
+            name: UIApplication.willResignActiveNotification,
+            object: nil
+        )
+    }
+
+    @objc private func pauseGame() {
+        scene?.pauseGame()
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        scene?.viewDidResize()
+    }
+
+    /// The view changes size mid-game when an iPhone Duo is opened or closed,
+    /// and in Split View. Pause, because the player just lost their bearings.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+
+        guard view.bounds.size != lastViewSize else { return }
+
+        let isFirstLayout = lastViewSize == .zero
+        lastViewSize = view.bounds.size
+        scene?.viewDidResize()
+
+        if !isFirstLayout {
+            pauseGame()
+        }
     }
     
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {

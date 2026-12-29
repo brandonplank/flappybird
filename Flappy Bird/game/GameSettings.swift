@@ -1,0 +1,124 @@
+//
+//  GameSettings.swift
+//  Flappy Bird
+//
+
+import Foundation
+
+/// The options in the settings panel, in the order they are shown.
+///
+/// To add one, add a case and fill in the properties below. The panel, input
+/// handling and storage all follow from this list. Read it with
+/// `settings[.yourCase]` in `GameScene`.
+enum GameSetting: String, CaseIterable {
+    // Raw values are the UserDefaults keys. Don't rename them.
+    case sounds = "playSounds"
+    case newBirds
+    case haptics
+    case scorePop
+    case adaptiveBackground
+    case classicPhysics
+    case legacySprites
+    case saveReplays
+    case telemetry
+
+    /// One string per line. See `PixelText` for the characters available.
+    var label: [String] {
+        switch self {
+        case .sounds: return ["SOUND"]
+        case .newBirds: return ["NEW BIRDS"]
+        case .haptics: return ["HAPTICS"]
+        case .scorePop: return ["SCORE POP"]
+        case .adaptiveBackground: return ["ADAPTIVE", "BACKGROUND"]
+        case .classicPhysics: return ["CLASSIC", "PHYSICS"]
+        case .legacySprites: return ["LEGACY", "SPRITES"]
+        case .saveReplays: return ["SAVE", "REPLAYS"]
+        case .telemetry: return ["TELEMETRY"]
+        }
+    }
+
+    /// What the option does, for its tooltip.
+    var details: String {
+        switch self {
+        case .sounds:
+            return "Plays sounds in the game and the menus."
+        case .newBirds:
+            return "Adds green, peach and purple birds, and a rare one, " +
+                "to the red, blue and yellow."
+        case .haptics:
+            return "Vibrates when you score, crash or press a button."
+        case .scorePop:
+            return "Makes the score grow for a moment with every point."
+        case .adaptiveBackground:
+            #if os(watchOS)
+            return "Always night. When off, day or night is random."
+            #else
+            return "Day in light mode and night in dark mode. When off, " +
+                "it's random."
+            #endif
+        case .classicPhysics:
+            return "The old way to fly. The bird tilts with its speed, and " +
+                "flaps are a little stronger."
+        case .legacySprites:
+            return "Pipes in the style of the original game."
+        case .saveReplays:
+            return "Keeps your last \(ReplayStore.limit) rounds to watch " +
+                "again. Favorites are never replaced."
+        case .telemetry:
+            return "Sends crash and performance reports to the developer, " +
+                "with your device model and a random ID."
+        }
+    }
+
+    var defaultValue: Bool {
+        switch self {
+        case .sounds, .newBirds, .haptics, .scorePop, .saveReplays, .telemetry: return true
+        case .adaptiveBackground, .classicPhysics, .legacySprites: return false
+        }
+    }
+
+    /// Whether the option does anything on this platform.
+    var isAvailable: Bool {
+        switch self {
+        case .haptics:
+            #if os(tvOS)
+            return false
+            #else
+            return true
+            #endif
+        case .telemetry:
+            #if os(watchOS)
+            return false
+            #else
+            return CrashReporting.isConfigured
+            #endif
+        default:
+            return true
+        }
+    }
+
+    static var available: [GameSetting] {
+        allCases.filter(\.isAvailable)
+    }
+}
+
+/// Setting values, saved to UserDefaults and cached because the game reads
+/// some of them every frame.
+struct GameSettings {
+    private var values = [GameSetting: Bool]()
+
+    init() {
+        for setting in GameSetting.allCases {
+            values[setting] = UserDefaults.standard
+                .object(forKey: setting.rawValue) as? Bool
+        }
+    }
+
+    subscript(setting: GameSetting) -> Bool {
+        get { values[setting] ?? setting.defaultValue }
+        set {
+            values[setting] = newValue
+            UserDefaults.standard.set(newValue, forKey: setting.rawValue)
+        }
+    }
+}

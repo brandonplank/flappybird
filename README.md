@@ -6,11 +6,38 @@ This is an extremely close clone to the original FlappyBird by Dong Nguyen.
 <img src="demo/demo.gif" width="200">
 
 ## Compatibility
-FlappyBird is compatible with the iPhone 6s and above on iOS 13 and later.
-Compatible with watchOS 6.0 and above.
+| Platform | Minimum version | Xcode scheme |
+| --- | --- | --- |
+| iPhone and iPad | iOS 16 | `Flappy Bird` |
+| Mac (native) | macOS 13 | `macOS` |
+| Apple TV | tvOS 16 | `tvOS` |
+| Apple Watch | watchOS 9 | `watchOS` |
+
+The Apple Watch app is embedded in the iPhone app, and also runs without it.
+
+## Controls
+| | Flap / select | Move selection | Pause | Back |
+| --- | --- | --- | --- | --- |
+| iPhone, iPad, Apple Watch | Tap | | Pause button | Back arrow |
+| Mac | Click, Space or Return (Up also flaps) | Arrow keys | P, Esc or pause button | Esc |
+| Apple TV | Click the remote | Swipe or arrows | Play/Pause or Menu | Menu |
 
 ## Installation
 The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/crypticplank/flappybird/releases).
+
+## Changing the version
+Edit `Version.xcconfig`. Every app reads its version and build number from there.
+
+## Crash reports
+Official builds send crash reports to Sentry, except on Apple Watch, where Sentry can't detect crashes.
+Builds you make yourself send nothing. To send reports to your own Sentry project, create
+`Local.xcconfig` (ignored by git) next to `Version.xcconfig`, with your DSN:
+
+```
+SENTRY_DSN = https:/$()/key@example.ingest.sentry.io/project
+```
+
+The `$()` is needed because `//` starts a comment in these files.
 
 ## License
 - [MIT](https://choosealicense.com/licenses/mit/)
