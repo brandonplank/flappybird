@@ -28,6 +28,16 @@ The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://
 ## Changing the version
 Edit `Version.xcconfig`. Every app reads its version and build number from there.
 
+## Packaging a release
+```
+scripts/package.sh
+```
+
+This makes the Mac `.dmg` and unsigned `.ipa` files for iPhone, Apple TV and Apple Watch in `dist`,
+named after the version in `Version.xcconfig`. The iPhone app comes both with the Apple Watch app
+inside and without it (`no-watch`). There are also zips of the debug symbols that make crash reports
+readable. Add `mac`, `ios`, `tvos` or `watchos` to make only those, or `--help` for the other options.
+
 ## Crash reports
 Official builds send crash reports to Sentry, except on Apple Watch, where Sentry can't detect crashes.
 Builds you make yourself send nothing. To send reports to your own Sentry project, create

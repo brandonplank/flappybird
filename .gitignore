@@ -99,3 +99,6 @@ iOSInjectionProject/
 
 # Settings for official builds, such as the Sentry DSN
 /Local.xcconfig
+
+# Made by scripts/package.sh
+/dist/
