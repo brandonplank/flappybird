@@ -1,0 +1,14 @@
+{
+  "name": "Flappy Bird",
+  "subtitle": "The classic, pixel for pixel.",
+  "description": "An extremely close, open source clone of the original Flappy Bird.\n\nTap to flap, and don't touch the pipes. Watch your best rounds again as replays, paint your bird in random colors, or switch on classic physics. If you survive long enough, the pipes start to move.",
+  "developer": "Brandon Plank",
+  "website": "https://github.com/brandonplank/flappybird",
+  "github": "brandonplank/flappybird",
+  "tintColor": "#4A9E2F",
+  "site": {
+    "url": "https://repo.brandonplank.org",
+    "name": "Brandon Plank",
+    "subtitle": "Flappy Bird for AltStore, SideStore, Sileo and Zebra."
+  }
+}

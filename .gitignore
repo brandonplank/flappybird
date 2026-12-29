@@ -102,3 +102,6 @@ iOSInjectionProject/
 
 # Made by scripts/package.sh
 /dist/
+
+# Made by scripts/update-repos.py
+/site/

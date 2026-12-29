@@ -49,6 +49,26 @@ named after the version in `Version.xcconfig`. The iPhone app comes both with th
 inside and without it (`no-watch`). There are also zips of the debug symbols that make crash reports
 readable. Add `mac`, `ios`, `tvos` or `watchos` to make only those, or `--help` for the other options.
 
+## Publishing to AltStore, Sileo and Zebra
+`scripts/update-repos.py` makes a small website in `site`, for `https://repo.brandonplank.org`. People add:
+
+| App | Address |
+| --- | --- |
+| AltStore and SideStore | `https://repo.brandonplank.org/apps.json` |
+| Sileo and Zebra | `https://repo.brandonplank.org/` |
+
+The downloads and release notes come from the GitHub release. For a new version:
+
+1. Run `scripts/update-repos.py --build`. It makes the `.ipa` files and two `.deb` packages in `dist`.
+2. Attach them to a GitHub release with the version as its tag, such as `0.4.7`. Keep the file names.
+3. Run `scripts/update-repos.py` again, and upload the contents of `site`.
+
+Files that aren't on GitHub are put in `site` instead, so the downloads work without steps 2 and 3 too.
+Don't replace files in a release later: the checksums would no longer match, and they wouldn't install.
+
+The folder isn't in git and remembers the earlier versions, so keep a copy, or download the live one before
+an update. The script needs `brew install dpkg ldid`.
+
 ## Crash reports
 Official builds send crash reports to Sentry, except on Apple Watch, where Sentry can't detect crashes.
 Builds you make yourself send nothing. To send reports to your own Sentry project, create
