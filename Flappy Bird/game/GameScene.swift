@@ -228,7 +228,7 @@ final class GameScene: SKScene {
     private var lastAutopilotFlap: TimeInterval = 0
 
     /// In the top right corner. Its text is `autopilotLabelText`.
-    private var autopilotLabel: SKSpriteNode?
+    private var autopilotLabel: SKNode?
     private var autopilotLabelText: String?
 
     // MARK: Stats
@@ -861,12 +861,45 @@ final class GameScene: SKScene {
         }
     }
 
-    private func makeReplayLabel() -> SKSpriteNode {
-        PixelText.makeLabel(["REPLAY"]).then {
-            $0.anchorPoint.x = 0.5
-            $0.zPosition = GameZPosition.score
-            $0.setScale(1.75)
+    private func makeReplayLabel() -> SKNode {
+        makeStatusLabel("REPLAY", alignment: .center).then {
             $0.position = CGPoint(x: width / 2, y: 3 * height / 4 - 26)
+        }
+    }
+
+    /// White text in the font of the loading screen, with a shadow to stand out
+    /// from the clouds and pipes.
+    private func makeStatusLabel(
+        _ text: String,
+        alignment: SKLabelHorizontalAlignmentMode
+    ) -> SKNode {
+        // A multiple of 8 keeps the font's pixels even. Drawn larger and scaled
+        // down, it stays sharp on every screen.
+        let size: CGFloat = 16
+        let detail: CGFloat = 4
+        let shadowOffset = size / 8
+
+        func makeText(_ color: SKColor) -> SKLabelNode {
+            SKLabelNode(fontNamed: "KongtextRegular").then {
+                $0.text = text
+                $0.fontSize = size * detail
+                $0.fontColor = color
+                $0.horizontalAlignmentMode = alignment
+                $0.verticalAlignmentMode = .center
+                $0.setScale(1 / detail)
+            }
+        }
+
+        let shadow = makeText(.black)
+        shadow.position = CGPoint(x: shadowOffset, y: -shadowOffset)
+
+        let label = makeText(.white)
+        label.zPosition = 1
+
+        return SKNode().then {
+            $0.zPosition = GameZPosition.score
+            $0.addChild(shadow)
+            $0.addChild(label)
         }
     }
 
@@ -2095,10 +2128,7 @@ final class GameScene: SKScene {
         autopilotLabelText = text
         autopilotLabel?.removeFromParent()
         autopilotLabel = text.map { text in
-            PixelText.makeLabel([text]).then {
-                $0.anchorPoint.x = 1
-                $0.setScale(1.3)
-                $0.zPosition = GameZPosition.score
+            makeStatusLabel(text, alignment: .right).then {
                 $0.position = autopilotLabelPosition()
             }
         }
