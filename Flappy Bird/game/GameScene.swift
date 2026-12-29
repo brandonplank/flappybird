@@ -135,6 +135,7 @@ final class GameScene: SKScene {
         static let settingsButtonScale = playButtonScale
         static let pauseButtonScale: CGFloat = 6
         static let settingsPanelScale: CGFloat = 1.9
+        static let panelOffsetY: CGFloat = 15
 
         // Keeps the pause button out of the screen's rounded corner.
         static let pauseButtonMargin: CGFloat = 30
@@ -143,6 +144,7 @@ final class GameScene: SKScene {
         static let settingsButtonScale: CGFloat = 1.2
         static let pauseButtonScale: CGFloat = 2.4
         static let settingsPanelScale: CGFloat = 1.2
+        static let panelOffsetY: CGFloat = -12
         static let pauseButtonMargin: CGFloat = 12
         #endif
 
@@ -671,7 +673,7 @@ final class GameScene: SKScene {
             $0.zPosition = GameZPosition.resultText + 4
             $0.position = CGPoint(
                 x: width / 2,
-                y: height / 2 + 15
+                y: height / 2 + Constants.panelOffsetY
             )
         }
     }
@@ -2279,6 +2281,10 @@ final class GameScene: SKScene {
         }
 
         playSound(pointSound)
+
+        guard settings[.scorePop] else {
+            return
+        }
 
         scaleTwice(
             node: scoreLabelNode,

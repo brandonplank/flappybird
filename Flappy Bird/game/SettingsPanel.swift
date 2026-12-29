@@ -32,12 +32,12 @@ final class SettingsPanel: PixelPanel {
         static let toggleX: CGFloat = 66
         static let versionX: CGFloat = 0
         #else
-        static let rowsPerPage = 6
+        static let rowsPerPage = 7
         static let controlScale: CGFloat = 1
 
         static let headerY: CGFloat = 25
         static let firstRowY: CGFloat = 52
-        static let rowHeight: CGFloat = 36
+        static let rowHeight: CGFloat = 32
         static let lastRowY: CGFloat = 42
 
         static let arrowX: CGFloat = 92

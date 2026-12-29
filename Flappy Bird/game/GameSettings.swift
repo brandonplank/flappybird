@@ -15,6 +15,7 @@ enum GameSetting: String, CaseIterable {
     case sounds = "playSounds"
     case newBirds
     case haptics
+    case scorePop
     case adaptiveBackground
     case classicPhysics
     case saveReplays
@@ -25,6 +26,7 @@ enum GameSetting: String, CaseIterable {
         case .sounds: return ["SOUND"]
         case .newBirds: return ["NEW BIRDS"]
         case .haptics: return ["HAPTICS"]
+        case .scorePop: return ["SCORE POP"]
         case .adaptiveBackground: return ["ADAPTIVE", "BACKGROUND"]
         case .classicPhysics: return ["CLASSIC", "PHYSICS"]
         case .saveReplays: return ["SAVE", "REPLAYS"]
@@ -33,7 +35,7 @@ enum GameSetting: String, CaseIterable {
 
     var defaultValue: Bool {
         switch self {
-        case .sounds, .newBirds, .haptics, .saveReplays: return true
+        case .sounds, .newBirds, .haptics, .scorePop, .saveReplays: return true
         case .adaptiveBackground, .classicPhysics: return false
         }
     }
