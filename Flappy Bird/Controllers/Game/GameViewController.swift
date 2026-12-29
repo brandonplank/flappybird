@@ -46,6 +46,7 @@ class GameViewController: UIViewController {
         guard let scene = scene, let skView = self.view as? SKView else { return }
         skView.presentScene(scene)
         becomeFirstResponder()
+        addAutopilotGesture(to: skView)
 
         NotificationCenter.default.addObserver(
             self,
@@ -53,6 +54,27 @@ class GameViewController: UIViewController {
             name: UIApplication.willResignActiveNotification,
             object: nil
         )
+    }
+
+    /// Holding three fingers switches the autopilot on and off.
+    private func addAutopilotGesture(to view: UIView) {
+        view.addGestureRecognizer(
+            UILongPressGestureRecognizer(
+                target: self,
+                action: #selector(toggleAutopilot)
+            ).then {
+                $0.numberOfTouchesRequired = 3
+                $0.minimumPressDuration = 0.8
+                // Fingers drift while they are held down.
+                $0.allowableMovement = 40
+            }
+        )
+    }
+
+    @objc private func toggleAutopilot(_ gesture: UIGestureRecognizer) {
+        if gesture.state == .began {
+            scene?.toggleAutopilot()
+        }
     }
 
     @objc private func pauseGame() {

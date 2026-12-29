@@ -80,6 +80,9 @@ public class ResultBoard: SKSpriteNode {
         SKAction.scale(to: 0.0, duration: 0.3)
     ]))
     
+    /// Whether the score can become the best score. Set it before the score.
+    var countsAsBest = true
+    
     var score: Int = 0 {
         didSet {
             #if DEBUG
@@ -87,7 +90,7 @@ public class ResultBoard: SKSpriteNode {
             #endif
             if canShowScore {
                 let previousBest = ResultBoard.bestScore()
-                if score > previousBest {
+                if countsAsBest && score > previousBest {
                     ResultBoard.setBestScore(score)
                 }
                 
@@ -108,6 +111,7 @@ public class ResultBoard: SKSpriteNode {
     /// Counts from zero to the score, taking the best score along if it's beaten.
     private func countUp(previousBest: Int) {
         let score = self.score
+        let isNewBest = countsAsBest && score > previousBest
         let duration: TimeInterval = 1.5
         
         currentScore.value = 0
@@ -120,7 +124,7 @@ public class ResultBoard: SKSpriteNode {
         
         let show: (Int) -> Void = { [weak self] value in
             self?.currentScore.value = value
-            self?.bestScore.value = max(previousBest, value)
+            self?.bestScore.value = isNewBest ? max(previousBest, value) : previousBest
         }
         
         run(.sequence([
@@ -130,7 +134,7 @@ public class ResultBoard: SKSpriteNode {
             .run { [weak self] in
                 show(score)
                 
-                if score > previousBest {
+                if isNewBest {
                     self?.new.run(.sequence([
                         .scale(to: 0.7, duration: 0.05),
                         .scale(to: 1.0, duration: 0.05)

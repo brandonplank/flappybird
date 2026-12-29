@@ -20,6 +20,7 @@ struct Replay: Codable, Identifiable {
         let date: Date
         let score: Int
         var isFavorite: Bool
+        let isAutopilot: Bool
     }
 
     let id: UUID
@@ -46,10 +47,20 @@ struct Replay: Codable, Identifiable {
     /// The bird's colors, if it isn't one of the birds with a name.
     var customColors: BirdColors?
 
+    /// Whether the autopilot flew any of it. Nil in replays saved before there
+    /// was one.
+    var isAutopilot: Bool?
+
     var seed: UInt64 { UInt64(bitPattern: seedBits) }
 
     var summary: Summary {
-        Summary(id: id, date: date, score: score, isFavorite: isFavorite ?? false)
+        Summary(
+            id: id,
+            date: date,
+            score: score,
+            isFavorite: isFavorite ?? false,
+            isAutopilot: isAutopilot ?? false
+        )
     }
 }
 
@@ -74,6 +85,7 @@ struct ReplayRecorder {
     private let birdColor: String
     private let customColors: BirdColors?
     private let isNight: Bool
+    private let isAutopilot: Bool
 
     private var flaps = [TimeInterval]()
     private var points = [TimeInterval]()
@@ -85,12 +97,14 @@ struct ReplayRecorder {
         seed: UInt64,
         birdColor: String,
         customColors: BirdColors? = nil,
-        isNight: Bool
+        isNight: Bool,
+        isAutopilot: Bool = false
     ) {
         self.seed = seed
         self.birdColor = birdColor
         self.customColors = customColors
         self.isNight = isNight
+        self.isAutopilot = isAutopilot
     }
 
     mutating func addFlap(at time: TimeInterval) {
@@ -139,7 +153,8 @@ struct ReplayRecorder {
             points: points,
             crashTime: crashTime ?? .infinity,
             frames: frames,
-            customColors: customColors
+            customColors: customColors,
+            isAutopilot: isAutopilot
         )
     }
 }

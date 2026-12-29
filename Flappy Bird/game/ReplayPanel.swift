@@ -233,7 +233,8 @@ final class ReplayPanel: PixelPanel {
 
     private func addRow(_ replay: Replay.Summary, y: CGFloat) {
         let isPending = replay.id == pendingDeletion
-        let score = (Layout.playX == nil ? "> " : "") + "SCORE \(replay.score)"
+        let score = (Layout.playX == nil ? "> " : "") + 
+            "\(replay.isAutopilot ? "AUTO" : "SCORE") \(replay.score)"
 
         addLabel(
             [

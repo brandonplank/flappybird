@@ -22,6 +22,10 @@ The Apple Watch app is embedded in the iPhone app, and also runs without it.
 | Mac | Click, Space or Return (Up also flaps) | Arrow keys | P, Esc or pause button | Esc |
 | Apple TV | Click the remote | Swipe or arrows | Play/Pause or Menu | Menu |
 
+On iPhone and iPad, hold three fingers on the home screen to switch the autopilot on or off. Holding
+them during a round hands control back to you. Its scores are marked `AUTO` in the replays, and don't
+count toward the best score or the stats.
+
 ## Installation
 The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/crypticplank/flappybird/releases).
 

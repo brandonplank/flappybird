@@ -47,10 +47,12 @@
 		F1A93B40E9F9B599008AB565 /* MacAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9242534A170255E0F41D8 /* MacAppDelegate.swift */; };
 		F1A94396440F47BC9A4C8203 /* StatsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */; };
 		F1A9B8AADB516A3DBB73B3B9 /* BirdArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9D27209FD6364EFB562AC /* BirdArt.swift */; };
+		F1A9AC70E1EFA69EF0EDE94A /* Autopilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A943FEDF0C53C8E50754AC /* Autopilot.swift */; };
 		F1A9B08D0557D4047F3747EA /* ScoreLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A96D267F010EB0E6CF5894 /* ScoreLabel.swift */; };
 		F1A982E653EFB01A062F23DD /* Tooltip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A953E8920386C4FE8FC56B /* Tooltip.swift */; };
 		F1A943DBB3373C927FBFE358 /* StatsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */; };
 		F1A9220F8ACB3CC4F96132FC /* BirdArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9D27209FD6364EFB562AC /* BirdArt.swift */; };
+		F1A94D72DB6B524EB5FFFDD9 /* Autopilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A943FEDF0C53C8E50754AC /* Autopilot.swift */; };
 		F1A95DD0A4BA096D53166495 /* ScoreLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A96D267F010EB0E6CF5894 /* ScoreLabel.swift */; };
 		F1A9BA57B512266AB181F141 /* Tooltip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A953E8920386C4FE8FC56B /* Tooltip.swift */; };
 		F1A9440EBF65F32A197E123E /* Replay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9F9F3F8A5EF5F03D5BE66 /* Replay.swift */; };
@@ -58,6 +60,7 @@
 		F1A9483EC7DE661829050056 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
 		F1A94A31977B95A7ABF44DF1 /* StatsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */; };
 		F1A95677AC671E7BA0EA337A /* BirdArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9D27209FD6364EFB562AC /* BirdArt.swift */; };
+		F1A9A9E5BF08EF1F12BABB34 /* Autopilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A943FEDF0C53C8E50754AC /* Autopilot.swift */; };
 		F1A9465B88366B8C460F9717 /* ScoreLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A96D267F010EB0E6CF5894 /* ScoreLabel.swift */; };
 		F1A973294A2697B4D111741A /* Tooltip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A953E8920386C4FE8FC56B /* Tooltip.swift */; };
 		F1A94A6612D9ADEEB7B28AA6 /* ReplayControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9EA64F83CBF48BFA13A05 /* ReplayControls.swift */; };
@@ -82,6 +85,7 @@
 		F1A99A196BEED67785181AE3 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
 		F1A99BAF48649DA6322B457A /* StatsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */; };
 		F1A950FEF98AEEA0866081C1 /* BirdArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9D27209FD6364EFB562AC /* BirdArt.swift */; };
+		F1A9BF4519669345ABA7E2BB /* Autopilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A943FEDF0C53C8E50754AC /* Autopilot.swift */; };
 		F1A936372211989536FE1F16 /* ScoreLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A96D267F010EB0E6CF5894 /* ScoreLabel.swift */; };
 		F1A917A0170D4825D4BCEC18 /* Tooltip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A953E8920386C4FE8FC56B /* Tooltip.swift */; };
 		F1A99D60B7C2BEAD47E06D45 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = DD898B17245CD26600478094 /* fonts */; };
@@ -188,6 +192,7 @@
 		F1A982A382574EFFDE9F2A7D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsPanel.swift; sourceTree = "<group>"; };
 		F1A9D27209FD6364EFB562AC /* BirdArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BirdArt.swift; sourceTree = "<group>"; };
+		F1A943FEDF0C53C8E50754AC /* Autopilot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Autopilot.swift; sourceTree = "<group>"; };
 		F1A96D267F010EB0E6CF5894 /* ScoreLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreLabel.swift; sourceTree = "<group>"; };
 		F1A953E8920386C4FE8FC56B /* Tooltip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tooltip.swift; sourceTree = "<group>"; };
 		F1A99106B9B95CAD78F203F9 /* ReplayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayPanel.swift; sourceTree = "<group>"; };
@@ -346,6 +351,7 @@
 				F1A96DB03F95A67DE58895F1 /* GameStats.swift */,
 				F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */,
 				F1A9D27209FD6364EFB562AC /* BirdArt.swift */,
+				F1A943FEDF0C53C8E50754AC /* Autopilot.swift */,
 				F1A96D267F010EB0E6CF5894 /* ScoreLabel.swift */,
 				F1A953E8920386C4FE8FC56B /* Tooltip.swift */,
 				F1A9EA64F83CBF48BFA13A05 /* ReplayControls.swift */,
@@ -601,6 +607,7 @@
 				F1A9B9520427C47E8E5A3B40 /* GameStats.swift in Sources */,
 				F1A943DBB3373C927FBFE358 /* StatsPanel.swift in Sources */,
 				F1A9220F8ACB3CC4F96132FC /* BirdArt.swift in Sources */,
+				F1A94D72DB6B524EB5FFFDD9 /* Autopilot.swift in Sources */,
 				F1A95DD0A4BA096D53166495 /* ScoreLabel.swift in Sources */,
 				F1A9BA57B512266AB181F141 /* Tooltip.swift in Sources */,
 				F1A91AA69B37F9D2D89F0C5B /* ReplayControls.swift in Sources */,
@@ -631,6 +638,7 @@
 				F1A9E4E5BC7B1CC99C9CA38B /* GameStats.swift in Sources */,
 				F1A94A31977B95A7ABF44DF1 /* StatsPanel.swift in Sources */,
 				F1A95677AC671E7BA0EA337A /* BirdArt.swift in Sources */,
+				F1A9A9E5BF08EF1F12BABB34 /* Autopilot.swift in Sources */,
 				F1A9465B88366B8C460F9717 /* ScoreLabel.swift in Sources */,
 				F1A973294A2697B4D111741A /* Tooltip.swift in Sources */,
 				F1A91C8401D4AB5B066F0B03 /* ReplayControls.swift in Sources */,
@@ -659,6 +667,7 @@
 				F1A92CE4444A96438392FFF1 /* GameStats.swift in Sources */,
 				F1A99BAF48649DA6322B457A /* StatsPanel.swift in Sources */,
 				F1A950FEF98AEEA0866081C1 /* BirdArt.swift in Sources */,
+				F1A9BF4519669345ABA7E2BB /* Autopilot.swift in Sources */,
 				F1A936372211989536FE1F16 /* ScoreLabel.swift in Sources */,
 				F1A917A0170D4825D4BCEC18 /* Tooltip.swift in Sources */,
 				F1A94A6612D9ADEEB7B28AA6 /* ReplayControls.swift in Sources */,
@@ -685,6 +694,7 @@
 				F1A9F6CFAE143374CB6011A7 /* GameStats.swift in Sources */,
 				F1A94396440F47BC9A4C8203 /* StatsPanel.swift in Sources */,
 				F1A9B8AADB516A3DBB73B3B9 /* BirdArt.swift in Sources */,
+				F1A9AC70E1EFA69EF0EDE94A /* Autopilot.swift in Sources */,
 				F1A9B08D0557D4047F3747EA /* ScoreLabel.swift in Sources */,
 				F1A982E653EFB01A062F23DD /* Tooltip.swift in Sources */,
 				F1A9B86AF6B44BF980C21724 /* ReplayControls.swift in Sources */,

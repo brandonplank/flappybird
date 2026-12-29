@@ -90,6 +90,9 @@ final class GameScene: SKScene {
 
         static let gravity = CGVector(dx: 0, dy: -12)
 
+        /// SpriteKit's scale for gravity.
+        static let pointsPerMeter: CGFloat = 150
+
         static let verticalPipeGap: CGFloat = 130
         static let pipeScale: CGFloat = 2
         static let birdScale: CGFloat = 1.25
@@ -191,7 +194,7 @@ final class GameScene: SKScene {
     // MARK: Level
 
     /// The pipes ahead, with the position each one had when the round started.
-    private var activePipes = [(node: SKNode, startX: CGFloat)]()
+    private var activePipes = [(node: SKNode, startX: CGFloat, gapBottom: CGFloat)]()
     private var pipeCount = 0
     private var pipeRandom = SeededRandomNumberGenerator(seed: 0)
 
@@ -201,6 +204,7 @@ final class GameScene: SKScene {
     /// from this and the seed alone, so that replays can rebuild the level.
     private var roundTime: TimeInterval = 0
     private var lastUpdateTime: TimeInterval?
+    private var frameDuration: TimeInterval = 0
 
     /// True from the first flap until the bird lands.
     private var isRoundRunning = false
@@ -211,6 +215,21 @@ final class GameScene: SKScene {
     private var replayPlayer: ReplayPlayer?
     private var replayPanel: ReplayPanel?
     private var replayControls: ReplayControls?
+
+    // MARK: Autopilot
+
+    /// Stays on between rounds, until it's switched off or the app closes.
+    private var isAutopilotOn = false
+
+    /// Whether the autopilot flew any of this round.
+    private var isAutopilotRound = false
+
+    private var autopilot: Autopilot?
+    private var lastAutopilotFlap: TimeInterval = 0
+
+    /// In the top right corner. Its text is `autopilotLabelText`.
+    private var autopilotLabel: SKSpriteNode?
+    private var autopilotLabelText: String?
 
     // MARK: Stats
 
@@ -727,36 +746,45 @@ final class GameScene: SKScene {
     }
 
     private func pauseButtonPosition() -> CGPoint {
+        cornerPosition(isRight: false)
+    }
+
+    /// The center of a pause button in one of the top corners.
+    private func cornerPosition(isRight: Bool) -> CGPoint {
         #if os(watchOS)
-        let topLeftInScene = CGPoint(
-            x: visibleFrame.minX,
+        let cornerInScene = CGPoint(
+            x: isRight ? visibleFrame.maxX : visibleFrame.minX,
             y: visibleFrame.maxY
         )
         #else
         guard let view = self.view else {
             return CGPoint(
-                x: 32,
+                x: isRight ? width - 32 : 32,
                 y: height - 32
             )
         }
 
         let safeInsets = view.safeAreaInsets
 
-        // Top-left corner of the device's safe area, in SKView coordinates.
+        let cornerX = isRight
+            ? view.bounds.maxX - safeInsets.right
+            : view.bounds.minX + safeInsets.left
+
+        // Top corner of the device's safe area, in SKView coordinates.
         #if os(macOS)
-        let topLeftInView = CGPoint(
-            x: view.bounds.minX + safeInsets.left,
+        let cornerInView = CGPoint(
+            x: cornerX,
             y: view.bounds.maxY - safeInsets.top
         )
         #else
-        let topLeftInView = CGPoint(
-            x: view.bounds.minX + safeInsets.left,
+        let cornerInView = CGPoint(
+            x: cornerX,
             y: view.bounds.minY + safeInsets.top
         )
         #endif
 
-        // Convert the actual visible top-left into scene coordinates.
-        let topLeftInScene = convertPoint(fromView: topLeftInView)
+        // Convert the actual visible corner into scene coordinates.
+        let cornerInScene = convertPoint(fromView: cornerInView)
         #endif
 
         // The button's position is its center.
@@ -771,8 +799,8 @@ final class GameScene: SKScene {
         let margin = Constants.pauseButtonMargin
 
         return CGPoint(
-            x: topLeftInScene.x + buttonHalfWidth + margin,
-            y: topLeftInScene.y - buttonHalfHeight - margin
+            x: cornerInScene.x + (buttonHalfWidth + margin) * (isRight ? -1 : 1),
+            y: cornerInScene.y - buttonHalfHeight - margin
         )
     }
 
@@ -1046,6 +1074,7 @@ final class GameScene: SKScene {
         }
 
         advanceRound(to: currentTime)
+        flyAutopilot()
         updateSelectionCursor()
 
         guard !hasHitGround, replayPlayer == nil else {
@@ -1083,7 +1112,8 @@ final class GameScene: SKScene {
 
         let elapsed = currentTime - (lastUpdateTime ?? currentTime)
         lastUpdateTime = currentTime
-        roundTime += min(max(elapsed, 0), Constants.longestFrame) *
+        frameDuration = min(max(elapsed, 0), Constants.longestFrame)
+        roundTime += frameDuration *
             (replayControls?.replaySpeed ?? 1)
 
         if replayPlayer != nil {
@@ -1209,6 +1239,10 @@ final class GameScene: SKScene {
             return
         }
 
+        guard !isAutopilotOn else {
+            return
+        }
+
         flapBird()
     }
 
@@ -1233,6 +1267,10 @@ final class GameScene: SKScene {
             .scale(to: Constants.pauseButtonScale, duration: 0.1)
         )
 
+        isAutopilotRound = isAutopilotOn
+        autopilot = makeAutopilot()
+        lastAutopilotFlap = 0
+
         // A new level every round.
         let seed = UInt64.random(in: .min ... .max)
 
@@ -1241,7 +1279,8 @@ final class GameScene: SKScene {
                 seed: seed,
                 birdColor: birdColor,
                 customColors: customBirdColors,
-                isNight: isNight
+                isNight: isNight,
+                isAutopilot: isAutopilotRound
             )
             : nil
 
@@ -1595,6 +1634,10 @@ final class GameScene: SKScene {
     // MARK: Stats
 
     private func recordStats() {
+        guard !isAutopilotRound else {
+            return
+        }
+
         var stats = GameStats.load()
         stats.addRound(score: score, flaps: flapCount, seconds: crashTime)
         stats.save()
@@ -1775,6 +1818,7 @@ final class GameScene: SKScene {
         showSky(isNight: player.replay.isNight)
 
         replayPlayer = player
+        updateAutopilotLabel()
         startLevel(seed: player.replay.seed)
         applyReplaySpeed()
 
@@ -1957,6 +2001,119 @@ final class GameScene: SKScene {
         default:
             break
         }
+    }
+
+    // MARK: Autopilot
+
+    /// Can be switched on from the home and game over screens, or before the
+    /// first flap, and off at any time.
+    func toggleAutopilot() {
+        guard replayPlayer == nil, !isPausedByUser else {
+            return
+        }
+
+        if !isAutopilotOn {
+            let isMenuShown = playButton.parent != nil &&
+                settingsNode.parent == nil &&
+                statsPanel == nil &&
+                replayPanel == nil
+
+            guard isMenuShown || isWaitingToStart else {
+                return
+            }
+        }
+
+        isAutopilotOn.toggle()
+        updateAutopilotLabel()
+        pressFeedback()
+    }
+
+    private func makeAutopilot() -> Autopilot? {
+        guard let body = bird.physicsBody else {
+            return nil
+        }
+
+        let impulse = settings[.classicPhysics]
+            ? Constants.classicFlapImpulse
+            : Constants.flapImpulse
+
+        return Autopilot(
+            birdRadius: bird.height / 2,
+            pipeHalfWidth: pipeTextureUp.width * Constants.pipeScale / 2,
+            pipeSpeed: Constants.pipeSpeed,
+            gravity: physicsWorld.gravity.dy * Constants.pointsPerMeter,
+            damping: body.linearDamping,
+            flapVelocity: impulse / body.mass,
+            floor: groundTexture.height * 2,
+            ceiling: visibleFrame.maxY
+        )
+    }
+
+    private func flyAutopilot() {
+        guard isAutopilotOn,
+              isRoundRunning,
+              replayPlayer == nil,
+              !isShowingGameOver,
+              let autopilot,
+              let velocity = bird.physicsBody?.velocity.dy else {
+            return
+        }
+
+        let gaps = activePipes.map {
+            Autopilot.Gap(
+                x: $0.node.position.x - bird.position.x,
+                bottom: $0.gapBottom,
+                top: $0.gapBottom + Constants.verticalPipeGap
+            )
+        }
+
+        if autopilot.shouldFlap(
+            y: bird.position.y,
+            velocity: velocity,
+            timeSinceFlap: CGFloat(roundTime - lastAutopilotFlap),
+            frameDuration: CGFloat(frameDuration),
+            gaps: gaps
+        ) {
+            lastAutopilotFlap = roundTime
+            flapBird()
+        }
+    }
+
+    private func updateAutopilotLabel() {
+        let text: String?
+
+        if let replayPlayer {
+            text = replayPlayer.replay.isAutopilot == true ? "AUTOPILOT" : nil
+        } else {
+            text = isAutopilotOn ? "AUTOPILOT ON" : nil
+        }
+
+        guard text != autopilotLabelText else {
+            return
+        }
+
+        autopilotLabelText = text
+        autopilotLabel?.removeFromParent()
+        autopilotLabel = text.map { text in
+            PixelText.makeLabel([text]).then {
+                $0.anchorPoint.x = 1
+                $0.setScale(1.3)
+                $0.zPosition = GameZPosition.score
+                $0.position = autopilotLabelPosition()
+            }
+        }
+        autopilotLabel.map(addChild)
+    }
+
+    private func autopilotLabelPosition() -> CGPoint {
+        let corner = cornerPosition(isRight: true)
+
+        // Lines up the text, not its center, with the edge.
+        return CGPoint(
+            x: corner.x + Self.smallPauseButtonTexture.size().width *
+                Constants.pauseButtonScale / 2,
+            y: corner.y
+        )
     }
 
     // MARK: GitHub
@@ -2175,7 +2332,10 @@ final class GameScene: SKScene {
         [pipeDown, pipeUp, makeScoreNode()].forEach(pipeGroup.addChild)
 
         pipes.addChild(pipeGroup)
-        activePipes.append((pipeGroup, startX))
+        let gapBottom = pipeGroup.position.y + y +
+            pipeTextureUp.height * Constants.pipeScale / 2
+
+        activePipes.append((pipeGroup, startX, gapBottom))
         pipeCount += 1
     }
 
@@ -2334,6 +2494,7 @@ final class GameScene: SKScene {
         }
 
         resultNode.setScale(0)
+        resultNode.countsAsBest = !isAutopilotRound
         resultNode.score = score
         addChild(resultNode)
 
@@ -2431,6 +2592,7 @@ final class GameScene: SKScene {
         isWaitingToStart = false
 
         lastFlapTime = 0
+        updateAutopilotLabel()
     }
 
     // MARK: Physics
@@ -2771,6 +2933,7 @@ extension GameScene {
         pauseButton.position = pauseButtonPosition()
         resumeButton.position = pauseButtonPosition()
         exitReplayButton.position = pauseButtonPosition()
+        autopilotLabel?.position = autopilotLabelPosition()
     }
 
     private func scenePosition(of node: SKNode) -> CGPoint {
