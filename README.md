@@ -25,6 +25,9 @@ The Apple Watch app is embedded in the iPhone app, and also runs without it.
 ## Installation
 The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/crypticplank/flappybird/releases).
 
+## Changing the version
+Edit `Version.xcconfig`. Every app reads its version and build number from there.
+
 ## License
 - [MIT](https://choosealicense.com/licenses/mit/)
 - Copyright (c) 2019 - 2022 Brandon Plank, ThatcherDev (The FlappyBird Revision Team)

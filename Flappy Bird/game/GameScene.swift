@@ -298,11 +298,26 @@ final class GameScene: SKScene {
 
     // MARK: Textures
 
+    // For the pipes' size. `themedTexture` has what is drawn.
     private let pipeTextureUp =
         Assets.shared.sprites.textureNamed("PipeUp")
 
     private let pipeTextureDown =
         Assets.shared.sprites.textureNamed("PipeDown")
+
+    /// The sprites that have a version in the style of the original game, named
+    /// "legacy-" and the usual name. It must be the same size as the usual one.
+    private static let legacySprites: Set = ["PipeUp", "PipeDown"]
+
+    private func themedTexture(_ name: String) -> SKTexture {
+        guard settings[.legacySprites], Self.legacySprites.contains(name) else {
+            return Assets.shared.sprites.textureNamed(name)
+        }
+
+        return Assets.shared.sprites.textureNamed("legacy-\(name)").then {
+            $0.filteringMode = .nearest
+        }
+    }
 
     private let groundTexture =
         Assets.shared.sprites.textureNamed("land")
@@ -1910,8 +1925,13 @@ final class GameScene: SKScene {
             feedback.impact()
         }
 
-        if setting == .adaptiveBackground {
+        switch setting {
+        case .adaptiveBackground:
             updateSky()
+        case .legacySprites:
+            updatePipeTextures()
+        default:
+            break
         }
     }
 
@@ -2107,7 +2127,7 @@ final class GameScene: SKScene {
         )
 
         let pipeDown = makePipe(
-            texture: pipeTextureDown,
+            named: "PipeDown",
             position: CGPoint(
                 x: 0,
                 y: y + pipeTextureDown.height * 2 +
@@ -2116,7 +2136,7 @@ final class GameScene: SKScene {
         )
 
         let pipeUp = makePipe(
-            texture: pipeTextureUp,
+            named: "PipeUp",
             position: CGPoint(
                 x: 0,
                 y: y
@@ -2135,11 +2155,21 @@ final class GameScene: SKScene {
         pipeCount += 1
     }
 
+    /// Restyles the pipes left on screen after a round.
+    private func updatePipeTextures() {
+        for pipe in activePipes {
+            for case let sprite as SKSpriteNode in pipe.node.children {
+                sprite.texture = sprite.name.map(themedTexture)
+            }
+        }
+    }
+
     private func makePipe(
-        texture: SKTexture,
+        named name: String,
         position: CGPoint
     ) -> SKSpriteNode {
-        SKSpriteNode(texture: texture).then {
+        SKSpriteNode(texture: themedTexture(name)).then {
+            $0.name = name
             $0.setScale(Constants.pipeScale)
             $0.position = position
 

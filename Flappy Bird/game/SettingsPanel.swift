@@ -26,6 +26,7 @@ final class SettingsPanel: PixelPanel {
         static let headerY: CGFloat = 32
         static let firstRowY: CGFloat = 80
         static let rowHeight: CGFloat = 52
+        static let tallRowHeight = rowHeight
         static let lastRowY: CGFloat = 38
 
         static let arrowX: CGFloat = 88
@@ -33,13 +34,15 @@ final class SettingsPanel: PixelPanel {
         static let toggleX: CGFloat = 66
         static let versionX: CGFloat = 0
         #else
-        static let rowsPerPage = 7
+        static let rowsPerPage = 8
         static let controlScale: CGFloat = 1
 
         static let headerY: CGFloat = 25
         static let firstRowY: CGFloat = 52
-        static let rowHeight: CGFloat = 32
-        static let lastRowY: CGFloat = 42
+        static let rowHeight: CGFloat = 24
+        /// For labels with two lines.
+        static let tallRowHeight: CGFloat = 34
+        static let lastRowY: CGFloat = 35
 
         static let arrowX: CGFloat = 92
         static let labelX: CGFloat = -72
@@ -86,11 +89,11 @@ final class SettingsPanel: PixelPanel {
         #endif
 
         self.rows = rows
+        let offsets = Self.rowOffsets(rows)
 
         super.init(
             height: Layout.firstRowY +
-                CGFloat(max(min(rows.count, Layout.rowsPerPage) - 1, 0)) *
-                Layout.rowHeight +
+                (offsets.max() ?? 0) +
                 Layout.lastRowY
         )
 
@@ -98,9 +101,8 @@ final class SettingsPanel: PixelPanel {
         addChild(backButtonTouchBox)
         addChild(versionLabel)
 
-        for (index, row) in rows.enumerated() {
-            row.position.y = panelHeight / 2 - Layout.firstRowY -
-                CGFloat(index % Layout.rowsPerPage) * Layout.rowHeight
+        for (row, offset) in zip(rows, offsets) {
+            row.position.y = panelHeight / 2 - Layout.firstRowY - offset
             row.zPosition = 1
             addChild(row)
         }
@@ -115,6 +117,28 @@ final class SettingsPanel: PixelPanel {
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// How far each row is below the first one on its page.
+    private static func rowOffsets(_ rows: [PanelRow]) -> [CGFloat] {
+        var offsets = [CGFloat]()
+
+        for (index, row) in rows.enumerated() {
+            if index % Layout.rowsPerPage == 0 {
+                offsets.append(0)
+            } else {
+                offsets.append(
+                    offsets[index - 1] +
+                        (height(of: rows[index - 1]) + height(of: row)) / 2
+                )
+            }
+        }
+
+        return offsets
+    }
+
+    private static func height(of row: PanelRow) -> CGFloat {
+        row.lineCount > 1 ? Layout.tallRowHeight : Layout.rowHeight
     }
 
     /// Everything that can be chosen with a remote or keyboard.
@@ -213,8 +237,15 @@ private class PanelRow: SKNode {
 
     /// Invisible, and a little bigger than the control it covers.
     let touchBox: SKSpriteNode
+    let lineCount: Int
 
-    init(touchSize: CGSize, touchX: CGFloat, buttonName: String) {
+    init(
+        lineCount: Int,
+        touchSize: CGSize,
+        touchX: CGFloat,
+        buttonName: String
+    ) {
+        self.lineCount = lineCount
         touchBox = SKSpriteNode(color: .clear, size: touchSize)
         super.init()
 
@@ -234,6 +265,7 @@ private final class LinkRow: PanelRow {
 
     init(label: [String], buttonName: String, labelX: CGFloat, iconX: CGFloat) {
         super.init(
+            lineCount: label.count,
             touchSize: CGSize(width: 50, height: 50),
             touchX: iconX,
             buttonName: buttonName
@@ -274,7 +306,8 @@ private final class SettingRow: PanelRow {
         self.toggleX = toggleX
         self.controlScale = controlScale
         super.init(
-            touchSize: CGSize(width: 45, height: 25) * controlScale,
+            lineCount: setting.label.count,
+            touchSize: CGSize(width: 45, height: 24) * controlScale,
             touchX: toggleX,
             buttonName: setting.buttonName
         )

@@ -18,6 +18,7 @@ enum GameSetting: String, CaseIterable {
     case scorePop
     case adaptiveBackground
     case classicPhysics
+    case legacySprites
     case saveReplays
 
     /// One string per line. See `PixelText` for the characters available.
@@ -29,6 +30,7 @@ enum GameSetting: String, CaseIterable {
         case .scorePop: return ["SCORE POP"]
         case .adaptiveBackground: return ["ADAPTIVE", "BACKGROUND"]
         case .classicPhysics: return ["CLASSIC", "PHYSICS"]
+        case .legacySprites: return ["LEGACY", "SPRITES"]
         case .saveReplays: return ["SAVE", "REPLAYS"]
         }
     }
@@ -36,7 +38,7 @@ enum GameSetting: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .sounds, .newBirds, .haptics, .scorePop, .saveReplays: return true
-        case .adaptiveBackground, .classicPhysics: return false
+        case .adaptiveBackground, .classicPhysics, .legacySprites: return false
         }
     }
 
