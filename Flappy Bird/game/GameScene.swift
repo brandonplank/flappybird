@@ -154,6 +154,9 @@ final class GameScene: SKScene {
         static let pressedScale: CGFloat = 0.96
         static let pauseButtonInset: CGFloat = 45
 
+        /// Taller panels grow downward only, to stay clear of the title.
+        static let centeredPanelHeight: CGFloat = 290
+
         static let gameOverDelay: TimeInterval = 0.8
         static let resultDelay: TimeInterval = 0.2
     }
@@ -694,11 +697,17 @@ final class GameScene: SKScene {
         SettingsPanel(settings: settings).then {
             $0.setScale(Constants.settingsPanelScale)
             $0.zPosition = GameZPosition.resultText + 4
-            $0.position = CGPoint(
-                x: width / 2,
-                y: height / 2 + Constants.panelOffsetY
-            )
+            $0.position = panelPosition
+            $0.position.y -= max($0.panelHeight - Constants.centeredPanelHeight, 0) *
+                Constants.settingsPanelScale / 2
         }
+    }
+
+    private var panelPosition: CGPoint {
+        CGPoint(
+            x: width / 2,
+            y: height / 2 + Constants.panelOffsetY
+        )
     }
 
     private func makePlayButton() -> SKSpriteNode {
@@ -1124,6 +1133,12 @@ final class GameScene: SKScene {
             return
         }
 
+        if let setting = name.flatMap(GameSetting.init(infoButtonName:)) {
+            pressFeedback()
+            settingsNode.showInfo(for: setting)
+            return
+        }
+
         if let action = name.flatMap(ReplayPanel.RowAction.init(buttonName:)) {
             handleReplayRow(action)
             return
@@ -1177,6 +1192,9 @@ final class GameScene: SKScene {
 
         case SettingsPanel.backButtonName:
             handleSettingsBack()
+
+        case SettingsPanel.closeInfoButtonName:
+            closeSettingInfo()
 
         case SettingsPanel.nextPageButtonName:
             playSound(swooshSound)
@@ -1506,6 +1524,11 @@ final class GameScene: SKScene {
         resize(panel, to: Constants.settingsPanelScale)
     }
 
+    private func closeSettingInfo() {
+        pressFeedback()
+        settingsNode.hideInfo()
+    }
+
     private func handleSettingsBack() {
         playSound(swooshSound)
 
@@ -1600,7 +1623,7 @@ final class GameScene: SKScene {
             bestScore: ResultBoard.bestScore()
         )
         panel.zPosition = settingsNode.zPosition
-        panel.position = settingsNode.position
+        panel.position = panelPosition
 
         statsPanel = panel
         openPanel(panel)
@@ -1630,7 +1653,7 @@ final class GameScene: SKScene {
     private func showReplays() {
         let panel = ReplayPanel(replays: ReplayStore.shared.summaries)
         panel.zPosition = settingsNode.zPosition
-        panel.position = settingsNode.position
+        panel.position = panelPosition
 
         replayPanel = panel
         openPanel(panel)
@@ -1930,6 +1953,14 @@ final class GameScene: SKScene {
             updateSky()
         case .legacySprites:
             updatePipeTextures()
+        #if !os(watchOS)
+        case .telemetry:
+            if settings[.telemetry] {
+                CrashReporting.start()
+            } else {
+                CrashReporting.stop()
+            }
+        #endif
         default:
             break
         }
@@ -2701,7 +2732,11 @@ extension GameScene {
     @discardableResult
     func backAction() -> Bool {
         if settingsNode.parent != nil {
-            handleSettingsBack()
+            if settingsNode.isShowingInfo {
+                closeSettingInfo()
+            } else {
+                handleSettingsBack()
+            }
             return true
         }
 
@@ -2816,7 +2851,9 @@ extension GameScene {
     }
 
     override func mouseDown(with event: NSEvent) {
+        // Hide it now, or it would be in the way of the click.
         showsSelection = false
+        updateSelectionCursor()
         handleTap(at: event.location(in: self))
     }
 

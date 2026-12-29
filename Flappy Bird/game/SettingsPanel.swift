@@ -15,6 +15,12 @@ final class SettingsPanel: PixelPanel {
     static let nextPageButtonName = "settingsNextPage"
     static let replaysButtonName = "replays"
     static let statsButtonName = "stats"
+    static let closeInfoButtonName = "settingsInfoClose"
+
+    #if os(watchOS)
+    /// Left of this, a tap on a row opens its tooltip.
+    static let infoMaxX: CGFloat = 27
+    #endif
 
     private enum Layout {
         // Distances from the edges of the panel to the center of a row.
@@ -32,9 +38,11 @@ final class SettingsPanel: PixelPanel {
         static let arrowX: CGFloat = 88
         static let labelX: CGFloat = -98
         static let toggleX: CGFloat = 66
+        static let infoX: CGFloat = 13
+        static let infoScale: CGFloat = 1.5
         static let versionX: CGFloat = 0
         #else
-        static let rowsPerPage = 8
+        static let rowsPerPage = 9
         static let controlScale: CGFloat = 1
 
         static let headerY: CGFloat = 25
@@ -47,6 +55,8 @@ final class SettingsPanel: PixelPanel {
         static let arrowX: CGFloat = 92
         static let labelX: CGFloat = -72
         static let toggleX: CGFloat = 57
+        static let infoX: CGFloat = -92
+        static let infoScale: CGFloat = 1
         static let versionX: CGFloat = 57
         #endif
     }
@@ -69,6 +79,8 @@ final class SettingsPanel: PixelPanel {
                 isOn: settings[$0],
                 labelX: Layout.labelX,
                 toggleX: Layout.toggleX,
+                infoX: Layout.infoX,
+                infoScale: Layout.infoScale,
                 controlScale: Layout.controlScale
             )
         }
@@ -143,7 +155,11 @@ final class SettingsPanel: PixelPanel {
 
     /// Everything that can be chosen with a remote or keyboard.
     var buttons: [SKNode] {
-        visibleRows.map(\.touchBox) +
+        if let tooltip {
+            return [tooltip.touchBox]
+        }
+
+        return visibleRows.flatMap(\.buttons) +
             [backButtonTouchBox, nextPageTouchBox].filter { $0.parent != nil }
     }
 
@@ -157,6 +173,7 @@ final class SettingsPanel: PixelPanel {
     }
 
     private func showPage(_ newPage: Int) {
+        hideInfo()
         page = newPage
 
         for (index, row) in rows.enumerated() {
@@ -171,9 +188,63 @@ final class SettingsPanel: PixelPanel {
             .animateToggle(isOn: isOn)
     }
 
+    // MARK: Tooltips
+
+    private var tooltip: Tooltip?
+
+    var isShowingInfo: Bool {
+        tooltip != nil
+    }
+
+    func showInfo(for setting: GameSetting) {
+        hideInfo()
+
+        guard let row = rows.lazy
+            .compactMap({ $0 as? SettingRow })
+            .first(where: { $0.setting == setting }) else {
+            return
+        }
+
+        let tooltip = Tooltip(
+            text: setting.details,
+            target: CGPoint(x: Layout.infoX, y: row.position.y),
+            gap: 9 * Layout.infoScale,
+            in: CGRect(
+                x: -PixelPanel.width / 2 + 6,
+                y: -panelHeight / 2,
+                width: PixelPanel.width - 12,
+                height: panelHeight
+            ),
+            buttonName: Self.closeInfoButtonName
+        )
+        tooltip.zPosition = 10
+        addChild(tooltip)
+        addChild(tooltipBackdrop)
+        self.tooltip = tooltip
+    }
+
+    func hideInfo() {
+        tooltip?.removeFromParent()
+        tooltip = nil
+        tooltipBackdrop.removeFromParent()
+    }
+
+    /// Fills the screen, so that a tap anywhere closes the tooltip.
+    private lazy var tooltipBackdrop = makeTouchBox(
+        named: Self.closeInfoButtonName,
+        at: .zero,
+        size: CGSize(width: 10_000, height: 10_000)
+    ).then {
+        $0.zPosition = 9
+    }
+
     /// The name of the control nearest to a point, for small screens where
     /// the controls themselves are hard to hit. The whole row counts.
     func controlName(near point: CGPoint) -> String? {
+        if isShowingInfo {
+            return Self.closeInfoButtonName
+        }
+
         let headerBottom = panelHeight / 2 - Layout.firstRowY +
             Layout.rowHeight / 2
 
@@ -189,7 +260,7 @@ final class SettingsPanel: PixelPanel {
 
         return visibleRows
             .first { abs($0.position.y - point.y) <= Layout.rowHeight / 2 }?
-            .touchBox.name
+            .buttonName(atX: point.x)
     }
 
     // MARK: Nodes
@@ -258,6 +329,13 @@ private class PanelRow: SKNode {
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
+
+    var buttons: [SKNode] { [touchBox] }
+
+    /// What a tap on the row does, for small screens.
+    func buttonName(atX x: CGFloat) -> String? {
+        touchBox.name
+    }
 }
 
 /// A label and a button that opens something.
@@ -286,11 +364,12 @@ private final class LinkRow: PanelRow {
     }
 }
 
-/// A label and an on/off toggle.
+/// A label, an on/off toggle and a button that explains them.
 private final class SettingRow: PanelRow {
 
     let setting: GameSetting
 
+    private let infoTouchBox: SKSpriteNode
     private let knob = SKSpriteNode.pixelArt("toggle")
     private let toggleX: CGFloat
     private let controlScale: CGFloat
@@ -300,11 +379,17 @@ private final class SettingRow: PanelRow {
         isOn: Bool,
         labelX: CGFloat,
         toggleX: CGFloat,
+        infoX: CGFloat,
+        infoScale: CGFloat,
         controlScale: CGFloat
     ) {
         self.setting = setting
         self.toggleX = toggleX
         self.controlScale = controlScale
+        infoTouchBox = SKSpriteNode(
+            color: .clear,
+            size: CGSize(width: 32, height: 24)
+        )
         super.init(
             lineCount: setting.label.count,
             touchSize: CGSize(width: 45, height: 24) * controlScale,
@@ -323,8 +408,24 @@ private final class SettingRow: PanelRow {
         knob.position.x = knobX(isOn: isOn)
         knob.zPosition = 1
 
-        [label, track, knob].forEach(addChild)
+        let info = SKSpriteNode.pixelArt("info")
+        info.size *= infoScale
+        info.position.x = infoX
+
+        infoTouchBox.name = setting.infoButtonName
+        infoTouchBox.position.x = infoX
+        infoTouchBox.zPosition = 2
+
+        [label, track, knob, info, infoTouchBox].forEach(addChild)
     }
+
+    override var buttons: [SKNode] { [touchBox, infoTouchBox] }
+
+    #if os(watchOS)
+    override func buttonName(atX x: CGFloat) -> String? {
+        x < SettingsPanel.infoMaxX ? infoTouchBox.name : touchBox.name
+    }
+    #endif
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
@@ -355,11 +456,26 @@ extension GameSetting {
         Self.buttonPrefix + rawValue
     }
 
+    private static let infoButtonPrefix = "info."
+
+    /// The node name of this setting's info button.
+    var infoButtonName: String {
+        Self.infoButtonPrefix + rawValue
+    }
+
     init?(buttonName: String) {
-        guard buttonName.hasPrefix(Self.buttonPrefix) else {
+        self.init(buttonName, prefix: Self.buttonPrefix)
+    }
+
+    init?(infoButtonName: String) {
+        self.init(infoButtonName, prefix: Self.infoButtonPrefix)
+    }
+
+    private init?(_ name: String, prefix: String) {
+        guard name.hasPrefix(prefix) else {
             return nil
         }
 
-        self.init(rawValue: String(buttonName.dropFirst(Self.buttonPrefix.count)))
+        self.init(rawValue: String(name.dropFirst(prefix.count)))
     }
 }

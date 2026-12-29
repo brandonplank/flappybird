@@ -20,6 +20,7 @@ enum GameSetting: String, CaseIterable {
     case classicPhysics
     case legacySprites
     case saveReplays
+    case telemetry
 
     /// One string per line. See `PixelText` for the characters available.
     var label: [String] {
@@ -32,23 +33,68 @@ enum GameSetting: String, CaseIterable {
         case .classicPhysics: return ["CLASSIC", "PHYSICS"]
         case .legacySprites: return ["LEGACY", "SPRITES"]
         case .saveReplays: return ["SAVE", "REPLAYS"]
+        case .telemetry: return ["TELEMETRY"]
+        }
+    }
+
+    /// What the option does, for its tooltip.
+    var details: String {
+        switch self {
+        case .sounds:
+            return "Plays sounds in the game and the menus."
+        case .newBirds:
+            return "Adds green, peach and purple birds, and a rare one, " +
+                "to the red, blue and yellow."
+        case .haptics:
+            return "Vibrates when you score, crash or press a button."
+        case .scorePop:
+            return "Makes the score grow for a moment with every point."
+        case .adaptiveBackground:
+            #if os(watchOS)
+            return "Always night. When off, day or night is random."
+            #else
+            return "Day in light mode and night in dark mode. When off, " +
+                "it's random."
+            #endif
+        case .classicPhysics:
+            return "The old way to fly. The bird tilts with its speed, and " +
+                "flaps are a little stronger."
+        case .legacySprites:
+            return "Pipes in the style of the original game."
+        case .saveReplays:
+            return "Keeps your last \(ReplayStore.limit) rounds to watch " +
+                "again. Favorites are never replaced."
+        case .telemetry:
+            return "Sends crash and performance reports to the developer, " +
+                "with your device model and a random ID."
         }
     }
 
     var defaultValue: Bool {
         switch self {
-        case .sounds, .newBirds, .haptics, .scorePop, .saveReplays: return true
+        case .sounds, .newBirds, .haptics, .scorePop, .saveReplays, .telemetry: return true
         case .adaptiveBackground, .classicPhysics, .legacySprites: return false
         }
     }
 
     /// Whether the option does anything on this platform.
     var isAvailable: Bool {
-        #if os(tvOS)
-        return self != .haptics
-        #else
-        return true
-        #endif
+        switch self {
+        case .haptics:
+            #if os(tvOS)
+            return false
+            #else
+            return true
+            #endif
+        case .telemetry:
+            #if os(watchOS)
+            return false
+            #else
+            return CrashReporting.isConfigured
+            #endif
+        default:
+            return true
+        }
     }
 
     static var available: [GameSetting] {

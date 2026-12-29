@@ -14,6 +14,14 @@ enum PixelText {
 
     private static let textColor: RGBA = (0xFC, 0x78, 0x58, 0xFF)
     private static let shadowColor: RGBA = (0xEF, 0xEA, 0xA9, 0xFF)
+    private static let darkColor: RGBA = (0x52, 0x3A, 0x47, 0xFF)
+
+    enum Style {
+        /// For the menu panels.
+        case panel
+        /// For light backgrounds.
+        case dark
+    }
 
     private static let glyphHeight = 5
     private static let lineHeight = 7
@@ -23,7 +31,7 @@ enum PixelText {
     private static let pixelSize: CGFloat = 2
 
     /// A left-aligned label. Characters without a glyph are left blank.
-    static func makeLabel(_ lines: [String]) -> SKSpriteNode {
+    static func makeLabel(_ lines: [String], style: Style = .panel) -> SKSpriteNode {
         var pixels = [(x: Int, y: Int)]()
         var width = 1
 
@@ -58,8 +66,12 @@ enum PixelText {
             data[offset + 3] = color.3
         }
 
-        pixels.forEach { fill($0.x, $0.y + 1, shadowColor) }
-        pixels.forEach { fill($0.x, $0.y, textColor) }
+        if style == .panel {
+            pixels.forEach { fill($0.x, $0.y + 1, shadowColor) }
+        }
+
+        let color = style == .panel ? textColor : darkColor
+        pixels.forEach { fill($0.x, $0.y, color) }
 
         let texture = SKTexture(
             data: Data(data),
@@ -76,6 +88,29 @@ enum PixelText {
         ).then {
             $0.anchorPoint = CGPoint(x: 0, y: 0.5)
         }
+    }
+
+    /// Splits text into lines that fit a width.
+    static func wrap(_ text: String, width: CGFloat) -> [String] {
+        var lines = [String]()
+
+        for word in text.split(separator: " ") {
+            if let last = lines.last, self.width(of: "\(last) \(word)") <= width {
+                lines[lines.count - 1] = "\(last) \(word)"
+            } else {
+                lines.append(String(word))
+            }
+        }
+
+        return lines
+    }
+
+    private static func width(of line: String) -> CGFloat {
+        let pixels = line.uppercased().reduce(-1) {
+            $0 + (glyphs[$1]?.first?.count ?? spaceWidth) + 1
+        }
+
+        return CGFloat(pixels) * pixelSize
     }
 
     private static let glyphs: [Character: [String]] = [
@@ -118,6 +153,8 @@ enum PixelText {
         "-": ["...", "...", "###", "...", "..."],
         ".": [".", ".", ".", ".", "#"],
         ":": [".", "#", ".", "#", "."],
+        ",": ["..", "..", "..", ".#", "#."],
+        "'": ["#", "#", ".", ".", "."],
         "/": ["..#", "..#", ".#.", "#..", "#.."],
         ">": ["#..", "##.", "###", "##.", "#.."],
         "?": ["###.", "...#", ".##.", "....", ".#.."]
