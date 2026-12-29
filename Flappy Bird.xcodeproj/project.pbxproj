@@ -28,12 +28,18 @@
 		DD898B18245CD26600478094 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = DD898B17245CD26600478094 /* fonts */; };
 		DD898B1A245CD2C200478094 /* Actions.sks in Resources */ = {isa = PBXBuildFile; fileRef = DD898B19245CD2C100478094 /* Actions.sks */; };
 		F1A9065D6E9F541B56BDED16 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */; };
+		F1A9C51E607D3BFF40E4131D /* Replay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9F9F3F8A5EF5F03D5BE66 /* Replay.swift */; };
+		F1A99745B0CD4747FC708A58 /* PixelPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A999EA9179DA37695F8D3E /* PixelPanel.swift */; };
+		F1A95FA2C06B0E19BEED9980 /* ReplayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A99106B9B95CAD78F203F9 /* ReplayPanel.swift */; };
 		F1A907BCAD89552B5630C564 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = DD898B17245CD26600478094 /* fonts */; };
 		F1A9087111EFE4084F1FD87C /* MacGameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A95BAB3FA1FF72B5D63DB6 /* MacGameViewController.swift */; };
 		F1A9109231A2C3C1C121BD33 /* MKOutlinedLabelNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885E0F9628559FC2008C70EF /* MKOutlinedLabelNode.swift */; };
 		F1A9145A6269BDC6EE40B345 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F1A9291E069AA262B0887F91 /* Assets.xcassets */; };
 		F1A91835000342730147D9EA /* PixelText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9C3689546A20F6DE221C7 /* PixelText.swift */; };
 		F1A91C9E56E37E328BF47EF5 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */; };
+		F1A989C6C568CFA901BC3A4E /* Replay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9F9F3F8A5EF5F03D5BE66 /* Replay.swift */; };
+		F1A9CCB44112E09CE66246C5 /* PixelPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A999EA9179DA37695F8D3E /* PixelPanel.swift */; };
+		F1A9AC0DC665D83B49296C1F /* ReplayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A99106B9B95CAD78F203F9 /* ReplayPanel.swift */; };
 		F1A921CADDAEAEE6DDB8AC65 /* PixelText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9C3689546A20F6DE221C7 /* PixelText.swift */; };
 		F1A92321D7CB16928795C193 /* TVGameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9DE39928F0EE269ABB112 /* TVGameViewController.swift */; };
 		F1A9269605D45C104F12CBCD /* Flappy Bird watchOS.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F1A9A74D8CDB42E9F5671639 /* Flappy Bird watchOS.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -65,12 +71,18 @@
 		F1A9B50CAD50C38331C6C28F /* sounds in Resources */ = {isa = PBXBuildFile; fileRef = DD898AFC245CCFC400478094 /* sounds */; };
 		F1A9B5434A07D8C81AF4953D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DD23770E245B73B700B570A3 /* Assets.xcassets */; };
 		F1A9C791BC5822EBF3997828 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */; };
+		F1A9E22975A31EC796895CB0 /* Replay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9F9F3F8A5EF5F03D5BE66 /* Replay.swift */; };
+		F1A9275103595C91D13C1FFB /* PixelPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A999EA9179DA37695F8D3E /* PixelPanel.swift */; };
+		F1A9B12E6E789BC1D5E70D8D /* ReplayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A99106B9B95CAD78F203F9 /* ReplayPanel.swift */; };
 		F1A9D4FE7F8E928B14B75A88 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B12245CD23A00478094 /* GameScene.swift */; };
 		F1A9D53E0C4E957AC699FB24 /* Assets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888D9F602707E5EA00F76EF3 /* Assets.swift */; };
 		F1A9D8F65572DBAE722A2592 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B12245CD23A00478094 /* GameScene.swift */; };
 		F1A9DEC401705482F264B4F8 /* ResultBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B11245CD23A00478094 /* ResultBoard.swift */; };
 		F1A9E70064A010B4313CDDA4 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
 		F1A9EF55D26BC7BB04A35DB5 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */; };
+		F1A9440EBF65F32A197E123E /* Replay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9F9F3F8A5EF5F03D5BE66 /* Replay.swift */; };
+		F1A9FA92807F7BB3C1804291 /* PixelPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A999EA9179DA37695F8D3E /* PixelPanel.swift */; };
+		F1A90C0492917157A277C7D3 /* ReplayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A99106B9B95CAD78F203F9 /* ReplayPanel.swift */; };
 		F1A9F5E8B34987FEDF2CE5AE /* TVAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9F9020E1AD3CE1CB3A417 /* TVAppDelegate.swift */; };
 		F1A9F6A77A093982F6EC7454 /* SettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD898B0F245CD23A00478094 /* SettingsPanel.swift */; };
 		F1A9FB5B993D281AA71B01D3 /* Assets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888D9F602707E5EA00F76EF3 /* Assets.swift */; };
@@ -146,6 +158,9 @@
 		F1A9A0895D3532EFFF120373 /* Flappy Bird.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Flappy Bird.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A9A74D8CDB42E9F5671639 /* Flappy Bird watchOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Flappy Bird watchOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSettings.swift; sourceTree = "<group>"; };
+		F1A9F9F3F8A5EF5F03D5BE66 /* Replay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Replay.swift; sourceTree = "<group>"; };
+		F1A999EA9179DA37695F8D3E /* PixelPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelPanel.swift; sourceTree = "<group>"; };
+		F1A99106B9B95CAD78F203F9 /* ReplayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayPanel.swift; sourceTree = "<group>"; };
 		F1A9B0F3C04B96E5958817C2 /* Flappy Bird.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Flappy Bird.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A9B91C7063A5D4FB6B994C /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
 		F1A9C3689546A20F6DE221C7 /* PixelText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelText.swift; sourceTree = "<group>"; };
@@ -285,6 +300,9 @@
 				DD898B19245CD2C100478094 /* Actions.sks */,
 				DD898B0F245CD23A00478094 /* SettingsPanel.swift */,
 				F1A9B05D8E2FA8533AF84AF2 /* GameSettings.swift */,
+				F1A9F9F3F8A5EF5F03D5BE66 /* Replay.swift */,
+				F1A999EA9179DA37695F8D3E /* PixelPanel.swift */,
+				F1A99106B9B95CAD78F203F9 /* ReplayPanel.swift */,
 				DD898B10245CD23A00478094 /* GameScene.sks */,
 				DD898B11245CD23A00478094 /* ResultBoard.swift */,
 				DD898B12245CD23A00478094 /* GameScene.swift */,
@@ -522,6 +540,9 @@
 				DD898B13245CD23A00478094 /* SettingsPanel.swift in Sources */,
 				F1A921CADDAEAEE6DDB8AC65 /* PixelText.swift in Sources */,
 				F1A91C9E56E37E328BF47EF5 /* GameSettings.swift in Sources */,
+				F1A989C6C568CFA901BC3A4E /* Replay.swift in Sources */,
+				F1A9CCB44112E09CE66246C5 /* PixelPanel.swift in Sources */,
+				F1A9AC0DC665D83B49296C1F /* ReplayPanel.swift in Sources */,
 				881336392700DF5A00252F12 /* Then.swift in Sources */,
 				CE55ED83305317960031EB43 /* SceneDelegate.swift in Sources */,
 			);
@@ -542,6 +563,9 @@
 				F1A9F6A77A093982F6EC7454 /* SettingsPanel.swift in Sources */,
 				F1A91835000342730147D9EA /* PixelText.swift in Sources */,
 				F1A9C791BC5822EBF3997828 /* GameSettings.swift in Sources */,
+				F1A9E22975A31EC796895CB0 /* Replay.swift in Sources */,
+				F1A9275103595C91D13C1FFB /* PixelPanel.swift in Sources */,
+				F1A9B12E6E789BC1D5E70D8D /* ReplayPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -560,6 +584,9 @@
 				F1A9453E3397F6B0B4E25FE9 /* SettingsPanel.swift in Sources */,
 				F1A9A65965815089E92F2285 /* PixelText.swift in Sources */,
 				F1A9065D6E9F541B56BDED16 /* GameSettings.swift in Sources */,
+				F1A9C51E607D3BFF40E4131D /* Replay.swift in Sources */,
+				F1A99745B0CD4747FC708A58 /* PixelPanel.swift in Sources */,
+				F1A95FA2C06B0E19BEED9980 /* ReplayPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -577,6 +604,9 @@
 				F1A94B4766C3ED955B67E9A3 /* SettingsPanel.swift in Sources */,
 				F1A96C17126215EF4B0B9A11 /* PixelText.swift in Sources */,
 				F1A9EF55D26BC7BB04A35DB5 /* GameSettings.swift in Sources */,
+				F1A9440EBF65F32A197E123E /* Replay.swift in Sources */,
+				F1A9FA92807F7BB3C1804291 /* PixelPanel.swift in Sources */,
+				F1A90C0492917157A277C7D3 /* ReplayPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -9,14 +9,13 @@ import SpriteKit
 
 /// The settings panel. It has a row for each setting and grows to fit them,
 /// up to `Layout.rowsPerPage`. Any more go on further pages.
-final class SettingsPanel: SKNode {
+final class SettingsPanel: PixelPanel {
 
     static let backButtonName = "settingsBack"
     static let nextPageButtonName = "settingsNextPage"
+    static let replaysButtonName = "replays"
 
     private enum Layout {
-        static let width: CGFloat = 230
-
         // Distances from the edges of the panel to the center of a row.
         #if os(watchOS)
         // Fewer, taller rows, with everything touchable at double size.
@@ -48,24 +47,19 @@ final class SettingsPanel: SKNode {
         #endif
     }
 
-    private let panelHeight: CGFloat
-    private let rows: [SettingRow]
+    private let rows: [PanelRow]
     private var page = 0
 
     private var pageCount: Int {
         (rows.count + Layout.rowsPerPage - 1) / Layout.rowsPerPage
     }
 
-    private var visibleRows: [SettingRow] {
+    private var visibleRows: [PanelRow] {
         rows.filter { !$0.isHidden }
     }
 
     init(settings: GameSettings, showing options: [GameSetting] = GameSetting.available) {
-        panelHeight = Layout.firstRowY +
-            CGFloat(max(min(options.count, Layout.rowsPerPage) - 1, 0)) * Layout.rowHeight +
-            Layout.lastRowY
-
-        rows = options.map {
+        var rows: [PanelRow] = options.map {
             SettingRow(
                 setting: $0,
                 isOn: settings[$0],
@@ -75,9 +69,27 @@ final class SettingsPanel: SKNode {
             )
         }
 
-        super.init()
+        // A watch has no room for a replays button outside of the panel.
+        #if os(watchOS)
+        rows.insert(
+            LinkRow(
+                label: ["WATCH", "REPLAYS"],
+                buttonName: Self.replaysButtonName,
+                labelX: Layout.labelX,
+                iconX: Layout.toggleX
+            ),
+            at: 0
+        )
+        #endif
 
-        addBackground()
+        self.rows = rows
+
+        super.init(
+            height: Layout.firstRowY +
+                CGFloat(max(min(rows.count, Layout.rowsPerPage) - 1, 0)) *
+                Layout.rowHeight +
+                Layout.lastRowY
+        )
 
         addChild(backButton)
         addChild(backButtonTouchBox)
@@ -126,7 +138,10 @@ final class SettingsPanel: SKNode {
     }
 
     func setToggle(_ setting: GameSetting, isOn: Bool) {
-        rows.first { $0.setting == setting }?.animateToggle(isOn: isOn)
+        rows.lazy
+            .compactMap { $0 as? SettingRow }
+            .first { $0.setting == setting }?
+            .animateToggle(isOn: isOn)
     }
 
     /// The name of the control nearest to a point, for small screens where
@@ -152,28 +167,6 @@ final class SettingsPanel: SKNode {
 
     // MARK: Nodes
 
-    /// A fixed top and bottom, with the plain middle stretched between them.
-    private func addBackground() {
-        let top = SKSpriteNode.pixelArt("settings-panel-top")
-        let middle = SKSpriteNode.pixelArt("settings-panel-middle")
-        let bottom = SKSpriteNode.pixelArt("settings-panel-bottom")
-
-        top.anchorPoint.y = 1
-        top.position.y = panelHeight / 2
-
-        bottom.anchorPoint.y = 0
-        bottom.position.y = -panelHeight / 2
-
-        middle.anchorPoint.y = 0
-        middle.position.y = bottom.position.y + bottom.size.height
-        middle.size = CGSize(
-            width: Layout.width,
-            height: panelHeight - top.size.height - bottom.size.height
-        )
-
-        [top, middle, bottom].forEach(addChild)
-    }
-
     private lazy var versionLabel = PixelText.makeLabel([
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     ]).then {
@@ -183,19 +176,16 @@ final class SettingsPanel: SKNode {
         $0.zPosition = 1
     }
 
-    private(set) lazy var backButton = SKSpriteNode.pixelArt("back-button").then {
-        $0.size *= Layout.controlScale
-        $0.position = CGPoint(x: -Layout.arrowX, y: panelHeight / 2 - Layout.headerY)
-        $0.zPosition = 1
-    }
+    private(set) lazy var backButton = makeArrow(
+        at: CGPoint(x: -Layout.arrowX, y: panelHeight / 2 - Layout.headerY),
+        scale: Layout.controlScale
+    )
 
-    /// The back arrow, pointing the other way.
-    private lazy var nextPageButton = SKSpriteNode.pixelArt("back-button").then {
-        $0.size *= Layout.controlScale
-        $0.xScale = -1
-        $0.position = CGPoint(x: Layout.arrowX, y: panelHeight / 2 - Layout.headerY)
-        $0.zPosition = 1
-    }
+    private lazy var nextPageButton = makeArrow(
+        at: CGPoint(x: Layout.arrowX, y: panelHeight / 2 - Layout.headerY),
+        scale: Layout.controlScale,
+        pointsRight: true
+    )
 
     private lazy var backButtonTouchBox =
         makeTouchBox(named: Self.backButtonName, over: backButton)
@@ -207,24 +197,64 @@ final class SettingsPanel: SKNode {
         named name: String,
         over button: SKNode
     ) -> SKSpriteNode {
-        SKSpriteNode(
-            color: .clear,
+        makeTouchBox(
+            named: name,
+            at: button.position,
             size: CGSize(width: 30, height: 30) * Layout.controlScale
-        ).then {
-            $0.name = name
-            $0.position = button.position
-            $0.zPosition = 2
-        }
+        )
+    }
+}
+
+/// A row with one thing to tap.
+private class PanelRow: SKNode {
+
+    /// Invisible, and a little bigger than the control it covers.
+    let touchBox: SKSpriteNode
+
+    init(touchSize: CGSize, touchX: CGFloat, buttonName: String) {
+        touchBox = SKSpriteNode(color: .clear, size: touchSize)
+        super.init()
+
+        touchBox.name = buttonName
+        touchBox.position.x = touchX
+        touchBox.zPosition = 2
+        addChild(touchBox)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+/// A label and a button that opens something.
+private final class LinkRow: PanelRow {
+
+    init(label: [String], buttonName: String, labelX: CGFloat, iconX: CGFloat) {
+        super.init(
+            touchSize: CGSize(width: 50, height: 50),
+            touchX: iconX,
+            buttonName: buttonName
+        )
+
+        let text = PixelText.makeLabel(label)
+        text.position.x = labelX
+
+        let icon = SKSpriteNode.pixelArt("smallresume")
+        icon.size *= 2.5
+        icon.position.x = iconX
+
+        [text, icon].forEach(addChild)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
     }
 }
 
 /// A label and an on/off toggle.
-private final class SettingRow: SKNode {
+private final class SettingRow: PanelRow {
 
     let setting: GameSetting
-
-    /// Invisible, and a little bigger than the toggle it covers.
-    let touchBox: SKSpriteNode
 
     private let knob = SKSpriteNode.pixelArt("toggle")
     private let toggleX: CGFloat
@@ -240,11 +270,11 @@ private final class SettingRow: SKNode {
         self.setting = setting
         self.toggleX = toggleX
         self.controlScale = controlScale
-        touchBox = SKSpriteNode(
-            color: .clear,
-            size: CGSize(width: 45, height: 25) * controlScale
+        super.init(
+            touchSize: CGSize(width: 45, height: 25) * controlScale,
+            touchX: toggleX,
+            buttonName: setting.buttonName
         )
-        super.init()
 
         let label = PixelText.makeLabel(setting.label)
         label.position.x = labelX
@@ -257,11 +287,7 @@ private final class SettingRow: SKNode {
         knob.position.x = knobX(isOn: isOn)
         knob.zPosition = 1
 
-        touchBox.name = setting.buttonName
-        touchBox.position.x = toggleX
-        touchBox.zPosition = 2
-
-        [label, track, knob, touchBox].forEach(addChild)
+        [label, track, knob].forEach(addChild)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -299,25 +325,5 @@ extension GameSetting {
         }
 
         self.init(rawValue: String(buttonName.dropFirst(Self.buttonPrefix.count)))
-    }
-}
-
-private extension SKSpriteNode {
-    static func pixelArt(_ name: String) -> SKSpriteNode {
-        SKSpriteNode(
-            texture: Assets.shared.sprites.textureNamed(name).then {
-                $0.filteringMode = .nearest
-            }
-        )
-    }
-}
-
-private extension CGSize {
-    static func * (size: CGSize, scale: CGFloat) -> CGSize {
-        CGSize(width: size.width * scale, height: size.height * scale)
-    }
-
-    static func *= (size: inout CGSize, scale: CGFloat) {
-        size = size * scale
     }
 }
