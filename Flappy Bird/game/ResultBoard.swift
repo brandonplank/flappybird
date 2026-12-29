@@ -24,48 +24,33 @@ public class ResultBoard: SKSpriteNode {
         let image = Assets.shared.sprites.textureNamed("scoreboard").then { $0.filteringMode = .nearest }
         self.init(texture: image, color: SKColor.clear, size: image.size())
         
-        bestScore.text = "\(ResultBoard.bestScore())"
-        bestScoreInside.text = "\(ResultBoard.bestScore())"
-        currentScore.text = "0"
-        currentScoreInside.text = "0"
+        bestScore.value = ResultBoard.bestScore()
         
         addChild(new)
         new.setScale(0)
         addChild(sparkle)
         addChild(currentScore)
         addChild(bestScore)
-        addChild(currentScoreInside)
-        addChild(bestScoreInside)
         addChild(medal)
         self.score = score
     }
     
-    private lazy var currentScore = SKLabelNode(fontNamed: "04b_19").then {
-        $0.zPosition = GamezPosition.resultText + 1
-        $0.fontSize = 16
-        $0.fontColor = SKColor.black
+    private func makeScoreLabel() -> ScoreLabel {
+        #if os(watchOS)
+        ScoreLabel(pixelSize: 0.8, isSmooth: true)
+        #else
+        ScoreLabel(pixelSize: 0.8)
+        #endif
+    }
+    
+    private lazy var currentScore = makeScoreLabel().then {
+        $0.zPosition = GamezPosition.resultText
         $0.position = CGPoint(x: frame.midX + 75, y: frame.midY + 7)
     }
     
-    private lazy var currentScoreInside = SKLabelNode(fontNamed: "inside").then {
+    private lazy var bestScore = makeScoreLabel().then {
         $0.zPosition = GamezPosition.resultText
-        $0.fontSize = 16
-        $0.fontColor = SKColor.white
-        $0.position = CGPoint(x: frame.midX + 75 - 0.49, y: frame.midY + 7)
-    }
-    
-    private lazy var bestScore = SKLabelNode(fontNamed: "04b_19").then {
-        $0.zPosition = GamezPosition.resultText + 1
-        $0.fontSize = 16
-        $0.fontColor = SKColor.black
         $0.position = CGPoint(x: frame.midX + 75, y: frame.midY - 35)
-    }
-    
-    private lazy var bestScoreInside = SKLabelNode(fontNamed: "inside").then {
-        $0.zPosition = GamezPosition.resultText
-        $0.fontSize = 16
-        $0.fontColor = SKColor.white
-        $0.position = CGPoint(x: frame.midX + 75 - 0.49, y: frame.midY - 35)
     }
     
     private lazy var medal = SKSpriteNode().then {
@@ -101,39 +86,14 @@ public class ResultBoard: SKSpriteNode {
             print(timeTook)
             #endif
             if canShowScore {
-                
-                DispatchQueue.global().async {
-                    let previousHighScore = ResultBoard.bestScore()
-                    if(self.score > ResultBoard.bestScore()){
-                        ResultBoard.setBestScore(self.score)
-                    }
-                    
-                    self.currentScore.text = "0"
-                    self.currentScoreInside.text = "0"
-                    self.new.setScale(0)
-                    
-                    for i in 0 ... (self.score) {
-                        if (self.score > 0) && (i != 0) {
-                            usleep(UInt32(1.5/Double(self.score) * 1000000.0))
-                        }
-                        self.currentScore.text = "\(i)"
-                        self.currentScoreInside.text = "\(i)"
-                        if (i) > previousHighScore {
-                            self.bestScore.text = "\(i)"
-                            self.bestScoreInside.text = "\(i)"
-                            if (i == self.score) {
-                                self.new.run(SKAction.sequence([
-                                    SKAction.scale(to: 0.7, duration: 0.05),
-                                    SKAction.scale(to: 1.0, duration: 0.05)
-                                ]))
-                            }
-                        }
-                    }
+                let previousBest = ResultBoard.bestScore()
+                if score > previousBest {
+                    ResultBoard.setBestScore(score)
                 }
-            }
-            
-            if canShowScore {
-                let medalTexture = score == 0 ? SKTexture() : (score < (ResultBoard.bestScore() / 2) ? (Assets.shared.sprites.textureNamed("copper-medal")) : (score < ResultBoard.bestScore() ?(SKTexture(imageNamed: "silver-medal")) : (score < (ResultBoard.bestScore() * 2) ? (Assets.shared.sprites.textureNamed("gold-medal")) : (Assets.shared.sprites.textureNamed("platinum-medal")))))
+                
+                countUp(previousBest: previousBest)
+                
+                let medalTexture = score == 0 ? SKTexture() : (score < (previousBest / 2) ? (Assets.shared.sprites.textureNamed("copper-medal")) : (score < previousBest ?(SKTexture(imageNamed: "silver-medal")) : (score < (previousBest * 2) ? (Assets.shared.sprites.textureNamed("gold-medal")) : (Assets.shared.sprites.textureNamed("platinum-medal")))))
                 medal.run(SKAction.setTexture(medalTexture, resize: true))
                 
                 sparkle.setScale(0)
@@ -143,6 +103,41 @@ public class ResultBoard: SKSpriteNode {
                 }
             }
         }
+    }
+    
+    /// Counts from zero to the score, taking the best score along if it's beaten.
+    private func countUp(previousBest: Int) {
+        let score = self.score
+        let duration: TimeInterval = 1.5
+        
+        currentScore.value = 0
+        bestScore.value = previousBest
+        new.removeAllActions()
+        new.setScale(0)
+        removeAction(forKey: "countUp")
+        
+        guard score > 0 else { return }
+        
+        let show: (Int) -> Void = { [weak self] value in
+            self?.currentScore.value = value
+            self?.bestScore.value = max(previousBest, value)
+        }
+        
+        run(.sequence([
+            .customAction(withDuration: duration) { _, elapsed in
+                show(Int(Double(score) * min(Double(elapsed) / duration, 1)))
+            },
+            .run { [weak self] in
+                show(score)
+                
+                if score > previousBest {
+                    self?.new.run(.sequence([
+                        .scale(to: 0.7, duration: 0.05),
+                        .scale(to: 1.0, duration: 0.05)
+                    ]))
+                }
+            }
+        ]), withKey: "countUp")
     }
 }
 

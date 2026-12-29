@@ -4,7 +4,7 @@
 // target its own copy, and it would stop following this file.
 
 // The version people see.
-MARKETING_VERSION = 0.4.6
+MARKETING_VERSION = 0.4.7
 
 // The build number. Raise it for each upload of the same version.
 CURRENT_PROJECT_VERSION = 1

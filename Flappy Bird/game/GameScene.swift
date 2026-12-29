@@ -246,8 +246,7 @@ final class GameScene: SKScene {
 
     private var score = 0 {
         didSet {
-            scoreLabelNode.text = String(score)
-            scoreLabelNodeInside.text = String(score)
+            scoreLabelNode.value = score
         }
     }
 
@@ -399,25 +398,9 @@ final class GameScene: SKScene {
         $0.isHidden = true
     }
 
-    private lazy var scoreLabelNode = SKLabelNode(
-        fontNamed: "04b_19"
-    ).then {
-        $0.fontColor = .black
-        $0.fontSize = 50
+    private lazy var scoreLabelNode = ScoreLabel(pixelSize: 2.5).then {
         $0.position = CGPoint(
             x: width / 2,
-            y: 3 * height / 4
-        )
-        $0.zPosition = GameZPosition.score + 1
-    }
-
-    private lazy var scoreLabelNodeInside = SKLabelNode(
-        fontNamed: "inside"
-    ).then {
-        $0.fontColor = .white
-        $0.fontSize = 50
-        $0.position = CGPoint(
-            x: width / 2 - 1.5,
             y: 3 * height / 4
         )
         $0.zPosition = GameZPosition.score
@@ -1434,7 +1417,6 @@ final class GameScene: SKScene {
         addChild(tapTap)
         addChild(getReady)
         addChild(scoreLabelNode)
-        addChild(scoreLabelNodeInside)
 
         bird.position = CGPoint(
             x: birdStartX,
@@ -1774,7 +1756,6 @@ final class GameScene: SKScene {
         removeMenuButtons()
 
         addChild(scoreLabelNode)
-        addChild(scoreLabelNodeInside)
         addChild(replayLabel)
 
         exitReplayButton.position = pauseButtonPosition()
@@ -2326,7 +2307,6 @@ final class GameScene: SKScene {
                 .wait(forDuration: 0.1),
                 .run { [weak self] in
                     self?.scoreLabelNode.removeFromParent()
-                    self?.scoreLabelNodeInside.removeFromParent()
                 },
                 .run { [weak self] in
                     guard let self else { return }
@@ -2394,7 +2374,6 @@ final class GameScene: SKScene {
         addChild(tapTap)
         addChild(getReady)
         addChild(scoreLabelNode)
-        addChild(scoreLabelNodeInside)
 
         isWaitingToStart = true
 
@@ -2411,7 +2390,7 @@ final class GameScene: SKScene {
             exitReplayButton, replayLabel,
             resultNode, gameOverNode,
             tapTap, getReady,
-            scoreLabelNode, scoreLabelNodeInside
+            scoreLabelNode
         ].forEach { $0.removeFromParent() }
 
         clearPipes()
@@ -2424,7 +2403,6 @@ final class GameScene: SKScene {
         removeAction(forKey: "crashLabels")
 
         scoreLabelNode.setScale(1)
-        scoreLabelNodeInside.setScale(1)
 
         score = 0
 
@@ -2489,14 +2467,6 @@ final class GameScene: SKScene {
 
         scaleTwice(
             node: scoreLabelNode,
-            firstScale: 1.5,
-            firstScaleDuration: 0.1,
-            secondScale: 1,
-            secondScaleDuration: 0.1
-        )
-
-        scaleTwice(
-            node: scoreLabelNodeInside,
             firstScale: 1.5,
             firstScaleDuration: 0.1,
             secondScale: 1,
