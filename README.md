@@ -49,8 +49,8 @@ A check mark next to a score means that the game flew the round again, from its 
 the bird fits through every pipe, matches the recording, and has the right seal, a chain of checksums with one
 link per pipe. Replays from others are checked when you import them, and edited ones are refused.
 
-Without a check mark, a score isn't necessarily fake. Only the Original physics can be checked, and only rounds
-from builds with the same score key, since this was added. Autopilot rounds are never verified.
+Without a check mark, a score isn't necessarily fake. Only rounds played since this was added can be
+checked, in builds with the same score key. Autopilot rounds are never verified.
 
 This makes cheating hard, not impossible. A key can be dug out of an app, and a program can play a real round.
 

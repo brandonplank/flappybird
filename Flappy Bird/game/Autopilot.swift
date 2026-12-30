@@ -38,12 +38,12 @@ struct Autopilot {
         ///   - gravity: Negative, in scene units per second squared.
         ///   - damping: How much speed is lost per second, as a fraction.
         ///   - flapVelocity: The vertical speed right after a flap.
-        case spriteKit(gravity: CGFloat, damping: CGFloat, flapVelocity: CGFloat)
+        case smooth(gravity: CGFloat, damping: CGFloat, flapVelocity: CGFloat)
 
         fileprivate var flapVelocity: CGFloat {
             switch self {
             case .original: return CGFloat(BirdFlight.flapVelocity)
-            case .spriteKit(_, _, let flapVelocity): return flapVelocity
+            case .smooth(_, _, let flapVelocity): return flapVelocity
             }
         }
 
@@ -53,7 +53,7 @@ struct Autopilot {
             case .original:
                 let next = BirdFlight.step(velocity: Float(velocity))
                 return (y + next.rise, CGFloat(next.velocity))
-            case .spriteKit(let gravity, let damping, _):
+            case .smooth(let gravity, let damping, _):
                 var (y, velocity) = (y, velocity)
 
                 for _ in 0..<Autopilot.physicsStepsPerStep {
@@ -77,7 +77,7 @@ struct Autopilot {
 
     private static let step: CGFloat = 1 / 60
 
-    /// SpriteKit moves bodies this many times per step, whatever the frame rate.
+    /// Legacy and classic move the bird this many times per step.
     private static let physicsStepsPerStep = 2
 
     private static let physicsStep = step / CGFloat(physicsStepsPerStep)

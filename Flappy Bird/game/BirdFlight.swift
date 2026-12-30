@@ -2,22 +2,35 @@
 //  BirdFlight.swift
 //  Flappy Bird
 //
-//  How the bird moves, with the numbers and rounding of version 1.3 of the
-//  original game.
+//  How the bird moves, in exact steps, so that `ScoreCheck` can fly a round
+//  again. SpriteKit only looks for contacts.
+//
+//  The original style has the numbers and rounding of version 1.3 of the
+//  original game. Legacy and classic used to leave the bird to SpriteKit, and
+//  have its numbers: 120 steps per second, whatever the frame rate.
 //
 
 import CoreGraphics
 import Foundation
 
-/// The original moved the bird 60 times per second, by whole pixels. SpriteKit's
-/// physics can't do that, so it only looks for contacts.
 struct BirdFlight {
 
     /// The original's gap is 96 pixels high and ours 130 units, so that a flap
     /// goes up as much of the gap as it did there.
     static let unitsPerPixel: CGFloat = 130 / 96
 
+    /// The original moved the bird 60 times per second, by whole pixels.
     static let tick: TimeInterval = 1 / 60
+    static let physicsTick: TimeInterval = 1 / 120
+
+    static func tick(_ style: FlightStyle) -> TimeInterval {
+        style == .original ? tick : physicsTick
+    }
+
+    /// How much of a legacy or classic step may be missing. Frames are never
+    /// exactly as long as a step, and would otherwise move the bird by none or
+    /// two at times.
+    static let earlyStep = 0.25
 
     // MARK: Original Numbers
 
@@ -44,18 +57,47 @@ struct BirdFlight {
     static let hoverDistance = 4 * unitsPerPixel
     static let hoverDuration = 45 * tick
 
+    // MARK: Legacy and Classic Numbers
+
+    // In units and seconds. Up is positive.
+    static let fallAcceleration: CGFloat = -1800
+    static let damping: CGFloat = 0.1
+
+    static func flapSpeed(_ style: FlightStyle) -> Double {
+        style == .classic ? 486.3067 : 477.4648
+    }
+
+    /// The bird jumps when it crashes.
+    private static func crashSpeed(_ style: FlightStyle) -> Double {
+        style == .classic ? 442.097 : 413.8029
+    }
+
+    /// Whole numbers come out the same on every device. These are millionths,
+    /// more or less.
+    private static let scale: Double = 1_048_576
+    private static let gravityStep = Int64(Double(fallAcceleration) * scale) / 120
+    private static let dampingSteps: Int64 = 1200
+
     // MARK: State
+
+    let style: FlightStyle
+
+    private let startY: CGFloat
 
     /// The lowest that the center of the bird can be.
     let floor: CGFloat
 
     private(set) var y: CGFloat
 
-    /// How many steps it has moved, and how far up. Exact, for `ScoreCheck`.
+    /// How many steps it has moved, and how far up, in pixels or millionths.
+    /// Exact, for `ScoreCheck`.
     private(set) var ticks = 0
-    private(set) var pixels = 0
+    private(set) var rise: Int64 = 0
 
-    private(set) var velocity: Float = 0
+    /// For the original style.
+    private var pixelVelocity: Float = 0
+    /// For the others, in millionths.
+    private var exactVelocity: Int64 = 0
     private(set) var isOnGround = false
 
     private var angle: Float = 0
@@ -64,7 +106,9 @@ struct BirdFlight {
     private var previous: (y: CGFloat, angle: Float)
     private var leftover: TimeInterval = 0
 
-    init(y: CGFloat, floor: CGFloat) {
+    init(_ style: FlightStyle, y: CGFloat, floor: CGFloat) {
+        self.style = style
+        self.startY = y
         self.y = y
         self.floor = floor
         previous = (y, 0)
@@ -73,16 +117,32 @@ struct BirdFlight {
     // MARK: Moving
 
     mutating func flap() {
-        velocity = Self.flapVelocity
+        pixelVelocity = Self.flapVelocity
+        exactVelocity = Int64((Self.flapSpeed(style) * Self.scale).rounded())
         spin = Self.flapSpin
         isOnGround = false
+    }
+
+    /// The original doesn't jump. The bird just can't flap anymore.
+    mutating func crash() {
+        exactVelocity = Int64((Self.crashSpeed(style) * Self.scale).rounded())
+    }
+
+    /// Pixels per step for the original, and units per second for the others.
+    var velocity: CGFloat {
+        style == .original
+            ? CGFloat(pixelVelocity)
+            : CGFloat(Double(exactVelocity) / Self.scale)
     }
 
     mutating func advance(by duration: TimeInterval) {
         leftover += duration
 
-        while leftover >= Self.tick {
-            leftover -= Self.tick
+        let tick = Self.tick(style)
+        let needed = style == .original ? tick : tick * (1 - Self.earlyStep)
+
+        while leftover >= needed {
+            leftover -= tick
             previous = (y, angle)
             move()
         }
@@ -93,14 +153,22 @@ struct BirdFlight {
         ticks += 1
 
         if !isOnGround {
-            let step = Self.step(velocity: velocity)
-            velocity = step.velocity
-            y += step.rise
-            pixels += step.pixels
+            if style == .original {
+                let step = Self.step(velocity: pixelVelocity)
+                pixelVelocity = step.velocity
+                y += step.rise
+                rise += Int64(step.pixels)
+            } else {
+                exactVelocity += Self.gravityStep
+                exactVelocity -= exactVelocity / Self.dampingSteps
+                rise += exactVelocity / 120
+                y = startY + CGFloat(Double(rise) / Self.scale)
+            }
 
             if y <= floor {
                 y = floor
-                velocity = 0
+                pixelVelocity = 0
+                exactVelocity = 0
                 isOnGround = true
             }
         }
@@ -125,21 +193,25 @@ struct BirdFlight {
 
     // MARK: Drawing
 
+    // The original's steps are long enough to see, so its bird is drawn between
+    // them. The others are where the last step took them.
+
     /// How far it is from the last tick to the next one, for screens that are
     /// faster than the original's.
     private var progress: CGFloat { CGFloat(leftover / Self.tick) }
 
     var drawnY: CGFloat {
-        isOnGround ? y : previous.y + (y - previous.y) * progress
+        isOnGround || style != .original ? y : previous.y + (y - previous.y) * progress
     }
 
-    /// In radians, counterclockwise.
+    /// In radians, counterclockwise. Only for the original style.
     var drawnRotation: CGFloat {
         let from = CGFloat(previous.angle)
         return -(from + (CGFloat(angle) - from) * progress) * .pi / 180
     }
 
-    /// How long the bird keeps turning, once it is on the ground.
+    /// How long the bird keeps turning, once it is on the ground. Only for the
+    /// original style.
     var timeUntilNoseDown: TimeInterval {
         var flight = self
         var ticks = 0

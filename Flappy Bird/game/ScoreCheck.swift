@@ -47,14 +47,17 @@ struct ScoreSeal {
         seed: UInt64,
         firstMovingPipe: Int?,
         difficulty: Difficulty,
+        style: FlightStyle,
         startY: Double
     ) {
+        // The original was the first one that had a seal.
         add("start \(seed) \(firstMovingPipe ?? -1) " +
-            "\(difficulty.scoreSuffix) \(startY.bitPattern)")
+            "\(difficulty.scoreSuffix) \(startY.bitPattern)" +
+            (style == .original ? "" : " \(style.rawValue)"))
     }
 
-    mutating func addPoint(_ number: Int, tick: Int, pixels: Int) {
-        add("point \(number) \(tick) \(pixels)")
+    mutating func addPoint(_ number: Int, tick: Int, rise: Int64) {
+        add("point \(number) \(tick) \(rise)")
     }
 
     /// Takes in the rest of the round.
@@ -80,8 +83,7 @@ struct ScoreSeal {
 enum ScoreVerdict {
     case verified
     /// Nothing is wrong with it, but it can't be proven: it is from an older
-    /// version, another build, the autopilot, or a flight style that depends on
-    /// SpriteKit's physics.
+    /// version, another build, or the autopilot.
     case unproven
     /// It claims a round that can't have happened.
     case impossible
@@ -97,7 +99,9 @@ extension Replay {
     private static let birdRadius: CGFloat = 15
 
     /// The bird floats this far from the middle before the round, or less.
-    private static let startRange: CGFloat = 8
+    private static func startRange(_ style: FlightStyle) -> CGFloat {
+        style == .original ? 8 : 37
+    }
 
     /// Longer rounds aren't checked, to not keep the game waiting.
     private static let longestRound: TimeInterval = 6 * 60 * 60
@@ -105,7 +109,7 @@ extension Replay {
     var verdict: ScoreVerdict {
         guard let proof,
               proof.version == ScoreProof.currentVersion,
-              flightStyle == .original,
+              let flightStyle,
               isAutopilot != true,
               hasEndgame != true,
               startPipe ?? 0 == 0,
@@ -113,7 +117,7 @@ extension Replay {
             return .unproven
         }
 
-        guard isPlausible, let seal = seal(flyingAgain: proof) else {
+        guard isPlausible, let seal = seal(flyingAgain: proof, flightStyle) else {
             return .impossible
         }
 
@@ -121,18 +125,18 @@ extension Replay {
     }
 
     /// The seal that the round should have. Nil if it can't have happened.
-    private func seal(flyingAgain proof: ScoreProof) -> Data? {
+    private func seal(flyingAgain proof: ScoreProof, _ style: FlightStyle) -> Data? {
         let difficulty = difficulty ?? .standard
         let startY = CGFloat(proof.startY)
 
-        guard abs(startY - Course.sceneHeight / 2) <= Self.startRange,
-              Self.match(proof.flapTicks, flaps),
-              Self.match(proof.pointTicks, points) else {
+        guard abs(startY - Course.sceneHeight / 2) <= Self.startRange(style),
+              Self.match(proof.flapTicks, flaps, style),
+              Self.match(proof.pointTicks, points, style) else {
             return nil
         }
 
         // Fly.
-        var flight = BirdFlight(y: startY, floor: -.infinity)
+        var flight = BirdFlight(style, y: startY, floor: -.infinity)
         var heights = [flight.y]
         var flap = 0
         var point = 0
@@ -140,14 +144,15 @@ extension Replay {
             seed: seed,
             firstMovingPipe: movingPipesStart,
             difficulty: difficulty,
+            style: style,
             startY: proof.startY
         )
 
-        for tick in 0...(Int(crashTime / BirdFlight.tick) + 2) {
+        for tick in 0...(Int(crashTime / BirdFlight.tick(style)) + 2) {
             // Points come after the step, and flaps before the next one.
             while point < points.count, proof.pointTicks[point] == tick {
                 point += 1
-                seal.addPoint(point, tick: tick, pixels: flight.pixels)
+                seal.addPoint(point, tick: tick, rise: flight.rise)
             }
 
             while flap < proof.flapTicks.count, proof.flapTicks[flap] == tick {
@@ -160,7 +165,7 @@ extension Replay {
         }
 
         guard point == points.count,
-              matchesRecording(heights),
+              matchesRecording(heights, style),
               passesPipes(difficulty) else {
             return nil
         }
@@ -169,14 +174,21 @@ extension Replay {
     }
 
     /// Whether steps are in order and at the times that they should be.
-    private static func match(_ ticks: [Int], _ times: [TimeInterval]) -> Bool {
-        ticks.count == times.count &&
+    private static func match(
+        _ ticks: [Int],
+        _ times: [TimeInterval],
+        _ style: FlightStyle
+    ) -> Bool {
+        let duration = BirdFlight.tick(style)
+        let early = style == .original ? 0 : BirdFlight.earlyStep
+
+        return ticks.count == times.count &&
             zip(ticks, ticks.dropFirst()).allSatisfy { $0 <= $1 } &&
             zip(ticks, times).allSatisfy { tick, time in
                 // One more step, for a flap between moving the clock and the bird.
-                let expected = time / BirdFlight.tick
-                let longestStep = longestFrame / BirdFlight.tick
-                return Double(tick) <= expected + 0.01 &&
+                let expected = time / duration
+                let longestStep = longestFrame / duration
+                return Double(tick) <= expected + early + 0.01 &&
                     Double(tick) >= expected - longestStep - 1.01
             }
     }
@@ -185,7 +197,7 @@ extension Replay {
     private static let longestFrame = Course.longestFrame * Difficulty.topSpeed
 
     /// Whether the recorded bird is where the flaps take it.
-    private func matchesRecording(_ heights: [CGFloat]) -> Bool {
+    private func matchesRecording(_ heights: [CGFloat], _ style: FlightStyle) -> Bool {
         var last: TimeInterval = 0
 
         for frame in ReplayFrame.unpack(frames) {
@@ -199,13 +211,25 @@ extension Replay {
                 return true
             }
 
-            // Drawn between the last two steps. See `BirdFlight.drawnY`.
-            let ticks = frame.time / BirdFlight.tick
-            let tick = Int(ticks)
-            let from = heights[max(tick - 1, 0)]
-            let y = from + (heights[tick] - from) * CGFloat(ticks - Double(tick))
+            // See `BirdFlight.drawnY`.
+            let ticks = frame.time / BirdFlight.tick(style)
+            let isRight: Bool
 
-            guard abs(y - frame.y) <= Self.heightTolerance else {
+            if style == .original {
+                // Between the last two steps.
+                let tick = Int(ticks)
+                let from = heights[max(tick - 1, 0)]
+                let y = from + (heights[tick] - from) * CGFloat(ticks - Double(tick))
+                isRight = abs(y - frame.y) <= Self.heightTolerance
+            } else {
+                // Rounding can put a step on either side.
+                isRight = [-0.01, 0.01].contains {
+                    let tick = max(Int(ticks + BirdFlight.earlyStep + $0), 0)
+                    return abs(heights[tick] - frame.y) <= Self.heightTolerance
+                }
+            }
+
+            guard isRight else {
                 return false
             }
         }

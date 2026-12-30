@@ -4,9 +4,8 @@
 //
 //  Records rounds and plays them back.
 //
-//  SpriteKit's physics depends on the frame rate, so running the same taps
-//  again would slowly drift away from the original round. A replay stores the
-//  bird's position in every frame instead. The level isn't stored: it is built
+//  A replay stores the bird's position in every frame, so that it still plays
+//  after a change to how the bird moves. The level isn't stored: it is built
 //  again from the seed.
 //
 
@@ -210,6 +209,7 @@ struct ReplayRecorder {
             seed: seed,
             firstMovingPipe: firstMovingPipe,
             difficulty: difficulty,
+            style: flightStyle,
             startY: Double(startY ?? 0)
         )
     }
@@ -224,7 +224,7 @@ struct ReplayRecorder {
 
         if let flight {
             pointTicks.append(flight.ticks)
-            seal.addPoint(points.count, tick: flight.ticks, pixels: flight.pixels)
+            seal.addPoint(points.count, tick: flight.ticks, rise: flight.rise)
         }
     }
 
