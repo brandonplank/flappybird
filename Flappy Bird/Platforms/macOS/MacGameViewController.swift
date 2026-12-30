@@ -47,6 +47,7 @@ final class MacGameViewController: NSViewController {
         GameScene.hitButton = false
         skView.presentScene(scene)
         controllerInput = scene.makeControllerInput()
+        ReplayInbox.open = { [weak self] in self?.scene.importReplay(from: $0) }
     }
 
     override func viewDidAppear() {

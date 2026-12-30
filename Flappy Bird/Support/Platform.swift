@@ -53,6 +53,15 @@ enum Platform {
         #endif
     }
 
+    /// Whether there is a share sheet. See `Sharing`.
+    static var canShare: Bool {
+        #if os(iOS) || os(macOS)
+        return true
+        #else
+        return false
+        #endif
+    }
+
     static func open(_ url: URL) {
         #if os(iOS)
         UIApplication.shared.open(url)

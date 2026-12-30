@@ -128,6 +128,9 @@ public class ResultBoard: SKSpriteNode {
         }
     }
     
+    /// Skips to the end of the counting, for a picture of the board.
+    private(set) var finishCounting: () -> Void = {}
+    
     /// Counts from zero to the score, taking the best score along if it's beaten.
     private func countUp(previousBest: Int) {
         let score = self.score
@@ -147,20 +150,28 @@ public class ResultBoard: SKSpriteNode {
             self?.bestScore.value = isNewBest ? max(previousBest, value) : previousBest
         }
         
+        let showResult: () -> Void = { [weak self] in
+            show(score)
+            
+            if isNewBest {
+                self?.new.run(.sequence([
+                    .scale(to: 0.7, duration: 0.05),
+                    .scale(to: 1.0, duration: 0.05)
+                ]))
+            }
+        }
+        finishCounting = { [weak self] in
+            guard let self, self.action(forKey: "countUp") != nil else { return }
+            self.removeAction(forKey: "countUp")
+            show(score)
+            self.new.setScale(isNewBest ? 1 : 0)
+        }
+        
         run(.sequence([
             .customAction(withDuration: duration) { _, elapsed in
                 show(Int(Double(score) * min(Double(elapsed) / duration, 1)))
             },
-            .run { [weak self] in
-                show(score)
-                
-                if isNewBest {
-                    self?.new.run(.sequence([
-                        .scale(to: 0.7, duration: 0.05),
-                        .scale(to: 1.0, duration: 0.05)
-                    ]))
-                }
-            }
+            .run(showResult)
         ]), withKey: "countUp")
     }
 }

@@ -102,6 +102,23 @@ struct Difficulty: Codable, Equatable {
         return min(speed.factor + steps * Self.speedUp, Self.topSpeed)
     }
 
+    /// What isn't normal, such as "1.5X, PIPE GAP: NARROW". Nil if everything is.
+    var summary: String? {
+        func text(_ setting: GameSetting, _ value: String? = nil) -> String {
+            let label = setting.label.joined(separator: " ")
+            return value.map { "\(label): \($0)" } ?? label
+        }
+
+        let parts = [
+            speed == .normal ? nil : speed.label,
+            speedsUp ? text(.speedUp) : nil,
+            gap == .normal ? nil : text(.pipeGap, gap.label),
+            spacing == .normal ? nil : text(.pipeSpacing, spacing.label)
+        ].compactMap { $0 }
+
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
     /// Added to the name of the best score, because rounds with another
     /// difficulty can't be compared. Empty for the standard one.
     var scoreSuffix: String {

@@ -50,6 +50,11 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// Replays opened from the Finder or another app.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.last.map(ReplayInbox.receive)
+    }
+
     func applicationDidResignActive(_ notification: Notification) {
         gameViewController.pauseGame()
     }

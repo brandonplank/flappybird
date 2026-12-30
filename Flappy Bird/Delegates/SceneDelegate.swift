@@ -20,6 +20,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let _ = scene as? UIWindowScene else {
             return
         }
+
+        open(connectionOptions.urlContexts)
+    }
+
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        open(contexts)
+    }
+
+    /// Replays opened from Files, Messages or another app.
+    private func open(_ contexts: Set<UIOpenURLContext>) {
+        contexts.first.map { ReplayInbox.receive($0.url) }
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {

@@ -12,17 +12,17 @@ final class PixelButton: SKSpriteNode {
     /// goes on, so that it only has to be centered.
     enum Icon: String {
         // On the small square button.
-        case close, confirm, dev, pause, resume, rewind, star, trash
+        case close, confirm, dev, load, pause, resume, rewind, send, star, trash
         // On the wide one.
-        case github, home, replays, restart, settings, stats
+        case github, home, replays, restart, settings, share, stats
         // On the large one.
         case play
 
         fileprivate var background: Background {
             switch self {
-            case .close, .confirm, .dev, .pause, .resume, .rewind, .star, .trash:
+            case .close, .confirm, .dev, .load, .pause, .resume, .rewind, .send, .star, .trash:
                 return .small
-            case .github, .home, .replays, .restart, .settings, .stats:
+            case .github, .home, .replays, .restart, .settings, .share, .stats:
                 return .wide
             case .play:
                 return .large

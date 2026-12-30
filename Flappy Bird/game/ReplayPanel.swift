@@ -11,6 +11,7 @@ final class ReplayPanel: PixelPanel {
     static let backButtonName = "replaysBack"
     static let previousButtonName = "replaysPrevious"
     static let nextButtonName = "replaysNext"
+    static let importButtonName = "replaysImport"
 
     /// What tapping part of a row does.
     enum RowAction {
@@ -79,7 +80,9 @@ final class ReplayPanel: PixelPanel {
         static let headerY: CGFloat = 25
         static let firstRowY: CGFloat = 60
         static let rowHeight: CGFloat = 36
-        static let lastRowY: CGFloat = 30
+        /// Includes the import button, where there is one.
+        static let lastRowY: CGFloat = Platform.canShare ? 62 : 30
+        static let importY: CGFloat = 25
 
         static let showsTitle = true
         static let labelX: CGFloat = -104
@@ -140,6 +143,12 @@ final class ReplayPanel: PixelPanel {
             addLabel([localized("REPLAYS")], at: CGPoint(x: -72, y: headerY), to: self)
         }
 
+        #if !os(watchOS)
+        if Platform.canShare {
+            addImportButton()
+        }
+        #endif
+
         addChild(content)
         showContent()
     }
@@ -150,8 +159,37 @@ final class ReplayPanel: PixelPanel {
 
     /// Everything that can be chosen with a remote or keyboard.
     var buttons: [SKNode] {
-        touchBoxes + [backTouchBox]
+        touchBoxes + [backTouchBox] + [importTouchBox].compactMap { $0 }
     }
+
+    private(set) var importTouchBox: SKSpriteNode?
+
+    #if !os(watchOS)
+    /// An icon and its label, centered at the bottom.
+    private func addImportButton() {
+        let y = -panelHeight / 2 + Layout.importY
+        let iconSize = 16 * Layout.iconScale
+        let gap: CGFloat = 8
+
+        let label = PixelText.makeLabel([localized("IMPORT")])
+        let width = iconSize + gap + label.size.width
+
+        let icon = PixelButton(.load)
+        icon.setScale(Layout.iconScale)
+        icon.position = CGPoint(x: (iconSize - width) / 2, y: y)
+        label.position = CGPoint(x: width / 2 - label.size.width, y: y)
+
+        let touchBox = makeTouchBox(
+            named: Self.importButtonName,
+            at: CGPoint(x: 0, y: y),
+            size: CGSize(width: width + 16, height: 30)
+        )
+        importTouchBox = touchBox
+
+        [icon, label].forEach { $0.zPosition = 1 }
+        [icon, label, touchBox].forEach(addChild)
+    }
+    #endif
 
     func turnPage(by offset: Int) {
         page = (page + offset + pageCount) % pageCount
@@ -234,6 +272,10 @@ final class ReplayPanel: PixelPanel {
 
     /// Short enough to leave room for a big score.
     private static func title(of replay: Replay.Summary) -> String {
+        guard !replay.isImported else {
+            return localized("FRIEND")
+        }
+
         switch (replay.category, replay.isAutopilot) {
         case (.still, false): return localized("SCORE")
         case (.still, true): return localized("AUTO")

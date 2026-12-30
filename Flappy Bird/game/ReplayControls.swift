@@ -11,6 +11,7 @@ final class ReplayControls: SKNode {
     static let restartButtonName = "replayRestart"
     static let pauseButtonName = "replayPause"
     static let speedButtonName = "replaySpeed"
+    static let shareButtonName = "replayShare"
 
     /// In the order the speed button goes through them, starting at normal.
     private static let speeds: [Double] = [1, 2, 4, 0.25, 0.5]
@@ -24,6 +25,7 @@ final class ReplayControls: SKNode {
         static let smallScale: CGFloat = 2.7
         static let speedScale: CGFloat = 1.2
         static let spacing: CGFloat = 70
+        static let shareSpacing: CGFloat = 58
         #endif
     }
 
@@ -47,11 +49,26 @@ final class ReplayControls: SKNode {
         $0.setScale(Layout.speedScale)
     }
 
+    let shareButton = PixelButton(.send).then {
+        $0.name = ReplayControls.shareButtonName
+        $0.setScale(Layout.smallScale)
+    }
+
     private var speedLabel: SKSpriteNode?
 
     override init() {
         super.init()
         [restartButton, speedButton, pauseButton].forEach(addChild)
+
+        #if !os(watchOS)
+        if Platform.canShare {
+            addChild(shareButton)
+            shareButton.position.x = Layout.spacing + Layout.shareSpacing
+            // Back to the center.
+            children.forEach { $0.position.x -= Layout.shareSpacing / 2 }
+        }
+        #endif
+
         showSpeed()
     }
 
@@ -61,7 +78,7 @@ final class ReplayControls: SKNode {
 
     /// The first one is selected by default on a TV.
     var buttons: [SKNode] {
-        [pauseButton, speedButton, restartButton]
+        [pauseButton, speedButton, restartButton] + [shareButton].filter { $0.parent != nil }
     }
 
     func setPaused(_ isPaused: Bool) {

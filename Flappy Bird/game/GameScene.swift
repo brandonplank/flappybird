@@ -478,6 +478,7 @@ final class GameScene: SKScene {
         .stats,
         named: SettingsPanel.statsButtonName
     )
+    private lazy var shareButton = makeMenuButton(.share, named: "shareScore")
     private lazy var exitReplayButton = makeExitReplayButton()
     private lazy var replayLabel = makeReplayLabel()
 
@@ -535,26 +536,37 @@ final class GameScene: SKScene {
         #endif
     }
 
-    /// The row of buttons above the play button, from left to right. Only the
-    /// home screen has the GitHub button.
-    private func menuRow(withGitHub: Bool) -> [SKNode] {
+    /// The row of buttons above the play button, from left to right. The first
+    /// one is for GitHub on the home screen, and for sharing after a round.
+    private var menuRow: [SKNode] {
         #if os(watchOS)
         // There is no room for more. The settings panel has the others.
         return [Self.settingsButton]
         #else
-        return (withGitHub ? [Self.githubButton] : []) +
-            [statsButton, replaysButton, Self.settingsButton]
+        let first = isGameOver
+            ? (Platform.canShare && countsTowardScores ? [shareButton] : [])
+            : (Platform.canOpenLinks ? [Self.githubButton] : [])
+
+        return first + [statsButton, replaysButton, Self.settingsButton]
         #endif
     }
 
-    private func layOutMenuRow(withGitHub: Bool) {
+    private var allMenuButtons: [SKNode] {
+        #if os(watchOS)
+        return menuRow
+        #else
+        return [Self.githubButton, shareButton, statsButton, replaysButton, Self.settingsButton]
+        #endif
+    }
+
+    private func layOutMenuRow() {
         let center = CGPoint(x: width / 2, y: height / 2)
 
         #if os(watchOS)
         Self.settingsButton.position =
             CGPoint(x: center.x + 108, y: center.y - 129)
         #else
-        let row = menuRow(withGitHub: withGitHub)
+        let row = menuRow
 
         for (index, button) in row.enumerated() {
             let offset = CGFloat(index) - CGFloat(row.count - 1) / 2
@@ -658,8 +670,8 @@ final class GameScene: SKScene {
         addChild(bird)
         addChild(ground)
 
-        layOutMenuRow(withGitHub: Platform.canOpenLinks)
-        menuRow(withGitHub: Platform.canOpenLinks).forEach(addChild)
+        layOutMenuRow()
+        menuRow.forEach(addChild)
         addChild(playButton)
         addChild(selectionCursor)
         pauseButton.removeFromParent()
@@ -1500,6 +1512,20 @@ final class GameScene: SKScene {
         case "github":
             handleGitHubTap()
 
+        #if os(iOS) || os(macOS)
+        case "shareScore":
+            shareScore()
+
+        case StatsPanel.shareButtonName:
+            shareBestScore()
+
+        case ReplayControls.shareButtonName:
+            shareReplay()
+
+        case ReplayPanel.importButtonName:
+            chooseReplay()
+        #endif
+
         case SettingsPanel.replaysButtonName:
             handleReplaysTap()
 
@@ -1967,7 +1993,7 @@ final class GameScene: SKScene {
     }
 
     private func removeMenuButtons() {
-        menuRow(withGitHub: true).forEach { $0.removeFromParent() }
+        allMenuButtons.forEach { $0.removeFromParent() }
         playButton.removeFromParent()
     }
 
@@ -1978,7 +2004,7 @@ final class GameScene: SKScene {
             return
         }
 
-        menuRow(withGitHub: !isGameOver).forEach { resize($0, to: 0) }
+        menuRow.forEach { resize($0, to: 0) }
         resize(playButton, to: 0)
         resize(isGameOver ? resultNode : bird, to: 0)
     }
@@ -1989,7 +2015,7 @@ final class GameScene: SKScene {
             return
         }
 
-        menuRow(withGitHub: !isGameOver).forEach {
+        menuRow.forEach {
             resize($0, to: Constants.settingsButtonScale)
         }
         resize(playButton, to: Constants.playButtonScale)
@@ -2158,6 +2184,8 @@ final class GameScene: SKScene {
         let panel = ReplayPanel(replays: ReplayStore.shared.summaries)
         panel.zPosition = settingsNode.zPosition
         panel.position = panelPosition
+        panel.position.y -= max(panel.panelHeight - Constants.centeredPanelHeight, 0) *
+            Constants.settingsPanelScale / 2
 
         replayPanel = panel
         openPanel(panel)
@@ -2222,6 +2250,193 @@ final class GameScene: SKScene {
             replayPanel.remove(id)
         }
     }
+
+    // MARK: Sharing
+
+    #if os(iOS) || os(macOS)
+    private func shareScore() {
+        guard !Self.hitButton, isGameOver, let view else {
+            return
+        }
+
+        pressFeedback()
+        resultNode.finishCounting()
+
+        // The scoreboard with some of the scenery, down to the ground.
+        let bottom = groundTexture.height * 2 - 40
+        let area = CGRect(
+            x: width / 2 - 185,
+            y: bottom,
+            width: 370,
+            height: 3 * height / 4 + 110 - bottom
+        )
+
+        guard let image = picture(of: area, without: allMenuButtons + [playButton]) else {
+            return
+        }
+
+        var text = localized("I scored %d in Flappy Bird!", score)
+        difficulty.summary.map { text += " (\($0))" }
+
+        Sharing.share(image: image, text: text, from: view, source: viewFrame(of: shareButton))
+    }
+
+    private func shareBestScore() {
+        guard !Self.hitButton, let statsPanel, let view else {
+            return
+        }
+
+        pressFeedback()
+
+        let scale = Constants.settingsPanelScale
+        let size = CGSize(
+            width: PixelPanel.width * scale + 60,
+            height: statsPanel.panelHeight * scale + 60
+        )
+        let area = CGRect(
+            x: statsPanel.position.x - size.width / 2,
+            y: statsPanel.position.y - size.height / 2,
+            width: size.width,
+            // Room for the title.
+            height: size.height + 70
+        )
+
+        guard let image = picture(of: area, without: statsPanel.controls) else {
+            return
+        }
+
+        let best = max(ResultBoard.bestScore(.still), ResultBoard.bestScore(.moving))
+
+        Sharing.share(
+            image: image,
+            text: localized("My best score in Flappy Bird is %d!", best),
+            from: view,
+            source: statsPanel.controls.last.map(viewFrame) ?? .zero
+        )
+    }
+
+    private func shareReplay() {
+        guard !Self.hitButton,
+              let view,
+              let replayControls,
+              let file = try? replayPlayer?.replay.writeFile() else {
+            return
+        }
+
+        pressFeedback()
+        setReplayPaused(true)
+        Sharing.share(file: file, from: view, source: viewFrame(of: replayControls.shareButton))
+    }
+
+    private func picture(of area: CGRect, without nodes: [SKNode]) -> CGImage? {
+        let hidden = (nodes + [selectionCursor, devButton]).filter { !$0.isHidden }
+
+        hidden.forEach { $0.isHidden = true }
+        defer { hidden.forEach { $0.isHidden = false } }
+
+        return view?.texture(from: self, crop: area)?.cgImage()
+    }
+
+    private func viewFrame(of node: SKNode) -> CGRect {
+        guard let view, let parent = node.parent else {
+            return .zero
+        }
+
+        let frame = node.frame
+        let corners = [
+            CGPoint(x: frame.minX, y: frame.minY),
+            CGPoint(x: frame.maxX, y: frame.maxY)
+        ].map { view.convert(convert($0, from: parent), from: self) }
+
+        return CGRect(
+            x: min(corners[0].x, corners[1].x),
+            y: min(corners[0].y, corners[1].y),
+            width: abs(corners[1].x - corners[0].x),
+            height: abs(corners[1].y - corners[0].y)
+        )
+    }
+
+    // MARK: Importing
+
+    private func chooseReplay() {
+        guard !Self.hitButton, let view else {
+            return
+        }
+
+        pressFeedback()
+        Sharing.chooseReplay(from: view) { [weak self] in
+            self?.importReplay(from: $0)
+        }
+    }
+
+    /// Saves a replay from a file, and plays it unless that would end a round.
+    func importReplay(from url: URL) {
+        let replay = Replay(importing: url)
+
+        // iOS leaves a copy of the files that the app is opened with.
+        if url.deletingLastPathComponent().lastPathComponent == "Inbox" {
+            try? FileManager.default.removeItem(at: url)
+        }
+
+        guard let replay, let player = ReplayPlayer(replay) else {
+            showNotice(localized("CAN'T OPEN REPLAY"))
+            return
+        }
+
+        // Opening the same file twice, or your own, doesn't make another copy.
+        if !ReplayStore.shared.summaries.contains(where: { $0.id == replay.id }) {
+            ReplayStore.shared.save(replay)
+        }
+
+        let isPlaying = replayPlayer == nil &&
+            (isRoundRunning || isPausedByUser || (isGameOver && playButton.parent == nil))
+
+        if isPlaying {
+            showNotice(localized("REPLAY SAVED"))
+        } else {
+            playWhenReady(player)
+        }
+    }
+
+    /// The game may still be starting, or in the middle of a transition.
+    private func playWhenReady(_ player: ReplayPlayer) {
+        run(.wait(forDuration: 0.4)) { [weak self] in
+            guard let self else {
+                return
+            }
+
+            guard !Self.hitButton else {
+                self.playWhenReady(player)
+                return
+            }
+
+            self.removeAction(forKey: "replayEnd")
+            self.fadeThroughBlack { [weak self] in
+                self?.statsPanel?.removeFromParent()
+                self?.statsPanel = nil
+                self?.startReplay(player)
+            }
+        }
+    }
+
+    private func showNotice(_ text: String) {
+        childNode(withName: "notice")?.removeFromParent()
+
+        let label = makeStatusLabel(text, alignment: .center)
+        label.name = "notice"
+        label.position = CGPoint(x: width / 2, y: 3 * height / 4 + 60)
+        label.zPosition = GameZPosition.resultText + 20
+        addChild(label)
+
+        label.run(
+            .sequence([
+                .wait(forDuration: 2.5),
+                .fadeOut(withDuration: 0.3),
+                .removeFromParent()
+            ])
+        )
+    }
+    #endif
 
     // MARK: Replay Playback
 
@@ -2427,9 +2642,9 @@ final class GameScene: SKScene {
         )
         startIdleAnimation()
 
-        layOutMenuRow(withGitHub: Platform.canOpenLinks)
+        layOutMenuRow()
 
-        let nodes = menuRow(withGitHub: Platform.canOpenLinks) + [playButton, bird]
+        let nodes = menuRow + [playButton, bird]
 
         addChild(flappyBird)
 
@@ -3567,9 +3782,9 @@ final class GameScene: SKScene {
             secondScaleDuration: 0.1
         )
 
-        layOutMenuRow(withGitHub: false)
+        layOutMenuRow()
 
-        for button in menuRow(withGitHub: false) {
+        for button in menuRow {
             button.setScale(0)
             addChild(button)
             resize(button, to: Constants.settingsButtonScale)
@@ -3913,7 +4128,7 @@ extension GameScene {
             return []
         }
 
-        return ([playButton] + menuRow(withGitHub: true) + [devButton])
+        return ([playButton] + allMenuButtons + [devButton])
             .filter { $0.parent === self }
     }
 

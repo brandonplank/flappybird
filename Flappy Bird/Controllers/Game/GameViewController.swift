@@ -49,6 +49,7 @@ class GameViewController: UIViewController {
         becomeFirstResponder()
         addAutopilotGesture(to: skView)
         controllerInput = scene.makeControllerInput()
+        ReplayInbox.open = { [weak scene] in scene?.importReplay(from: $0) }
 
         NotificationCenter.default.addObserver(
             self,

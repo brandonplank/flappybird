@@ -37,6 +37,13 @@ With **Moving Pipes** switched on in the settings, the pipes start going up and 
 that get that far are marked `MOVING` in the replays (`AUTO-M` for the autopilot) and have their own best
 score.
 
+### Sharing
+On iPhone, iPad and Mac, the share button on the game over screen sends a picture of the scoreboard, and the one
+in the stats panel sends your best scores. The share button below a replay sends it as a `.flappyreplay` file.
+
+To watch a file from someone else, open it with the game, or use Import at the bottom of the replay list. It is
+marked `FRIEND` and never counts toward your scores or stats. Both of you need a version of the game with sharing.
+
 ### Challenge settings
 The arrow at the top of the settings leads to a page with options for harder, easier and faster rounds:
 

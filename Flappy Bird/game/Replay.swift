@@ -34,10 +34,12 @@ struct Replay: Codable, Identifiable {
         var isFavorite: Bool
         let isAutopilot: Bool
         let category: ScoreCategory
+        let isImported: Bool
     }
 
     let id: UUID
-    let date: Date
+    /// For imported ones, when they were imported.
+    var date: Date
     let score: Int
 
     /// The bits of the level's `UInt64` seed. Property lists are only reliable
@@ -82,6 +84,9 @@ struct Replay: Codable, Identifiable {
     /// Nil in replays saved before there was a choice.
     var difficulty: Difficulty?
 
+    /// Whether it came from a file. Nil in replays saved before that was possible.
+    var isImported: Bool?
+
     /// From before `firstMovingPipe` was stored. Nil in newer replays.
     private(set) var hasMovingPipes: Bool?
 
@@ -98,7 +103,8 @@ struct Replay: Codable, Identifiable {
             score: score,
             isFavorite: isFavorite ?? false,
             isAutopilot: isAutopilot ?? false,
-            category: ScoreCategory(score: score, firstMovingPipe: movingPipesStart)
+            category: ScoreCategory(score: score, firstMovingPipe: movingPipesStart),
+            isImported: isImported ?? false
         )
     }
 }

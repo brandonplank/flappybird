@@ -8,6 +8,7 @@ import SpriteKit
 final class StatsPanel: PixelPanel {
 
     static let backButtonName = "statsBack"
+    static let shareButtonName = "statsShare"
 
     private enum Layout {
         // Distances from the edges of the panel to the center of a row.
@@ -34,6 +35,9 @@ final class StatsPanel: PixelPanel {
     }
 
     private var touchBoxes = [SKSpriteNode]()
+
+    /// The parts that don't belong in a picture of the panel.
+    private(set) var controls = [SKNode]()
 
     /// Everything that can be chosen with a remote or keyboard.
     var buttons: [SKNode] { touchBoxes }
@@ -84,12 +88,30 @@ final class StatsPanel: PixelPanel {
             y: panelHeight / 2 - Layout.headerY
         )
 
-        addChild(makeArrow(at: position, scale: Layout.arrowScale))
+        let arrow = makeArrow(at: position, scale: Layout.arrowScale)
+        addChild(arrow)
+        controls.append(arrow)
         addLabel(localized("STATS"), x: Layout.titleX, y: position.y)
         addTouchBox(
             named: Self.backButtonName,
             at: position,
             size: CGSize(width: 30, height: 30) * Layout.arrowScale
+        )
+
+        guard Platform.canShare else {
+            return
+        }
+
+        let shareButton = PixelButton(.send)
+        shareButton.setScale(1.5)
+        shareButton.position = CGPoint(x: -Layout.backX, y: position.y)
+        shareButton.zPosition = 1
+        addChild(shareButton)
+        controls.append(shareButton)
+        addTouchBox(
+            named: Self.shareButtonName,
+            at: shareButton.position,
+            size: CGSize(width: 34, height: 34)
         )
     }
 
