@@ -40,13 +40,13 @@ final class StatsPanel: PixelPanel {
 
     init(stats: GameStats, bestScore: Int, bestMovingScore: Int) {
         let rows = [
-            ("BEST SCORE", "\(bestScore)"),
-            ("BEST MOVING", "\(bestMovingScore)"),
-            ("AVERAGE", stats.averageText),
-            ("ROUNDS", "\(stats.rounds)"),
-            ("PIPES", "\(stats.points)"),
-            ("FLAPS", "\(stats.flaps)"),
-            ("TIME", stats.timeText)
+            (localized("BEST SCORE"), "\(bestScore)"),
+            (localized("BEST MOVING"), "\(bestMovingScore)"),
+            (localized("AVERAGE"), stats.averageText),
+            (localized("ROUNDS"), "\(stats.rounds)"),
+            (localized("PIPES"), "\(stats.points)"),
+            (localized("FLAPS"), "\(stats.flaps)"),
+            (localized("TIME"), stats.timeText)
         ]
 
         super.init(
@@ -85,7 +85,7 @@ final class StatsPanel: PixelPanel {
         )
 
         addChild(makeArrow(at: position, scale: Layout.arrowScale))
-        addLabel("STATS", x: Layout.titleX, y: position.y)
+        addLabel(localized("STATS"), x: Layout.titleX, y: position.y)
         addTouchBox(
             named: Self.backButtonName,
             at: position,

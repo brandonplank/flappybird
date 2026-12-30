@@ -33,6 +33,10 @@ public class ResultBoard: SKSpriteNode {
         addChild(bestScore)
         addChild(medal)
         addChild(movingLabel)
+        PanelArt.makeScoreboardLabels().forEach {
+            $0.zPosition = GamezPosition.resultText
+            addChild($0)
+        }
         self.score = score
     }
     
@@ -66,7 +70,7 @@ public class ResultBoard: SKSpriteNode {
     }
     
     /// Shows that the best score is the one for moving pipes.
-    private lazy var movingLabel = PixelText.makeLabel(["MOVING"]).then {
+    private lazy var movingLabel = PixelText.makeLabel([localized("MOVING")]).then {
         $0.zPosition = GamezPosition.resultText
         $0.position = CGPoint(x: frame.midX - 64 - $0.size.width / 2, y: frame.midY - 41)
         $0.isHidden = true

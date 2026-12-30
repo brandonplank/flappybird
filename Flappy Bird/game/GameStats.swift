@@ -36,7 +36,7 @@ struct GameStats: Codable, Equatable {
     var averageText: String {
         String(
             format: "%.1f",
-            locale: Locale(identifier: "en_US_POSIX"),
+            locale: Localization.locale,
             rounds == 0 ? 0 : Double(points) / Double(rounds)
         )
     }
@@ -45,7 +45,7 @@ struct GameStats: Codable, Equatable {
         let seconds = Int(secondsPlayed)
 
         return seconds >= 3600
-            ? "\(seconds / 3600)H \(seconds / 60 % 60)M"
-            : "\(seconds / 60)M \(seconds % 60)S"
+            ? localized("%1$dH %2$dM", seconds / 3600, seconds / 60 % 60)
+            : localized("%1$dM %2$dS", seconds / 60, seconds % 60)
     }
 }

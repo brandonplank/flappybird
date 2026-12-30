@@ -25,20 +25,21 @@ enum GameSetting: String, CaseIterable {
     case saveReplays
     case telemetry
 
-    /// One string per line. See `PixelText` for the characters available.
+    /// One string per line, in the player's language. See `PixelText` for the
+    /// characters available.
     var label: [String] {
         switch self {
-        case .sounds: return ["SOUND"]
-        case .newBirds: return ["NEW BIRDS"]
-        case .randomColors: return ["RANDOM", "COLORS"]
-        case .haptics: return ["HAPTICS"]
-        case .scorePop: return ["SCORE POP"]
-        case .adaptiveBackground: return ["ADAPTIVE", "BACKGROUND"]
-        case .physics: return ["PHYSICS"]
-        case .movingPipes: return ["MOVING", "PIPES"]
-        case .legacySprites: return ["LEGACY", "SPRITES"]
-        case .saveReplays: return ["SAVE", "REPLAYS"]
-        case .telemetry: return ["TELEMETRY"]
+        case .sounds: return localizedLines("SOUND")
+        case .newBirds: return localizedLines("NEW BIRDS")
+        case .randomColors: return localizedLines("RANDOM\nCOLORS")
+        case .haptics: return localizedLines("HAPTICS")
+        case .scorePop: return localizedLines("SCORE POP")
+        case .adaptiveBackground: return localizedLines("ADAPTIVE\nBACKGROUND")
+        case .physics: return localizedLines("PHYSICS")
+        case .movingPipes: return localizedLines("MOVING\nPIPES")
+        case .legacySprites: return localizedLines("LEGACY\nSPRITES")
+        case .saveReplays: return localizedLines("SAVE\nREPLAYS")
+        case .telemetry: return localizedLines("TELEMETRY")
         }
     }
 
@@ -46,38 +47,54 @@ enum GameSetting: String, CaseIterable {
     var details: String {
         switch self {
         case .sounds:
-            return "Plays sounds in the game and the menus."
+            return localized("Plays sounds in the game and the menus.")
         case .newBirds:
-            return "Adds green, peach and purple birds, and a rare one, " +
-                "to the red, blue and yellow."
+            return localized(
+                "Adds green, peach and purple birds, and a rare one, " +
+                    "to the red, blue and yellow."
+            )
         case .randomColors:
-            return "Paints a bird in brand new colors every round, " +
-                "in place of the usual ones."
+            return localized(
+                "Paints a bird in brand new colors every round, " +
+                    "in place of the usual ones."
+            )
         case .haptics:
-            return "Vibrates when you score, crash or press a button."
+            return localized("Vibrates when you score, crash or press a button.")
         case .scorePop:
-            return "Makes the score grow for a moment with every point."
+            return localized("Makes the score grow for a moment with every point.")
         case .adaptiveBackground:
             #if os(watchOS)
-            return "Always night. When off, day or night is random."
+            return localized("Always night. When off, day or night is random.")
             #else
-            return "Day in light mode and night in dark mode. When off, " +
-                "it's random."
+            return localized(
+                "Day in light mode and night in dark mode. When off, " +
+                    "it's random."
+            )
             #endif
         case .physics:
-            return "Original flies like version 1.3 of the first game. Legacy " +
-                "and classic are how this app used to fly."
+            return localized(
+                "Original flies like version 1.3 of the first game. Legacy " +
+                    "and classic are how this app used to fly."
+            )
         case .movingPipes:
-            return "From \(PipeMotion.stillPipes) points on, the pipes go up and " +
-                "down. Scores that get there have their own best."
+            return localized(
+                "From %d points on, the pipes go up and " +
+                    "down. Scores that get there have their own best.",
+                PipeMotion.stillPipes
+            )
         case .legacySprites:
-            return "Pipes in the style of the original game."
+            return localized("Pipes in the style of the original game.")
         case .saveReplays:
-            return "Keeps your last \(ReplayStore.limit) rounds to watch " +
-                "again. Favorites are never replaced."
+            return localized(
+                "Keeps your last %d rounds to watch " +
+                    "again. Favorites are never replaced.",
+                ReplayStore.limit
+            )
         case .telemetry:
-            return "Sends crash and performance reports to the developer, " +
-                "with your device model and a random ID."
+            return localized(
+                "Sends crash and performance reports to the developer, " +
+                    "with your device model and a random ID."
+            )
         }
     }
 
@@ -125,7 +142,13 @@ enum FlightStyle: String, CaseIterable, Codable {
     /// Older still. The nose follows the speed, and flaps are a little stronger.
     case classic
 
-    var label: String { rawValue.uppercased() }
+    var label: String {
+        switch self {
+        case .original: return localized("ORIGINAL")
+        case .legacy: return localized("LEGACY")
+        case .classic: return localized("CLASSIC")
+        }
+    }
 
     var next: FlightStyle {
         let all = Self.allCases

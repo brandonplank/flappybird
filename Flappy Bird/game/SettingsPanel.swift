@@ -48,8 +48,8 @@ final class SettingsPanel: PixelPanel {
         static let headerY: CGFloat = 25
         static let firstRowY: CGFloat = 52
         static let rowHeight: CGFloat = 24
-        /// For labels with two lines.
-        static let tallRowHeight: CGFloat = 34
+        /// For labels with two lines. Accents need a bit more room.
+        static let tallRowHeight: CGFloat = Localization.language == "en" ? 34 : 38
         static let lastRowY: CGFloat = 35
 
         static let arrowX: CGFloat = 92
@@ -95,8 +95,8 @@ final class SettingsPanel: PixelPanel {
         // A watch has no room for these buttons outside of the panel.
         #if os(watchOS)
         rows = (!showsLinks ? [] : [
-            (["WATCH", "REPLAYS"], Self.replaysButtonName),
-            (["STATS"], Self.statsButtonName)
+            (localizedLines("WATCH\nREPLAYS"), Self.replaysButtonName),
+            (localizedLines("STATS"), Self.statsButtonName)
         ]).map {
             LinkRow(
                 label: $0.0,

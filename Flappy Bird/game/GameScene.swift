@@ -964,7 +964,7 @@ final class GameScene: SKScene {
     }
 
     private func makeReplayLabel() -> SKNode {
-        makeStatusLabel("REPLAY", alignment: .center).then {
+        makeStatusLabel(localized("REPLAY"), alignment: .center).then {
             $0.position = CGPoint(x: width / 2, y: 3 * height / 4 - 26)
         }
     }
@@ -975,6 +975,19 @@ final class GameScene: SKScene {
         _ text: String,
         alignment: SKLabelHorizontalAlignmentMode
     ) -> SKNode {
+        if PixelText.needsPixelText(text) {
+            let label = PixelText.makeLabel([text], style: .banner).then {
+                $0.anchorPoint.x = alignment == .right ? 1 : 0.5
+                // As tall as the font below.
+                $0.setScale(1.5)
+            }
+
+            return SKNode().then {
+                $0.zPosition = GameZPosition.score
+                $0.addChild(label)
+            }
+        }
+
         // A multiple of 8 keeps the font's pixels even. Drawn larger and scaled
         // down, it stays sharp on every screen.
         let size: CGFloat = 16
@@ -2508,9 +2521,9 @@ final class GameScene: SKScene {
         let text: String?
 
         if let replayPlayer {
-            text = replayPlayer.replay.isAutopilot == true ? "AUTOPILOT" : nil
+            text = replayPlayer.replay.isAutopilot == true ? localized("AUTOPILOT") : nil
         } else {
-            text = isAutopilotOn ? "AUTOPILOT ON" : nil
+            text = isAutopilotOn ? localized("AUTOPILOT ON") : nil
         }
 
         guard text != autopilotLabelText else {
@@ -3191,14 +3204,14 @@ final class GameScene: SKScene {
 
         guard let title = endgamePipe == nil
             ? pipeMotion?.patternStarting(atPipe: next.index)?.title
-            : endgamePipe?.section?.title else {
+            : endgamePipe?.section.map({ "\($0.title)!" }) else {
             return
         }
 
         lastAnnouncedPipe = next.index
         actLabel?.removeFromParent()
 
-        let label = makeStatusLabel("\(title)!", alignment: .center)
+        let label = makeStatusLabel(title, alignment: .center)
         label.position = CGPoint(x: width / 2, y: 3 * height / 4 - 50)
         label.setScale(0)
         addChild(label)

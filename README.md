@@ -47,6 +47,15 @@ seed, hitboxes and a frame rate counter. Tapping it during a round pauses first.
 app closes. Rounds played with invincibility, early moving pipes, the endgame, a later start or a fixed seed
 don't count toward the best score or the stats.
 
+## Languages
+The game follows the device's language: English, Spanish, French, German, Portuguese, Italian, Russian, Japanese,
+Korean, and Simplified and Traditional Chinese. Anything else gets English. The title pictures, the developer menu
+and the unfinished endgame are only in English.
+
+The texts are in `Flappy Bird/Localizable.xcstrings`, which Xcode can edit. A line break in a label starts a new
+line in the menu. After changing Japanese, Korean or Chinese, run `scripts/make-pixel-glyphs.py`, which adds the
+characters the new text needs. It explains where to get the font.
+
 ## Installation
 The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/crypticplank/flappybird/releases).
 
@@ -96,6 +105,8 @@ The `$()` is needed because `//` starts a comment in these files.
 
 ## License
 - [MIT](https://choosealicense.com/licenses/mit/)
+- The Japanese, Korean and Chinese characters come from [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font),
+  under the [SIL Open Font License](Flappy%20Bird/fonts/FusionPixel-OFL.txt)
 - Copyright (c) 2019 - 2022 Brandon Plank, ThatcherDev (The FlappyBird Revision Team)
 
 ## Notice

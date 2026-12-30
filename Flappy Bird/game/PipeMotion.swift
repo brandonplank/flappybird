@@ -31,11 +31,11 @@ struct PipeMotion {
 
         var title: String {
             switch self {
-            case .wave: return "WAVE"
-            case .elevator: return "ELEVATOR"
-            case .seesaw: return "SEESAW"
-            case .jaws: return "JAWS"
-            case .storm: return "STORM"
+            case .wave: return localized("WAVE!")
+            case .elevator: return localized("ELEVATOR!")
+            case .seesaw: return localized("SEESAW!")
+            case .jaws: return localized("JAWS!")
+            case .storm: return localized("STORM!")
             }
         }
     }

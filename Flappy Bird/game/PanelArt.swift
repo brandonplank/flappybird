@@ -57,17 +57,41 @@ enum PanelArt {
         return SKSpriteNode(texture: image.texture, size: image.size)
     }
 
+    /// The drawn words are English. Other languages use `makeScoreboardLabels`.
+    private static let hasDrawnWords = Localization.language == "en"
+
     /// Everything on the scoreboard that doesn't change.
     static let scoreboard: (texture: SKTexture, size: CGSize) = {
         var image = box(width: 113, height: 59)
 
         image.drawDent(x: 13, y: 21, diameter: 22)
-        image.write(medalText, x: 13, y: 9)
-        image.write(scoreText, x: 80, y: 9)
-        image.write(bestText, x: 85, y: 30)
+
+        if hasDrawnWords {
+            image.write(medalText, x: 13, y: 9)
+            image.write(scoreText, x: 80, y: 9)
+            image.write(bestText, x: 85, y: 30)
+        }
 
         return (image.texture, image.size)
     }()
+
+    /// The words on the scoreboard, in the same places as the drawn ones.
+    static func makeScoreboardLabels() -> [SKNode] {
+        guard !hasDrawnWords else {
+            return []
+        }
+
+        return [
+            ("MEDAL", 0.5, CGPoint(x: -65, y: 35)),
+            ("SCORE", 1, CGPoint(x: 91, y: 35)),
+            ("BEST", 1, CGPoint(x: 91, y: -7))
+        ].map { (text: String, anchorX: CGFloat, position: CGPoint) in
+            PixelText.makeLabel([localized(text)]).then {
+                $0.anchorPoint.x = anchorX
+                $0.position = position
+            }
+        }
+    }
 
     // Narrower than the letters of `PixelText`.
     private static let medalText = [

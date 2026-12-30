@@ -106,10 +106,11 @@ final class ReplayPanel: PixelPanel {
     private let content = SKNode()
     private var touchBoxes = [SKSpriteNode]()
 
-    /// PixelText only has English letters.
     private static let dateFormatter = DateFormatter().then {
-        $0.locale = Locale(identifier: "en_US_POSIX")
-        $0.dateFormat = "MMM d HH:mm"
+        $0.locale = Localization.locale
+        // Always the same calendar and 24 hours, which the format is made for.
+        $0.calendar = Calendar(identifier: .gregorian)
+        $0.dateFormat = localized("MMM d HH:mm")
     }
 
     private var headerY: CGFloat { panelHeight / 2 - Layout.headerY }
@@ -136,7 +137,7 @@ final class ReplayPanel: PixelPanel {
         addChild(backTouchBox)
 
         if Layout.showsTitle {
-            addLabel(["REPLAYS"], at: CGPoint(x: -72, y: headerY), to: self)
+            addLabel([localized("REPLAYS")], at: CGPoint(x: -72, y: headerY), to: self)
         }
 
         addChild(content)
@@ -223,7 +224,7 @@ final class ReplayPanel: PixelPanel {
         }
 
         if replays.isEmpty {
-            addLabel(["NO REPLAYS YET"], at: .zero, to: content, isCentered: true)
+            addLabel([localized("NO REPLAYS YET")], at: .zero, to: content, isCentered: true)
         }
 
         if pageCount > 1 {
@@ -234,10 +235,10 @@ final class ReplayPanel: PixelPanel {
     /// Short enough to leave room for a big score.
     private static func title(of replay: Replay.Summary) -> String {
         switch (replay.category, replay.isAutopilot) {
-        case (.still, false): return "SCORE"
-        case (.still, true): return "AUTO"
-        case (.moving, false): return "MOVING"
-        case (.moving, true): return "AUTO-M"
+        case (.still, false): return localized("SCORE")
+        case (.still, true): return localized("AUTO")
+        case (.moving, false): return localized("MOVING")
+        case (.moving, true): return localized("AUTO-M")
         }
     }
 
@@ -248,7 +249,7 @@ final class ReplayPanel: PixelPanel {
 
         addLabel(
             [
-                isPending ? "DELETE?" : score,
+                isPending ? localized("DELETE?") : score,
                 Self.dateFormatter.string(from: replay.date)
             ],
             at: CGPoint(x: Layout.labelX, y: y),
