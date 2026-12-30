@@ -21,6 +21,10 @@ The Apple Watch app is embedded in the iPhone app, and also runs without it.
 | iPhone, iPad, Apple Watch | Tap | | Pause button | Back arrow |
 | Mac | Click, Space or Return (Up also flaps) | Arrow keys | P, Esc or pause button | Esc |
 | Apple TV | Click the remote | Swipe or arrows | Play/Pause or Menu | Menu |
+| Game controller | A (X, Y, shoulders and triggers only flap) | D-pad or left stick | Menu button or B | B |
+
+Controllers work on everything except Apple Watch. Their Options button (View, Share or Create on some) starts
+the round over straight away, and so does R on a Mac. On Apple TV, X pauses like Play/Pause on the remote.
 
 The pause menu can resume (after a short countdown) or restart the round, go back to the home screen, or open the settings. A round
 that is left early still counts toward the best score and the stats, but isn't saved as a replay.
@@ -32,6 +36,21 @@ count toward the best score or the stats.
 With **Moving Pipes** switched on in the settings, the pipes start going up and down after a while. Rounds
 that get that far are marked `MOVING` in the replays (`AUTO-M` for the autopilot) and have their own best
 score.
+
+### Challenge settings
+The arrow at the top of the settings leads to a page with options for harder, easier and faster rounds:
+
+| Setting | Choices |
+| --- | --- |
+| Game speed | 0.75x to 2x |
+| Speed up | 5% faster every 10 points, up to 2.5x |
+| Pipe gap | Narrow, normal or wide |
+| Pipe spacing | Close, normal or far, which is like version 1.3 of the original game |
+| Timer | Shows how long the round has taken |
+| Quick restart | Goes straight to the next round after a crash |
+
+Every combination of the first four has its own best score. The stats panel shows the best scores with all of
+them at normal. Changes during a round wait for the next one, and replays keep what they were played with.
 
 ### The endgame
 **Work in progress.** It is off unless switched on in the developer menu, so release builds don't have it. Its enemies are plain boxes for now.

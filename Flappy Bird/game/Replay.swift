@@ -79,6 +79,9 @@ struct Replay: Codable, Identifiable {
     /// a choice.
     var flightStyle: FlightStyle?
 
+    /// Nil in replays saved before there was a choice.
+    var difficulty: Difficulty?
+
     /// From before `firstMovingPipe` was stored. Nil in newer replays.
     private(set) var hasMovingPipes: Bool?
 
@@ -126,6 +129,7 @@ struct ReplayRecorder {
     private let hasEndgame: Bool
     private let startPipe: Int
     private let flightStyle: FlightStyle
+    private let difficulty: Difficulty
 
     private var flaps = [TimeInterval]()
     private var points = [TimeInterval]()
@@ -142,7 +146,8 @@ struct ReplayRecorder {
         firstMovingPipe: Int? = nil,
         hasEndgame: Bool = false,
         startPipe: Int = 0,
-        flightStyle: FlightStyle
+        flightStyle: FlightStyle,
+        difficulty: Difficulty
     ) {
         self.seed = seed
         self.birdColor = birdColor
@@ -153,6 +158,7 @@ struct ReplayRecorder {
         self.hasEndgame = hasEndgame
         self.startPipe = startPipe
         self.flightStyle = flightStyle
+        self.difficulty = difficulty
     }
 
     mutating func addFlap(at time: TimeInterval) {
@@ -206,7 +212,8 @@ struct ReplayRecorder {
             firstMovingPipe: firstMovingPipe,
             hasEndgame: hasEndgame,
             startPipe: startPipe,
-            flightStyle: flightStyle
+            flightStyle: flightStyle,
+            difficulty: difficulty
         )
     }
 }

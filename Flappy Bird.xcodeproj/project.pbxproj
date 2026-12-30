@@ -56,6 +56,8 @@
 		F1A90EE3C734D18D1BDF4B3F /* PipeMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A965E9E1D766781D313B76 /* PipeMotion.swift */; };
 		E9D000000000000000000001 /* Endgame.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D000000000000000000005 /* Endgame.swift */; };
 		E9D100000000000000000001 /* EndgameArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D100000000000000000005 /* EndgameArt.swift */; };
+		E9DE00000000000000000001 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE00000000000000000005 /* ControllerInput.swift */; };
+		E9DD00000000000000000001 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DD00000000000000000005 /* Difficulty.swift */; };
 		E9DB00000000000000000001 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DB00000000000000000005 /* Localization.swift */; };
 		E9DA00000000000000000001 /* PixelGlyphs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DA00000000000000000005 /* PixelGlyphs.swift */; };
 		E9D400000000000000000001 /* BirdFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D400000000000000000005 /* BirdFlight.swift */; };
@@ -71,6 +73,8 @@
 		F1A9DFCB75EC783B999D349B /* PipeMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A965E9E1D766781D313B76 /* PipeMotion.swift */; };
 		E9D000000000000000000002 /* Endgame.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D000000000000000000005 /* Endgame.swift */; };
 		E9D100000000000000000002 /* EndgameArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D100000000000000000005 /* EndgameArt.swift */; };
+		E9DE00000000000000000002 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE00000000000000000005 /* ControllerInput.swift */; };
+		E9DD00000000000000000002 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DD00000000000000000005 /* Difficulty.swift */; };
 		E9DB00000000000000000002 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DB00000000000000000005 /* Localization.swift */; };
 		E9DA00000000000000000002 /* PixelGlyphs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DA00000000000000000005 /* PixelGlyphs.swift */; };
 		E9D400000000000000000002 /* BirdFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D400000000000000000005 /* BirdFlight.swift */; };
@@ -89,6 +93,8 @@
 		F1A9AD4E1933419C0E5A2B13 /* PipeMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A965E9E1D766781D313B76 /* PipeMotion.swift */; };
 		E9D000000000000000000003 /* Endgame.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D000000000000000000005 /* Endgame.swift */; };
 		E9D100000000000000000003 /* EndgameArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D100000000000000000005 /* EndgameArt.swift */; };
+		E9DE00000000000000000003 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE00000000000000000005 /* ControllerInput.swift */; };
+		E9DD00000000000000000003 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DD00000000000000000005 /* Difficulty.swift */; };
 		E9DB00000000000000000003 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DB00000000000000000005 /* Localization.swift */; };
 		E9DA00000000000000000003 /* PixelGlyphs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DA00000000000000000005 /* PixelGlyphs.swift */; };
 		E9D400000000000000000003 /* BirdFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D400000000000000000005 /* BirdFlight.swift */; };
@@ -124,6 +130,8 @@
 		F1A9B9A1AEF8B9DB53A84792 /* PipeMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A965E9E1D766781D313B76 /* PipeMotion.swift */; };
 		E9D000000000000000000004 /* Endgame.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D000000000000000000005 /* Endgame.swift */; };
 		E9D100000000000000000004 /* EndgameArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D100000000000000000005 /* EndgameArt.swift */; };
+		E9DE00000000000000000004 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE00000000000000000005 /* ControllerInput.swift */; };
+		E9DD00000000000000000004 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DD00000000000000000005 /* Difficulty.swift */; };
 		E9DB00000000000000000004 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DB00000000000000000005 /* Localization.swift */; };
 		E9DA00000000000000000004 /* PixelGlyphs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DA00000000000000000005 /* PixelGlyphs.swift */; };
 		E9D400000000000000000004 /* BirdFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D400000000000000000005 /* BirdFlight.swift */; };
@@ -242,6 +250,8 @@
 		F1A965E9E1D766781D313B76 /* PipeMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipeMotion.swift; sourceTree = "<group>"; };
 		E9D000000000000000000005 /* Endgame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Endgame.swift; sourceTree = "<group>"; };
 		E9D100000000000000000005 /* EndgameArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndgameArt.swift; sourceTree = "<group>"; };
+		E9DE00000000000000000005 /* ControllerInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerInput.swift; sourceTree = "<group>"; };
+		E9DD00000000000000000005 /* Difficulty.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Difficulty.swift; sourceTree = "<group>"; };
 		E9DB00000000000000000005 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		E9DA00000000000000000005 /* PixelGlyphs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelGlyphs.swift; sourceTree = "<group>"; };
 		E9D400000000000000000005 /* BirdFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BirdFlight.swift; sourceTree = "<group>"; };
@@ -316,6 +326,7 @@
 				F1A982F573292360F5930448 /* CrashReporting.swift */,
 				F1A9B91C7063A5D4FB6B994C /* Platform.swift */,
 				F1A9C3689546A20F6DE221C7 /* PixelText.swift */,
+				E9DE00000000000000000005 /* ControllerInput.swift */,
 				E9DB00000000000000000005 /* Localization.swift */,
 				E9DA00000000000000000005 /* PixelGlyphs.swift */,
 				881336382700DF5A00252F12 /* Then.swift */,
@@ -414,6 +425,7 @@
 				F1A965E9E1D766781D313B76 /* PipeMotion.swift */,
 				E9D000000000000000000005 /* Endgame.swift */,
 				E9D100000000000000000005 /* EndgameArt.swift */,
+				E9DD00000000000000000005 /* Difficulty.swift */,
 				E9D400000000000000000005 /* BirdFlight.swift */,
 				E9D300000000000000000005 /* PixelButton.swift */,
 				E9D200000000000000000005 /* PanelArt.swift */,
@@ -692,6 +704,8 @@
 				F1A9DFCB75EC783B999D349B /* PipeMotion.swift in Sources */,
 				E9D000000000000000000002 /* Endgame.swift in Sources */,
 				E9D100000000000000000002 /* EndgameArt.swift in Sources */,
+				E9DE00000000000000000002 /* ControllerInput.swift in Sources */,
+				E9DD00000000000000000002 /* Difficulty.swift in Sources */,
 				E9DB00000000000000000002 /* Localization.swift in Sources */,
 				E9DA00000000000000000002 /* PixelGlyphs.swift in Sources */,
 				E9D400000000000000000002 /* BirdFlight.swift in Sources */,
@@ -733,6 +747,8 @@
 				F1A9AD4E1933419C0E5A2B13 /* PipeMotion.swift in Sources */,
 				E9D000000000000000000003 /* Endgame.swift in Sources */,
 				E9D100000000000000000003 /* EndgameArt.swift in Sources */,
+				E9DE00000000000000000003 /* ControllerInput.swift in Sources */,
+				E9DD00000000000000000003 /* Difficulty.swift in Sources */,
 				E9DB00000000000000000003 /* Localization.swift in Sources */,
 				E9DA00000000000000000003 /* PixelGlyphs.swift in Sources */,
 				E9D400000000000000000003 /* BirdFlight.swift in Sources */,
@@ -772,6 +788,8 @@
 				F1A9B9A1AEF8B9DB53A84792 /* PipeMotion.swift in Sources */,
 				E9D000000000000000000004 /* Endgame.swift in Sources */,
 				E9D100000000000000000004 /* EndgameArt.swift in Sources */,
+				E9DE00000000000000000004 /* ControllerInput.swift in Sources */,
+				E9DD00000000000000000004 /* Difficulty.swift in Sources */,
 				E9DB00000000000000000004 /* Localization.swift in Sources */,
 				E9DA00000000000000000004 /* PixelGlyphs.swift in Sources */,
 				E9D400000000000000000004 /* BirdFlight.swift in Sources */,
@@ -809,6 +827,8 @@
 				F1A90EE3C734D18D1BDF4B3F /* PipeMotion.swift in Sources */,
 				E9D000000000000000000001 /* Endgame.swift in Sources */,
 				E9D100000000000000000001 /* EndgameArt.swift in Sources */,
+				E9DE00000000000000000001 /* ControllerInput.swift in Sources */,
+				E9DD00000000000000000001 /* Difficulty.swift in Sources */,
 				E9DB00000000000000000001 /* Localization.swift in Sources */,
 				E9DA00000000000000000001 /* PixelGlyphs.swift in Sources */,
 				E9D400000000000000000001 /* BirdFlight.swift in Sources */,

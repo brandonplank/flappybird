@@ -14,17 +14,26 @@ class PixelPanel: SKNode {
     init(height: CGFloat) {
         panelHeight = height
         super.init()
-        addBackground()
+        addBackground(height: height)
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    private func addBackground() {
+    private var background: SKNode?
+
+    /// Replaces the background with a shorter one, for a page with fewer rows.
+    func setVisibleHeight(_ height: CGFloat) {
+        background?.removeFromParent()
+        addBackground(height: height)
+    }
+
+    private func addBackground(height: CGFloat) {
         let background = PanelArt.makePanel(
-            size: CGSize(width: Self.width, height: panelHeight)
+            size: CGSize(width: Self.width, height: height)
         )
+        self.background = background
 
         // Aligned at the top, in case the height was rounded.
         background.anchorPoint.y = 1

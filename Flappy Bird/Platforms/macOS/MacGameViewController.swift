@@ -32,6 +32,8 @@ final class MacGameViewController: NSViewController {
         frame: NSRect(x: 0, y: 0, width: 432, height: 768)
     )
 
+    private var controllerInput: ControllerInput?
+
     override func loadView() {
         skView.ignoresSiblingOrder = true
         skView.preferredFramesPerSecond = 120
@@ -44,6 +46,7 @@ final class MacGameViewController: NSViewController {
         Assets.shared.preloadAssets()
         GameScene.hitButton = false
         skView.presentScene(scene)
+        controllerInput = scene.makeControllerInput()
     }
 
     override func viewDidAppear() {

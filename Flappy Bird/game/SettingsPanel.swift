@@ -8,7 +8,8 @@
 import SpriteKit
 
 /// The settings panel. It has a row for each setting and grows to fit them,
-/// up to `Layout.rowsPerPage`. Any more go on further pages.
+/// up to `Layout.rowsPerPage`. Any more go on further pages, and the challenge
+/// settings always have their own.
 final class SettingsPanel: PixelPanel {
 
     static let backButtonName = "settingsBack"
@@ -62,11 +63,12 @@ final class SettingsPanel: PixelPanel {
     }
 
     private let rows: [PanelRow]
+    /// The page that each row is on.
+    private let rowPages: [Int]
+    private let pageHeights: [CGFloat]
     private var page = 0
 
-    private var pageCount: Int {
-        (rows.count + Layout.rowsPerPage - 1) / Layout.rowsPerPage
-    }
+    private var pageCount: Int { pageHeights.count }
 
     private var visibleRows: [PanelRow] {
         rows.filter { !$0.isHidden }
@@ -83,7 +85,7 @@ final class SettingsPanel: PixelPanel {
             SettingRow(
                 setting: $0,
                 isOn: settings[$0],
-                choice: $0 == .physics ? settings.flightStyle.label : nil,
+                choice: settings.choiceLabel(for: $0),
                 labelX: Layout.labelX,
                 toggleX: Layout.toggleX,
                 infoX: Layout.infoX,
@@ -108,17 +110,20 @@ final class SettingsPanel: PixelPanel {
         #endif
 
         self.rows = rows
-        let offsets = Self.rowOffsets(rows)
+        let pages = Self.pages(of: rows)
+        let offsets = Self.rowOffsets(rows, pages: pages)
+        rowPages = pages
+        pageHeights = (0...(pages.last ?? 0)).map { page in
+            let lastOffset = pages.lastIndex(of: page).map { offsets[$0] } ?? 0
+            return Layout.firstRowY + lastOffset + Layout.lastRowY
+        }
 
-        super.init(
-            height: Layout.firstRowY +
-                (offsets.max() ?? 0) +
-                Layout.lastRowY
-        )
+        super.init(height: pageHeights.max() ?? 0)
 
         addChild(backButton)
         addChild(backButtonTouchBox)
         addChild(versionLabel)
+        addChild(challengeTitle)
 
         for (row, offset) in zip(rows, offsets) {
             row.position.y = panelHeight / 2 - Layout.firstRowY - offset
@@ -138,12 +143,31 @@ final class SettingsPanel: PixelPanel {
         fatalError("init(coder:) has not been implemented")
     }
 
+    private static func pages(of rows: [PanelRow]) -> [Int] {
+        var pages = [Int]()
+        var rowsOnPage = 0
+
+        for (index, row) in rows.enumerated() {
+            let isNewSection = index > 0 && rows[index - 1].isChallenge != row.isChallenge
+
+            if isNewSection || rowsOnPage == Layout.rowsPerPage {
+                pages.append(pages[index - 1] + 1)
+                rowsOnPage = 1
+            } else {
+                pages.append(pages.last ?? 0)
+                rowsOnPage += 1
+            }
+        }
+
+        return pages
+    }
+
     /// How far each row is below the first one on its page.
-    private static func rowOffsets(_ rows: [PanelRow]) -> [CGFloat] {
+    private static func rowOffsets(_ rows: [PanelRow], pages: [Int]) -> [CGFloat] {
         var offsets = [CGFloat]()
 
         for (index, row) in rows.enumerated() {
-            if index % Layout.rowsPerPage == 0 {
+            if index == 0 || pages[index] != pages[index - 1] {
                 offsets.append(0)
             } else {
                 offsets.append(
@@ -183,9 +207,14 @@ final class SettingsPanel: PixelPanel {
         hideInfo()
         page = newPage
 
-        for (index, row) in rows.enumerated() {
-            row.isHidden = index / Layout.rowsPerPage != page
+        for (row, rowPage) in zip(rows, rowPages) {
+            row.isHidden = rowPage != page
         }
+
+        let isChallenge = visibleRows.first?.isChallenge ?? false
+        challengeTitle.isHidden = !isChallenge
+        versionLabel.isHidden = isChallenge
+        setVisibleHeight(pageHeights[page])
     }
 
     func setToggle(_ setting: GameSetting, isOn: Bool) {
@@ -225,9 +254,9 @@ final class SettingsPanel: PixelPanel {
             gap: 9 * Layout.infoScale,
             in: CGRect(
                 x: -PixelPanel.width / 2 + 6,
-                y: -panelHeight / 2,
+                y: panelHeight / 2 - pageHeights[page],
                 width: PixelPanel.width - 12,
-                height: panelHeight
+                height: pageHeights[page]
             ),
             buttonName: Self.closeInfoButtonName
         )
@@ -288,6 +317,12 @@ final class SettingsPanel: PixelPanel {
         $0.zPosition = 1
     }
 
+    private lazy var challengeTitle = PixelText.makeLabel([localized("CHALLENGE")]).then {
+        $0.anchorPoint.x = 0.5
+        $0.position.y = panelHeight / 2 - Layout.headerY
+        $0.zPosition = 1
+    }
+
     private(set) lazy var backButton = makeArrow(
         at: CGPoint(x: -Layout.arrowX, y: panelHeight / 2 - Layout.headerY),
         scale: Layout.controlScale
@@ -345,6 +380,8 @@ private class PanelRow: SKNode {
     }
 
     var buttons: [SKNode] { [touchBox] }
+
+    var isChallenge: Bool { false }
 
     /// What a tap on the row does, for small screens.
     func buttonName(atX x: CGFloat) -> String? {
@@ -445,6 +482,8 @@ private final class SettingRow: PanelRow {
     }
 
     override var buttons: [SKNode] { [touchBox, infoTouchBox] }
+
+    override var isChallenge: Bool { setting.isChallenge }
 
     #if os(watchOS)
     override func buttonName(atX x: CGFloat) -> String? {

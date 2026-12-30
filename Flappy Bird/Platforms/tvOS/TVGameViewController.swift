@@ -14,6 +14,9 @@ final class TVGameViewController: UIViewController {
         $0.scaleMode = .aspectFill
     }
 
+    private var controllerInput: ControllerInput?
+    private var lastMoveTime: TimeInterval = 0
+
     override func loadView() {
         view = SKView().then {
             $0.ignoresSiblingOrder = true
@@ -26,6 +29,17 @@ final class TVGameViewController: UIViewController {
         Assets.shared.preloadAssets()
         GameScene.hitButton = false
         (view as? SKView)?.presentScene(scene)
+
+        controllerInput = ControllerInput(
+            perform: { [weak self] action in
+                if case .move(let direction) = action {
+                    self?.move(direction, canFlap: false)
+                } else {
+                    self?.scene.perform(action)
+                }
+            },
+            controllerLost: { [weak self] in self?.pauseGame() }
+        )
 
         // Swiping on the remote. Clicks arrive through `pressesBegan`.
         let directions: [UISwipeGestureRecognizer.Direction] =
@@ -103,8 +117,17 @@ final class TVGameViewController: UIViewController {
 
     /// Clicking near the edge of the remote's touch surface sends an arrow
     /// press. During play that should still flap.
-    private func move(_ direction: GameScene.Direction) {
-        if !scene.moveSelection(direction) {
+    private func move(_ direction: GameScene.Direction, canFlap: Bool = true) {
+        // The system may send a press for a controller's stick too.
+        let time = ProcessInfo.processInfo.systemUptime
+        let isDuplicate = time - lastMoveTime < 0.05
+        lastMoveTime = time
+
+        guard !isDuplicate else {
+            return
+        }
+
+        if !scene.moveSelection(direction), canFlap {
             scene.primaryAction()
         }
     }

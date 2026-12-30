@@ -30,6 +30,7 @@ class GameViewController: UIViewController {
     }
 
     private var lastViewSize = CGSize.zero
+    private var controllerInput: ControllerInput?
     
     override func loadView() {
         view = SKView().then {
@@ -47,6 +48,7 @@ class GameViewController: UIViewController {
         skView.presentScene(scene)
         becomeFirstResponder()
         addAutopilotGesture(to: skView)
+        controllerInput = scene.makeControllerInput()
 
         NotificationCenter.default.addObserver(
             self,

@@ -93,7 +93,6 @@ final class GameScene: SKScene {
         /// SpriteKit's scale for gravity.
         static let pointsPerMeter: CGFloat = 150
 
-        static let verticalPipeGap: CGFloat = 130
         static let pipeScale: CGFloat = 2
         static let birdScale: CGFloat = 1.25
 
@@ -125,7 +124,6 @@ final class GameScene: SKScene {
 
         // In scene units, and units per second.
         static let pipeSpeed: CGFloat = 200
-        static let pipeSpacing: CGFloat = 200
         /// The pipe groups are this far below the bottom of the scene.
         static let pipeGroupY: CGFloat = -352
         static let firstPipeDistance: CGFloat = 500
@@ -175,6 +173,7 @@ final class GameScene: SKScene {
 
         static let gameOverDelay: TimeInterval = 0.8
         static let resultDelay: TimeInterval = 0.2
+        static let quickRestartDelay: TimeInterval = 0.35
     }
     
     private struct SeededRandomNumberGenerator {
@@ -260,7 +259,22 @@ final class GameScene: SKScene {
     /// from this and the seed alone, so that replays can rebuild the level.
     private var roundTime: TimeInterval = 0
     private var lastUpdateTime: TimeInterval?
+    /// How far the last frame moved the round clock.
     private var frameDuration: TimeInterval = 0
+
+    /// What this round or replay is played with. A change in the settings waits
+    /// for the next one.
+    private var difficulty = Difficulty.standard
+
+    /// How fast the round clock runs, compared to a real one.
+    private var clockSpeed: Double { difficulty.clockSpeed(score: score) }
+
+    /// Seconds since the first flap on a real clock, not counting pauses.
+    private var timerTime: TimeInterval = 0
+    private var timerText = ""
+    private lazy var timerLabel = makeStatusLabel(" ", alignment: .center).then {
+        $0.position = CGPoint(x: width / 2, y: 3 * height / 4 + 90)
+    }
 
     /// True from the first flap until the bird lands.
     private var isRoundRunning = false
@@ -1261,12 +1275,12 @@ final class GameScene: SKScene {
                     duration: Constants.classicTiltDuration
                 )
             )
-            bird.speed = targetRotation < -0.7 ? 2 : 1
+            bird.speed = (targetRotation < -0.7 ? 2 : 1) * CGFloat(clockSpeed)
             return
         }
 
         let timeSinceFlap =
-            CFAbsoluteTimeGetCurrent() - lastFlapTime
+            (CFAbsoluteTimeGetCurrent() - lastFlapTime) * clockSpeed
 
         if timeSinceFlap < Constants.legacyFlapRotationHold {
             bird.zRotation = Constants.legacyFlapRotation
@@ -1276,7 +1290,7 @@ final class GameScene: SKScene {
         bird.zRotation +=
             (targetRotation - bird.zRotation) * 0.15
 
-        bird.speed = targetRotation < -0.7 ? 2 : 1
+        bird.speed = (targetRotation < -0.7 ? 2 : 1) * CGFloat(clockSpeed)
     }
 
     // MARK: Game Loop
@@ -1340,15 +1354,65 @@ final class GameScene: SKScene {
 
         let elapsed = currentTime - (lastUpdateTime ?? currentTime)
         lastUpdateTime = currentTime
-        frameDuration = min(max(elapsed, 0), Constants.longestFrame)
-        roundTime += frameDuration *
-            (replayControls?.replaySpeed ?? 1)
+        let realDuration = min(max(elapsed, 0), Constants.longestFrame)
+        let replaySpeed = replayControls?.replaySpeed ?? 1
+        frameDuration = realDuration * clockSpeed
+        roundTime += frameDuration * replaySpeed
+
+        if !isShowingGameOver {
+            timerTime += realDuration * replaySpeed
+        }
+
+        updateTimer()
 
         if replayPlayer != nil {
             updateReplay()
         } else if !isShowingGameOver {
             updatePipes(at: roundTime)
         }
+    }
+
+    // MARK: Speed and Timer
+
+    /// Keeps SpriteKit in step with the round clock.
+    private func applyClockSpeed() {
+        guard replayPlayer == nil else {
+            applyReplaySpeed()
+            return
+        }
+
+        guard !isPausedByUser, !isShowingGameOver else {
+            return
+        }
+
+        physicsWorld.speed = CGFloat(clockSpeed)
+        moving.speed = CGFloat(clockSpeed)
+        bird.speed = CGFloat(clockSpeed)
+    }
+
+    private func updateTimer() {
+        guard settings[.timer] else {
+            timerLabel.removeFromParent()
+            return
+        }
+
+        if timerLabel.parent == nil {
+            addChild(timerLabel)
+        }
+
+        // Drawing text takes a while, so the hundredths wait for the end.
+        let hundredths = Int(timerTime * 100)
+        let text = String(format: "%d:%02d.", hundredths / 6000, hundredths / 100 % 60) +
+            (isShowingGameOver
+                ? String(format: "%02d", hundredths % 100)
+                : "\(hundredths / 10 % 10)")
+
+        guard text != timerText else {
+            return
+        }
+
+        timerText = text
+        timerLabel.children.forEach { ($0 as? SKLabelNode)?.text = text }
     }
 
     // MARK: Input
@@ -1362,6 +1426,10 @@ final class GameScene: SKScene {
             return
         }
 
+        // It's only for controllers here. Hide it now, or it would be in the way
+        // of the touch.
+        showsSelection = false
+        updateSelectionCursor()
         handleTap(at: touch.location(in: self))
     }
     #endif
@@ -1552,7 +1620,8 @@ final class GameScene: SKScene {
                 firstMovingPipe: firstMovingPipe,
                 hasEndgame: hasEndgame,
                 startPipe: startPipe,
-                flightStyle: flightStyle
+                flightStyle: flightStyle,
+                difficulty: settings.difficulty
             )
             : nil
 
@@ -1561,7 +1630,8 @@ final class GameScene: SKScene {
             seed: seed,
             firstMovingPipe: firstMovingPipe,
             hasEndgame: hasEndgame,
-            startPipe: startPipe
+            startPipe: startPipe,
+            difficulty: settings.difficulty
         )
 
         startFlight()
@@ -1666,12 +1736,12 @@ final class GameScene: SKScene {
     }
 
     private func setWorldFrozen(_ isFrozen: Bool) {
-        let speed: CGFloat = isFrozen ? 0 : 1
+        let speed = isFrozen ? 0 : CGFloat(clockSpeed)
 
         physicsWorld.speed = speed
         moving.speed = speed
         bird.speed = speed
-        actLabel?.speed = speed
+        actLabel?.speed = isFrozen ? 0 : 1
     }
 
     private func showPauseMenu() {
@@ -1699,18 +1769,27 @@ final class GameScene: SKScene {
         }
 
         pressFeedback()
-
-        if score > 0 {
-            crashTime = roundTime
-            recordStats()
-
-            if countsTowardScores, score > ResultBoard.bestScore(scoreCategory) {
-                ResultBoard.setBestScore(score, scoreCategory)
-            }
-        }
+        countUnfinishedRound()
 
         fadeThroughBlack { [weak self] in
             self.map(show)
+        }
+    }
+
+    private func countUnfinishedRound() {
+        guard score > 0 else {
+            return
+        }
+
+        crashTime = timerTime
+        recordStats()
+        saveBestScore()
+    }
+
+    /// For rounds that end without the scoreboard, which does this by itself.
+    private func saveBestScore() {
+        if countsTowardScores, score > ResultBoard.bestScore(scoreCategory, difficulty) {
+            ResultBoard.setBestScore(score, scoreCategory, difficulty)
         }
     }
 
@@ -2218,7 +2297,8 @@ final class GameScene: SKScene {
             seed: player.replay.seed,
             firstMovingPipe: player.replay.movingPipesStart,
             hasEndgame: player.replay.hasEndgame ?? false,
-            startPipe: player.replay.startPipe ?? 0
+            startPipe: player.replay.startPipe ?? 0,
+            difficulty: player.replay.difficulty ?? .standard
         )
         applyReplaySpeed()
 
@@ -2269,7 +2349,7 @@ final class GameScene: SKScene {
 
         let speed = replayControls.isReplayPaused
             ? 0
-            : CGFloat(replayControls.replaySpeed)
+            : CGFloat(replayControls.replaySpeed * clockSpeed)
 
         bird.speed = speed
 
@@ -2376,11 +2456,11 @@ final class GameScene: SKScene {
     // MARK: Settings Toggles
 
     private func toggleSetting(_ setting: GameSetting) {
-        if setting == .physics {
-            settings.flightStyle = settings.flightStyle.next
-            settingsNode.setChoice(setting, to: settings.flightStyle.label)
+        settings.change(setting)
+
+        if let choice = settings.choiceLabel(for: setting) {
+            settingsNode.setChoice(setting, to: choice)
         } else {
-            settings[setting].toggle()
             settingsNode.setToggle(setting, isOn: settings[setting])
         }
 
@@ -2879,9 +2959,11 @@ final class GameScene: SKScene {
         seed: UInt64,
         firstMovingPipe: Int?,
         hasEndgame: Bool,
-        startPipe: Int
+        startPipe: Int,
+        difficulty: Difficulty
     ) {
         clearPipes()
+        self.difficulty = difficulty
         self.startPipe = startPipe
         pipeCount = startPipe
         score = startPipe
@@ -2892,8 +2974,10 @@ final class GameScene: SKScene {
         }
 
         roundTime = 0
+        timerTime = 0
         lastUpdateTime = nil
         isRoundRunning = true
+        applyClockSpeed()
 
         updatePipes(at: 0)
         startPipeEntrance()
@@ -2935,7 +3019,7 @@ final class GameScene: SKScene {
                 PipeEntrance(
                     node: pipe.down,
                     finalY: pipe.down.position.y,
-                    offset: height - pipe.gapBottom - Constants.verticalPipeGap,
+                    offset: height - pipe.gapBottom - difficulty.gap.height,
                     delay: delay
                 )
             ]
@@ -3008,7 +3092,7 @@ final class GameScene: SKScene {
     /// The distance from the bird to a pipe when the round starts.
     private func distance(toPipe index: Int) -> CGFloat {
         endgame?.distance(toPipe: index) ?? Constants.firstPipeDistance +
-            CGFloat(index - startPipe) * Constants.pipeSpacing
+            CGFloat(index - startPipe) * difficulty.spacing.distance
     }
 
     private func travelled(at time: TimeInterval) -> CGFloat {
@@ -3033,9 +3117,14 @@ final class GameScene: SKScene {
         return quarterHeight...(quarterHeight * 2)
     }
 
+    /// The middle of the gap is at the same height, whatever its size.
     private func gapBottom(pipeY: CGFloat) -> CGFloat {
-        Constants.pipeGroupY + pipeY +
+        Constants.pipeGroupY + pipeY + gapShift +
             pipeTexture.height * Constants.pipeScale / 2
+    }
+
+    private var gapShift: CGFloat {
+        (PipeGap.normal.height - difficulty.gap.height) / 2
     }
 
     private func makePipeMotion(seed: UInt64, firstMovingPipe: Int) -> PipeMotion {
@@ -3047,7 +3136,7 @@ final class GameScene: SKScene {
             firstMovingPipe: firstMovingPipe,
             startTime: TimeInterval((lastStillX + pipeWidth) / Constants.pipeSpeed),
             heights: gapHeights,
-            gapHeight: Constants.verticalPipeGap
+            gapHeight: difficulty.gap.height
         )
     }
 
@@ -3062,10 +3151,10 @@ final class GameScene: SKScene {
         Endgame(
             seed: seed,
             heights: gapHeights,
-            gapHeight: Constants.verticalPipeGap,
+            gapHeight: difficulty.gap.height,
             pipeHalfWidth: pipeTexture.width * Constants.pipeScale / 2,
             pipeSpeed: Constants.pipeSpeed,
-            pipeSpacing: Constants.pipeSpacing,
+            pipeSpacing: difficulty.spacing.distance,
             startDistance: Constants.firstPipeDistance,
             startPipe: startPipe
         )
@@ -3077,7 +3166,7 @@ final class GameScene: SKScene {
     ) -> (bottom: CGFloat, top: CGFloat) {
         endgame?.gap(ofPipe: pipe.index, at: time) ??
             pipeMotion?.gap(ofPipe: pipe.index, height: pipe.gapBottom, at: time) ??
-            (pipe.gapBottom, pipe.gapBottom + Constants.verticalPipeGap)
+            (pipe.gapBottom, pipe.gapBottom + difficulty.gap.height)
     }
 
     /// Moves the halves of the pipes that don't stay still.
@@ -3235,8 +3324,8 @@ final class GameScene: SKScene {
             isUpper: true,
             position: CGPoint(
                 x: 0,
-                y: y + pipeTexture.height * 2 +
-                    Constants.verticalPipeGap
+                y: y + gapShift + pipeTexture.height * 2 +
+                    difficulty.gap.height
             )
         )
 
@@ -3244,7 +3333,7 @@ final class GameScene: SKScene {
             isUpper: false,
             position: CGPoint(
                 x: 0,
-                y: y
+                y: y + gapShift
             )
         )
 
@@ -3368,7 +3457,7 @@ final class GameScene: SKScene {
         isGameOver = true
         playFlapSound = false
         recorder?.addCrash(at: roundTime)
-        crashTime = roundTime
+        crashTime = timerTime
 
         showCrash()
 
@@ -3396,6 +3485,8 @@ final class GameScene: SKScene {
     /// The effects of a crash, in a round or a replay.
     private func showCrash() {
         isShowingGameOver = true
+        // The final time has more digits.
+        updateTimer()
 
         if settings[.haptics] {
             feedback.error()
@@ -3464,6 +3555,7 @@ final class GameScene: SKScene {
         resultNode.setScale(0)
         resultNode.countsAsBest = countsTowardScores
         resultNode.category = scoreCategory
+        resultNode.difficulty = difficulty
         resultNode.score = score
         addChild(resultNode)
 
@@ -3524,7 +3616,7 @@ final class GameScene: SKScene {
             exitReplayButton, replayLabel,
             resultNode, gameOverNode,
             tapTap, getReady,
-            scoreLabelNode
+            scoreLabelNode, timerLabel
         ].forEach { $0.removeFromParent() }
 
         clearPipes()
@@ -3587,6 +3679,9 @@ final class GameScene: SKScene {
         score += 1
         recorder?.addPoint(at: roundTime)
 
+        // It can depend on the score.
+        applyClockSpeed()
+
         if score == Constants.superScore {
             enableSuperBird()
         }
@@ -3637,6 +3732,19 @@ final class GameScene: SKScene {
 
         if let flight {
             bird.run(.rotate(toAngle: -.pi / 2, duration: flight.timeUntilNoseDown))
+        }
+
+        if settings[.quickRestart] {
+            run(
+                .sequence([
+                    .wait(forDuration: Constants.quickRestartDelay),
+                    .run { [weak self] in
+                        self?.saveBestScore()
+                        self?.startOver()
+                    }
+                ])
+            )
+            return
         }
 
         run(
@@ -3825,6 +3933,59 @@ extension GameScene {
         }
     }
 
+    /// For buttons that only flap. They do nothing in menus.
+    func flapAction() {
+        if selectableButtons.isEmpty {
+            handleGameTap()
+        }
+    }
+
+    /// Starts the round over straight away, also from the pause menu or the
+    /// results.
+    func restartAction() {
+        guard replayPlayer == nil, !Self.hitButton else {
+            return
+        }
+
+        if isPausedByUser || pauseButton.parent != nil {
+            pressFeedback()
+            countUnfinishedRound()
+            startOver()
+        } else if isGameOver, isMenuShowing {
+            handlePlayTap()
+        }
+    }
+
+    /// Whether the play button is there and nothing covers it.
+    private var isMenuShowing: Bool {
+        playButton.parent != nil &&
+            devPanel == nil &&
+            settingsNode.parent == nil &&
+            replayPanel == nil &&
+            statsPanel == nil
+    }
+
+    #if !os(watchOS)
+    /// For the platforms where controllers don't have to share with a remote.
+    func makeControllerInput() -> ControllerInput {
+        ControllerInput(
+            perform: { [weak self] in self?.perform($0) },
+            controllerLost: { [weak self] in self?.pauseGame() }
+        )
+    }
+
+    func perform(_ action: ControllerInput.Action) {
+        switch action {
+        case .primary: primaryAction()
+        case .flap: flapAction()
+        case .move(let direction): moveSelection(direction)
+        case .back: backAction()
+        case .pause: togglePause()
+        case .restart: restartAction()
+        }
+    }
+    #endif
+
     /// Moves the selection. Returns false when there is nothing to select.
     @discardableResult
     func moveSelection(_ direction: Direction) -> Bool {
@@ -3983,6 +4144,7 @@ extension GameScene {
     private enum Key {
         static let returnKey: UInt16 = 36
         static let p: UInt16 = 35
+        static let r: UInt16 = 15
         static let space: UInt16 = 49
         static let delete: UInt16 = 51
         static let escape: UInt16 = 53
@@ -4023,6 +4185,9 @@ extension GameScene {
 
         case Key.p:
             if !isRepeat { togglePause() }
+
+        case Key.r where devPanel == nil:
+            if !isRepeat { restartAction() }
 
         case Key.delete where devPanel != nil:
             pressDevKey(.delete)

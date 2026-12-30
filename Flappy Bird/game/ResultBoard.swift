@@ -100,15 +100,18 @@ public class ResultBoard: SKSpriteNode {
         didSet { movingLabel.isHidden = category != .moving }
     }
     
+    /// What the round was played with. Set it before the score.
+    var difficulty = Difficulty.standard
+    
     var score: Int = 0 {
         didSet {
             #if DEBUG
             print(timeTook)
             #endif
             if canShowScore {
-                let previousBest = ResultBoard.bestScore(category)
+                let previousBest = ResultBoard.bestScore(category, difficulty)
                 if countsAsBest && score > previousBest {
-                    ResultBoard.setBestScore(score, category)
+                    ResultBoard.setBestScore(score, category, difficulty)
                 }
                 
                 countUp(previousBest: previousBest)
@@ -163,19 +166,19 @@ public class ResultBoard: SKSpriteNode {
 }
 
 extension ResultBoard {
-    private class func key(_ category: ScoreCategory) -> String {
+    private class func key(_ category: ScoreCategory, _ difficulty: Difficulty) -> String {
         switch category {
-        case .still: return "bestScore"
-        case .moving: return "bestScoreMovingPipes"
+        case .still: return "bestScore" + difficulty.scoreSuffix
+        case .moving: return "bestScoreMovingPipes" + difficulty.scoreSuffix
         }
     }
     
-    class func bestScore(_ category: ScoreCategory) -> Int {
-        return UserDefaults.standard.integer(forKey: key(category))
+    class func bestScore(_ category: ScoreCategory, _ difficulty: Difficulty = .standard) -> Int {
+        return UserDefaults.standard.integer(forKey: key(category, difficulty))
     }
     
-    class func setBestScore(_ score: Int, _ category: ScoreCategory) {
-        UserDefaults.standard.set(score, forKey: key(category))
+    class func setBestScore(_ score: Int, _ category: ScoreCategory, _ difficulty: Difficulty) {
+        UserDefaults.standard.set(score, forKey: key(category, difficulty))
         UserDefaults.standard.synchronize()
     }
 }

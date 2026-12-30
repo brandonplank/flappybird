@@ -18,12 +18,20 @@ enum GameSetting: String, CaseIterable {
     case haptics
     case scorePop
     case adaptiveBackground
-    /// The only one that isn't on or off. See `GameSettings.flightStyle`.
+    /// See `GameSettings.flightStyle`.
     case physics = "flightStyle"
     case movingPipes
     case legacySprites
     case saveReplays
     case telemetry
+
+    // The challenge page.
+    case gameSpeed
+    case speedUp
+    case pipeGap
+    case pipeSpacing
+    case timer
+    case quickRestart
 
     /// One string per line, in the player's language. See `PixelText` for the
     /// characters available.
@@ -40,6 +48,12 @@ enum GameSetting: String, CaseIterable {
         case .legacySprites: return localizedLines("LEGACY\nSPRITES")
         case .saveReplays: return localizedLines("SAVE\nREPLAYS")
         case .telemetry: return localizedLines("TELEMETRY")
+        case .gameSpeed: return localizedLines("GAME\nSPEED")
+        case .speedUp: return localizedLines("SPEED UP")
+        case .pipeGap: return localizedLines("PIPE GAP")
+        case .pipeSpacing: return localizedLines("PIPE\nSPACING")
+        case .timer: return localizedLines("TIMER")
+        case .quickRestart: return localizedLines("QUICK\nRESTART")
         }
     }
 
@@ -95,6 +109,31 @@ enum GameSetting: String, CaseIterable {
                 "Sends crash and performance reports to the developer, " +
                     "with your device model and a random ID."
             )
+        case .gameSpeed:
+            return localized(
+                "How fast everything moves. Each speed has its own best score."
+            )
+        case .speedUp:
+            return localized(
+                "Gets a little faster every 10 points. Has its own best score."
+            )
+        case .pipeGap:
+            return localized(
+                "The room between the upper and lower pipe. Each size has its " +
+                    "own best score."
+            )
+        case .pipeSpacing:
+            return localized(
+                "How far apart the pipes are. Far is like version 1.3 of the " +
+                    "first game. Each distance has its own best score."
+            )
+        case .timer:
+            return localized("Shows how long the round has taken.")
+        case .quickRestart:
+            return localized(
+                "Skips the results after a crash. To get back to the menu, " +
+                    "pause a round."
+            )
         }
     }
 
@@ -102,7 +141,18 @@ enum GameSetting: String, CaseIterable {
         switch self {
         case .sounds, .newBirds, .haptics, .scorePop, .movingPipes, .saveReplays, .telemetry:
             return true
-        case .randomColors, .adaptiveBackground, .physics, .legacySprites:
+        case .randomColors, .adaptiveBackground, .physics, .legacySprites,
+             .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer, .quickRestart:
+            return false
+        }
+    }
+
+    /// Whether it's on the challenge page.
+    var isChallenge: Bool {
+        switch self {
+        case .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer, .quickRestart:
+            return true
+        default:
             return false
         }
     }
@@ -133,7 +183,7 @@ enum GameSetting: String, CaseIterable {
 }
 
 /// The ways the bird can move.
-enum FlightStyle: String, CaseIterable, Codable {
+enum FlightStyle: String, SettingChoice, Codable {
     /// Like version 1.3 of the original game. See `BirdFlight`.
     case original
     /// What this app did before that. The nose stays up for a moment after each
@@ -149,11 +199,6 @@ enum FlightStyle: String, CaseIterable, Codable {
         case .classic: return localized("CLASSIC")
         }
     }
-
-    var next: FlightStyle {
-        let all = Self.allCases
-        return all[(all.firstIndex(of: self)! + 1) % all.count]
-    }
 }
 
 /// Setting values, saved to UserDefaults and cached because the game reads
@@ -161,24 +206,69 @@ enum FlightStyle: String, CaseIterable, Codable {
 struct GameSettings {
     private var values = [GameSetting: Bool]()
 
-    var flightStyle: FlightStyle {
-        didSet {
-            UserDefaults.standard.set(flightStyle.rawValue, forKey: GameSetting.physics.rawValue)
-        }
+    private(set) var flightStyle: FlightStyle
+    private var gameSpeed: GameSpeed
+    private var pipeGap: PipeGap
+    private var pipeSpacing: PipeSpacing
+
+    /// For the next round.
+    var difficulty: Difficulty {
+        Difficulty(
+            speed: gameSpeed,
+            speedsUp: self[.speedUp],
+            gap: pipeGap,
+            spacing: pipeSpacing
+        )
     }
 
     init() {
         // There used to be a switch for classic physics.
-        flightStyle = UserDefaults.standard
-            .string(forKey: GameSetting.physics.rawValue)
-            .flatMap(FlightStyle.init) ??
+        flightStyle = Self.saved(.physics) ??
             (UserDefaults.standard.bool(forKey: "classicPhysics") ? .classic : .original)
+        gameSpeed = Self.saved(.gameSpeed) ?? .normal
+        pipeGap = Self.saved(.pipeGap) ?? .normal
+        pipeSpacing = Self.saved(.pipeSpacing) ?? .normal
 
         for setting in GameSetting.allCases {
             values[setting] = UserDefaults.standard
                 .object(forKey: setting.rawValue) as? Bool
         }
     }
+
+    // MARK: Choices
+
+    private static func saved<Choice: SettingChoice>(_ setting: GameSetting) -> Choice? {
+        UserDefaults.standard.string(forKey: setting.rawValue).flatMap(Choice.init)
+    }
+
+    /// The current choice, or nil for settings that are on or off.
+    func choiceLabel(for setting: GameSetting) -> String? {
+        switch setting {
+        case .physics: return flightStyle.label
+        case .gameSpeed: return gameSpeed.label
+        case .pipeGap: return pipeGap.label
+        case .pipeSpacing: return pipeSpacing.label
+        default: return nil
+        }
+    }
+
+    /// Goes to the next choice, or switches the setting on or off.
+    mutating func change(_ setting: GameSetting) {
+        func next<Choice: SettingChoice>(_ choice: inout Choice) {
+            choice = choice.next
+            UserDefaults.standard.set(choice.rawValue, forKey: setting.rawValue)
+        }
+
+        switch setting {
+        case .physics: next(&flightStyle)
+        case .gameSpeed: next(&gameSpeed)
+        case .pipeGap: next(&pipeGap)
+        case .pipeSpacing: next(&pipeSpacing)
+        default: self[setting].toggle()
+        }
+    }
+
+    // MARK: Switches
 
     subscript(setting: GameSetting) -> Bool {
         get { values[setting] ?? setting.defaultValue }
