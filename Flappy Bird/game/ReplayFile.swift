@@ -19,19 +19,23 @@ extension Replay {
 
     // MARK: Sharing
 
-    /// Writes a copy to a temporary folder.
-    func writeFile() throws -> URL {
+    /// Without what only matters on this device.
+    func sharedData() throws -> Data {
         var copy = self
         copy.isFavorite = nil
         copy.isImported = nil
 
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
+        return try encoder.encode(copy)
+    }
 
+    /// Writes a copy to a temporary folder.
+    func writeFile() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("Flappy Bird \(score)")
             .appendingPathExtension(Self.fileExtension)
-        try encoder.encode(copy).write(to: url, options: .atomic)
+        try sharedData().write(to: url, options: .atomic)
         return url
     }
 

@@ -64,5 +64,7 @@
 	<string>$(SENTRY_DSN)</string>
 	<key>ScoreKey</key>
 	<string>$(SCORE_KEY)</string>
+	<key>LeaderboardURL</key>
+	<string>$(LEADERBOARD_URL)</string>
 </dict>
 </plist>

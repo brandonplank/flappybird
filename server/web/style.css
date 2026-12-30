@@ -1,0 +1,22 @@
+:root { color-scheme: light; font: 16px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; color: #523a47; background: #4ec0ca; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 12px; }
+h1 { margin: 0 0 20px; text-align: center; font-size: 28px; color: #fff; text-shadow: 2px 2px 0 #523a47, -1px -1px 0 #523a47, 1px -1px 0 #523a47, -1px 1px 0 #523a47; }
+.panel { padding: 16px; background: #ded895; border: 3px solid #523a47; border-radius: 8px; }
+.board { display: grid; gap: 4px; font-weight: bold; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+select, button { min-height: 40px; padding: 6px 12px; font: inherit; color: #523a47; background: #fafafa; border: 2px solid #523a47; border-radius: 6px; }
+select { width: 100%; }
+button { cursor: pointer; }
+button[aria-pressed="true"] { color: #fff; background: #523a47; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #523a4740; overflow-wrap: anywhere; }
+th:nth-child(3), td:nth-child(3) { text-align: right; font-weight: bold; }
+.date { text-align: right; }
+#message { margin: 24px 0; text-align: center; }
+#message:empty { display: none; }
+.note, footer { text-align: center; }
+a { color: inherit; }
+@media (max-width: 480px) { h1 { font-size: 22px; } .date { display: none; } }

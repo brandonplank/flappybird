@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flappy Bird Leaderboard</title>
+<meta name="description" content="The best verified scores in Flappy Bird.">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Flappy Bird Leaderboard</h1>
+  <section class="panel">
+    <label class="board">Category <select id="board"></select></label>
+    <div id="windows" class="buttons" role="group" aria-label="Time"></div>
+    <p id="message" role="status">Loading…</p>
+    <table id="table" hidden>
+      <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Score</th><th scope="col" class="date">Date</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="buttons">
+      <button id="previous" hidden>Previous</button>
+      <button id="next" hidden>Next</button>
+    </div>
+  </section>
+  <p class="note">Every score is checked by flying the round again. To take part, join in the game.</p>
+  <footer><a href="/admin">Staff</a></footer>
+</main>
+<noscript>This page needs JavaScript.</noscript>
+</body>
+</html>

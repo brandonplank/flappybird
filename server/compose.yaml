@@ -1,0 +1,44 @@
+# The server, and optionally Caddy in front of it for HTTPS. The settings go in
+# .env, see .env.example and the README.
+
+services:
+  server:
+    build: .
+    restart: unless-stopped
+    environment:
+      FLAPPY_BEHIND_PROXY: "1"
+      FLAPPY_REVIEW_ABOVE: ${FLAPPY_REVIEW_ABOVE:-300}
+    ports:
+      # Only for this computer, unless BIND says otherwise. It believes the
+      # addresses that the proxy adds, so nobody may get around the proxy.
+      - "${BIND:-127.0.0.1}:${PORT:-8787}:8787"
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # Only with COMPOSE_PROFILES=caddy.
+  caddy:
+    profiles: ["caddy"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to server:8787
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      # Its certificates.
+      - caddy:/data
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  data:
+  caddy:

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flappy Bird Leaderboard</title>
+<link rel="stylesheet" href="/admin/style.css">
+<script src="/admin/app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Leaderboard</h1>
+  <nav id="tabs"></nav>
+  <span id="who"></span>
+  <button id="out" hidden>Sign out</button>
+</header>
+<p id="message" role="status"></p>
+<form id="login" hidden>
+  <label>Token <input id="token" type="password" autocomplete="off" required></label>
+  <button>Sign in</button>
+</form>
+<main id="main"></main>
+</body>
+</html>

@@ -16,7 +16,7 @@ final class PixelButton: SKSpriteNode {
         // On the wide one.
         case github, home, replays, restart, settings, share, stats
         // On the large one.
-        case play
+        case play, rank
 
         fileprivate var background: Background {
             switch self {
@@ -24,7 +24,7 @@ final class PixelButton: SKSpriteNode {
                 return .small
             case .github, .home, .replays, .restart, .settings, .share, .stats:
                 return .wide
-            case .play:
+            case .play, .rank:
                 return .large
             }
         }

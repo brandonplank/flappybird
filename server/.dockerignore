@@ -1,0 +1,8 @@
+# Only what the build needs. Never a database or a key.
+*
+!Cargo.toml
+!Cargo.lock
+!src
+!admin
+!web
+!tests

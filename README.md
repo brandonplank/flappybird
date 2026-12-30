@@ -145,6 +145,23 @@ Scores are sealed with a secret key, `SCORE_KEY` in the same `Local.xcconfig`. A
 the output of `openssl rand -hex 32`. Builds without one only verify scores from other builds without one. Keep a
 copy: with a new key, earlier scores lose their check marks.
 
+## Leaderboard
+The podium button opens the leaderboard. On Apple Watch, it's in the settings. You can look without joining. Once you
+join with a name, each round is played on a level from the server and sent there when it ends. If there's no connection
+at that moment, the score is sent later. A round that starts without a connection only counts on your device. Tap a
+score to watch its replay, or your name to change it or delete your player.
+
+The button is only there in builds that have the address of a server and a [score key](#score-key), in
+`Local.xcconfig`:
+
+```
+LEADERBOARD_URL = https:/$()/scores.example.com
+```
+
+[`server`](server) is that server, in Rust. It flies every round again, and has categories, bans, and a panel for
+moderators. Its README explains how to run it. If you change how the bird flies or the pipes move, change
+`server/src/game.rs` too, or it will refuse real scores.
+
 ## License
 - [MIT](https://choosealicense.com/licenses/mit/)
 - The Japanese, Korean and Chinese characters come from [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font),

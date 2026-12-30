@@ -57,9 +57,13 @@
 		F1A90EE3C734D18D1BDF4B3F /* PipeMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A965E9E1D766781D313B76 /* PipeMotion.swift */; };
 		E9D000000000000000000001 /* Endgame.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D000000000000000000005 /* Endgame.swift */; };
 		E9D100000000000000000001 /* EndgameArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D100000000000000000005 /* EndgameArt.swift */; };
+		E9E500000000000000000001 /* LeaderboardPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E500000000000000000005 /* LeaderboardPanel.swift */; };
+		E9E400000000000000000001 /* Leaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E400000000000000000005 /* Leaderboard.swift */; };
 		E9E300000000000000000001 /* ScoreCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E300000000000000000005 /* ScoreCheck.swift */; };
 		E9E200000000000000000001 /* Course.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E200000000000000000005 /* Course.swift */; };
 		E9E000000000000000000001 /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E000000000000000000005 /* Sharing.swift */; };
+		E9E700000000000000000001 /* Dialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E700000000000000000005 /* Dialogs.swift */; };
+		E9E600000000000000000001 /* SecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E600000000000000000005 /* SecretStore.swift */; };
 		E9DF00000000000000000001 /* ReplayFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DF00000000000000000005 /* ReplayFile.swift */; };
 		E9DE00000000000000000001 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE00000000000000000005 /* ControllerInput.swift */; };
 		E9DD00000000000000000001 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DD00000000000000000005 /* Difficulty.swift */; };
@@ -78,9 +82,13 @@
 		F1A9DFCB75EC783B999D349B /* PipeMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A965E9E1D766781D313B76 /* PipeMotion.swift */; };
 		E9D000000000000000000002 /* Endgame.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D000000000000000000005 /* Endgame.swift */; };
 		E9D100000000000000000002 /* EndgameArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D100000000000000000005 /* EndgameArt.swift */; };
+		E9E500000000000000000002 /* LeaderboardPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E500000000000000000005 /* LeaderboardPanel.swift */; };
+		E9E400000000000000000002 /* Leaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E400000000000000000005 /* Leaderboard.swift */; };
 		E9E300000000000000000002 /* ScoreCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E300000000000000000005 /* ScoreCheck.swift */; };
 		E9E200000000000000000002 /* Course.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E200000000000000000005 /* Course.swift */; };
 		E9E000000000000000000002 /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E000000000000000000005 /* Sharing.swift */; };
+		E9E700000000000000000002 /* Dialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E700000000000000000005 /* Dialogs.swift */; };
+		E9E600000000000000000002 /* SecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E600000000000000000005 /* SecretStore.swift */; };
 		E9DF00000000000000000002 /* ReplayFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DF00000000000000000005 /* ReplayFile.swift */; };
 		E9DE00000000000000000002 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE00000000000000000005 /* ControllerInput.swift */; };
 		E9DD00000000000000000002 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DD00000000000000000005 /* Difficulty.swift */; };
@@ -102,9 +110,13 @@
 		F1A9AD4E1933419C0E5A2B13 /* PipeMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A965E9E1D766781D313B76 /* PipeMotion.swift */; };
 		E9D000000000000000000003 /* Endgame.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D000000000000000000005 /* Endgame.swift */; };
 		E9D100000000000000000003 /* EndgameArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D100000000000000000005 /* EndgameArt.swift */; };
+		E9E500000000000000000003 /* LeaderboardPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E500000000000000000005 /* LeaderboardPanel.swift */; };
+		E9E400000000000000000003 /* Leaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E400000000000000000005 /* Leaderboard.swift */; };
 		E9E300000000000000000003 /* ScoreCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E300000000000000000005 /* ScoreCheck.swift */; };
 		E9E200000000000000000003 /* Course.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E200000000000000000005 /* Course.swift */; };
 		E9E000000000000000000003 /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E000000000000000000005 /* Sharing.swift */; };
+		E9E700000000000000000003 /* Dialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E700000000000000000005 /* Dialogs.swift */; };
+		E9E600000000000000000003 /* SecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E600000000000000000005 /* SecretStore.swift */; };
 		E9DF00000000000000000003 /* ReplayFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DF00000000000000000005 /* ReplayFile.swift */; };
 		E9DE00000000000000000003 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE00000000000000000005 /* ControllerInput.swift */; };
 		E9DD00000000000000000003 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DD00000000000000000005 /* Difficulty.swift */; };
@@ -143,9 +155,13 @@
 		F1A9B9A1AEF8B9DB53A84792 /* PipeMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A965E9E1D766781D313B76 /* PipeMotion.swift */; };
 		E9D000000000000000000004 /* Endgame.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D000000000000000000005 /* Endgame.swift */; };
 		E9D100000000000000000004 /* EndgameArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D100000000000000000005 /* EndgameArt.swift */; };
+		E9E500000000000000000004 /* LeaderboardPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E500000000000000000005 /* LeaderboardPanel.swift */; };
+		E9E400000000000000000004 /* Leaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E400000000000000000005 /* Leaderboard.swift */; };
 		E9E300000000000000000004 /* ScoreCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E300000000000000000005 /* ScoreCheck.swift */; };
 		E9E200000000000000000004 /* Course.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E200000000000000000005 /* Course.swift */; };
 		E9E000000000000000000004 /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E000000000000000000005 /* Sharing.swift */; };
+		E9E700000000000000000004 /* Dialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E700000000000000000005 /* Dialogs.swift */; };
+		E9E600000000000000000004 /* SecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E600000000000000000005 /* SecretStore.swift */; };
 		E9DF00000000000000000004 /* ReplayFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DF00000000000000000005 /* ReplayFile.swift */; };
 		E9DE00000000000000000004 /* ControllerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE00000000000000000005 /* ControllerInput.swift */; };
 		E9DD00000000000000000004 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DD00000000000000000005 /* Difficulty.swift */; };
@@ -268,9 +284,13 @@
 		F1A965E9E1D766781D313B76 /* PipeMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipeMotion.swift; sourceTree = "<group>"; };
 		E9D000000000000000000005 /* Endgame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Endgame.swift; sourceTree = "<group>"; };
 		E9D100000000000000000005 /* EndgameArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndgameArt.swift; sourceTree = "<group>"; };
+		E9E500000000000000000005 /* LeaderboardPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaderboardPanel.swift; sourceTree = "<group>"; };
+		E9E400000000000000000005 /* Leaderboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Leaderboard.swift; sourceTree = "<group>"; };
 		E9E300000000000000000005 /* ScoreCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreCheck.swift; sourceTree = "<group>"; };
 		E9E200000000000000000005 /* Course.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Course.swift; sourceTree = "<group>"; };
 		E9E000000000000000000005 /* Sharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sharing.swift; sourceTree = "<group>"; };
+		E9E700000000000000000005 /* Dialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dialogs.swift; sourceTree = "<group>"; };
+		E9E600000000000000000005 /* SecretStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretStore.swift; sourceTree = "<group>"; };
 		E9DF00000000000000000005 /* ReplayFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayFile.swift; sourceTree = "<group>"; };
 		E9DE00000000000000000005 /* ControllerInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerInput.swift; sourceTree = "<group>"; };
 		E9DD00000000000000000005 /* Difficulty.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Difficulty.swift; sourceTree = "<group>"; };
@@ -349,6 +369,8 @@
 				F1A9B91C7063A5D4FB6B994C /* Platform.swift */,
 				F1A9C3689546A20F6DE221C7 /* PixelText.swift */,
 				E9E000000000000000000005 /* Sharing.swift */,
+				E9E700000000000000000005 /* Dialogs.swift */,
+				E9E600000000000000000005 /* SecretStore.swift */,
 				E9DE00000000000000000005 /* ControllerInput.swift */,
 				E9DB00000000000000000005 /* Localization.swift */,
 				E9DA00000000000000000005 /* PixelGlyphs.swift */,
@@ -449,6 +471,8 @@
 				F1A965E9E1D766781D313B76 /* PipeMotion.swift */,
 				E9D000000000000000000005 /* Endgame.swift */,
 				E9D100000000000000000005 /* EndgameArt.swift */,
+				E9E500000000000000000005 /* LeaderboardPanel.swift */,
+				E9E400000000000000000005 /* Leaderboard.swift */,
 				E9E300000000000000000005 /* ScoreCheck.swift */,
 				E9E200000000000000000005 /* Course.swift */,
 				E9DF00000000000000000005 /* ReplayFile.swift */,
@@ -732,9 +756,13 @@
 				F1A9DFCB75EC783B999D349B /* PipeMotion.swift in Sources */,
 				E9D000000000000000000002 /* Endgame.swift in Sources */,
 				E9D100000000000000000002 /* EndgameArt.swift in Sources */,
+				E9E500000000000000000002 /* LeaderboardPanel.swift in Sources */,
+				E9E400000000000000000002 /* Leaderboard.swift in Sources */,
 				E9E300000000000000000002 /* ScoreCheck.swift in Sources */,
 				E9E200000000000000000002 /* Course.swift in Sources */,
 				E9E000000000000000000002 /* Sharing.swift in Sources */,
+				E9E700000000000000000002 /* Dialogs.swift in Sources */,
+				E9E600000000000000000002 /* SecretStore.swift in Sources */,
 				E9DF00000000000000000002 /* ReplayFile.swift in Sources */,
 				E9DE00000000000000000002 /* ControllerInput.swift in Sources */,
 				E9DD00000000000000000002 /* Difficulty.swift in Sources */,
@@ -779,9 +807,13 @@
 				F1A9AD4E1933419C0E5A2B13 /* PipeMotion.swift in Sources */,
 				E9D000000000000000000003 /* Endgame.swift in Sources */,
 				E9D100000000000000000003 /* EndgameArt.swift in Sources */,
+				E9E500000000000000000003 /* LeaderboardPanel.swift in Sources */,
+				E9E400000000000000000003 /* Leaderboard.swift in Sources */,
 				E9E300000000000000000003 /* ScoreCheck.swift in Sources */,
 				E9E200000000000000000003 /* Course.swift in Sources */,
 				E9E000000000000000000003 /* Sharing.swift in Sources */,
+				E9E700000000000000000003 /* Dialogs.swift in Sources */,
+				E9E600000000000000000003 /* SecretStore.swift in Sources */,
 				E9DF00000000000000000003 /* ReplayFile.swift in Sources */,
 				E9DE00000000000000000003 /* ControllerInput.swift in Sources */,
 				E9DD00000000000000000003 /* Difficulty.swift in Sources */,
@@ -824,9 +856,13 @@
 				F1A9B9A1AEF8B9DB53A84792 /* PipeMotion.swift in Sources */,
 				E9D000000000000000000004 /* Endgame.swift in Sources */,
 				E9D100000000000000000004 /* EndgameArt.swift in Sources */,
+				E9E500000000000000000004 /* LeaderboardPanel.swift in Sources */,
+				E9E400000000000000000004 /* Leaderboard.swift in Sources */,
 				E9E300000000000000000004 /* ScoreCheck.swift in Sources */,
 				E9E200000000000000000004 /* Course.swift in Sources */,
 				E9E000000000000000000004 /* Sharing.swift in Sources */,
+				E9E700000000000000000004 /* Dialogs.swift in Sources */,
+				E9E600000000000000000004 /* SecretStore.swift in Sources */,
 				E9DF00000000000000000004 /* ReplayFile.swift in Sources */,
 				E9DE00000000000000000004 /* ControllerInput.swift in Sources */,
 				E9DD00000000000000000004 /* Difficulty.swift in Sources */,
@@ -867,9 +903,13 @@
 				F1A90EE3C734D18D1BDF4B3F /* PipeMotion.swift in Sources */,
 				E9D000000000000000000001 /* Endgame.swift in Sources */,
 				E9D100000000000000000001 /* EndgameArt.swift in Sources */,
+				E9E500000000000000000001 /* LeaderboardPanel.swift in Sources */,
+				E9E400000000000000000001 /* Leaderboard.swift in Sources */,
 				E9E300000000000000000001 /* ScoreCheck.swift in Sources */,
 				E9E200000000000000000001 /* Course.swift in Sources */,
 				E9E000000000000000000001 /* Sharing.swift in Sources */,
+				E9E700000000000000000001 /* Dialogs.swift in Sources */,
+				E9E600000000000000000001 /* SecretStore.swift in Sources */,
 				E9DF00000000000000000001 /* ReplayFile.swift in Sources */,
 				E9DE00000000000000000001 /* ControllerInput.swift in Sources */,
 				E9DD00000000000000000001 /* Difficulty.swift in Sources */,

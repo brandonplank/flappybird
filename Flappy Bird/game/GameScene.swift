@@ -243,6 +243,26 @@ final class GameScene: SKScene {
 
     // MARK: Replays
 
+    // MARK: Leaderboard
+
+    /// Stays while a replay from it plays.
+    private var leaderboardPanel: LeaderboardPanel?
+
+    private var isLeaderboardOpen: Bool { leaderboardPanel?.parent != nil }
+
+    /// What this round is played for. Nil if it only counts on this device.
+    private var onlineRound: Leaderboard.Round?
+
+    /// What became of the last round, below the results.
+    private var onlineStatus: String?
+    private var onlineStatusLabel: SKNode?
+
+    /// Next to the play button, which takes it along wherever it goes.
+    private lazy var leaderboardButton = PixelButton(.rank).then {
+        $0.name = LeaderboardPanel.openButtonName
+        $0.position.x = 2 * Self.playButtonShift / Constants.playButtonScale
+    }
+
     private var recorder: ReplayRecorder?
     private var replayPlayer: ReplayPlayer?
     private var replayPanel: ReplayPanel?
@@ -497,6 +517,15 @@ final class GameScene: SKScene {
         #endif
     }
 
+    /// Makes room for the leaderboard button. On a watch, it's in the settings.
+    private static var playButtonShift: CGFloat {
+        #if os(watchOS)
+        return 0
+        #else
+        return Leaderboard.isConfigured ? 67 : 0
+        #endif
+    }
+
     /// The row of buttons above the play button, from left to right. The first
     /// one is for GitHub on the home screen, and for sharing after a round.
     private var menuRow: [SKNode] {
@@ -617,6 +646,7 @@ final class GameScene: SKScene {
         configureWorld()
 
         startIdleAnimation()
+        Leaderboard.onMain { $0.prepareRound() }
     }
 
     private func configureScene() {
@@ -800,6 +830,11 @@ final class GameScene: SKScene {
             $0.name = "play"
             $0.setScale(Constants.playButtonScale)
             $0.position = Self.playButtonPosition()
+            $0.position.x -= Self.playButtonShift
+
+            if Self.playButtonShift > 0 {
+                $0.addChild(leaderboardButton)
+            }
         }
     }
     
@@ -1421,7 +1456,36 @@ final class GameScene: SKScene {
             return
         }
 
+        if let entry = name.flatMap({ leaderboardPanel?.entry(buttonName: $0) }) {
+            watchReplay(of: entry)
+            return
+        }
+
         switch name {
+        case LeaderboardPanel.openButtonName:
+            handleLeaderboardTap()
+
+        case LeaderboardPanel.backButtonName:
+            handleLeaderboardBack()
+
+        case LeaderboardPanel.previousBoardButtonName:
+            changeLeaderboard { $0.changeBoard(by: -1) }
+
+        case LeaderboardPanel.nextBoardButtonName:
+            changeLeaderboard { $0.changeBoard(by: 1) }
+
+        case LeaderboardPanel.windowButtonName:
+            changeLeaderboard { $0.showNextWindow() }
+
+        case LeaderboardPanel.previousPageButtonName:
+            changeLeaderboard { $0.turnPage(by: -1) }
+
+        case LeaderboardPanel.nextPageButtonName:
+            changeLeaderboard { $0.turnPage(by: 1) }
+
+        case LeaderboardPanel.playerButtonName:
+            handlePlayerTap()
+
         case "play":
             handlePlayTap()
 
@@ -1580,10 +1644,11 @@ final class GameScene: SKScene {
             ? 0
             : settings[.movingPipes] ? PipeMotion.stillPipes : nil
 
-        // A new level every round.
+        // A new level every round. For the leaderboard, the server picks it.
+        onlineRound = countsTowardScores ? Leaderboard.onMain { $0.takeRound() } : nil
         let seed = devOptions[.fixedSeed]
             ? devOptions.seed
-            : UInt64.random(in: .min ... .max)
+            : onlineRound?.seed ?? .random(in: .min ... .max)
         devOptions.lastSeed = seed
 
         let startPipe = devOptions.startPipe
@@ -1765,7 +1830,9 @@ final class GameScene: SKScene {
 
         if var recorder {
             recorder.addCrash(at: roundTime)
-            saveBestRound(recorder.finish(score: score))
+            let replay = recorder.finish(score: score)
+            saveBestRound(replay)
+            submitScore(replay)
         }
 
         saveBestScore()
@@ -1880,6 +1947,7 @@ final class GameScene: SKScene {
         }
 
         removeMenuButtons()
+        Leaderboard.onMain { $0.prepareRound() }
 
         isWaitingToStart = true
         isGameOver = false
@@ -2130,6 +2198,263 @@ final class GameScene: SKScene {
         showMenu()
     }
 
+    // MARK: Leaderboard
+
+    private func submitScore(_ replay: Replay) {
+        guard countsTowardScores, score > 0,
+              Leaderboard.onMain({ $0.playerName }) != nil else {
+            return
+        }
+
+        guard let round = onlineRound else {
+            // Only for a level from the server.
+            showOnlineStatus(
+                Leaderboard.onMain { $0.ban } == nil ? localized("NO CONNECTION") : localized("BANNED")
+            )
+            return
+        }
+
+        Leaderboard.onMain {
+            $0.submit(replay, for: round) { [weak self] outcome in
+                // The next round may have started.
+                if let self, self.onlineRound?.id == round.id {
+                    self.showOnlineStatus(outcome.text)
+                }
+            }
+        }
+    }
+
+    private func showOnlineStatus(_ text: String?) {
+        onlineStatus = text
+        onlineStatusLabel?.removeFromParent()
+        onlineStatusLabel = nil
+
+        // It may be known before the results are there.
+        guard let text, isGameOver, resultNode.parent != nil else {
+            return
+        }
+
+        let label = makeStatusLabel(text, alignment: .center)
+        label.setScale(min(1, 320 / label.calculateAccumulatedFrame().width))
+        label.position = CGPoint(x: width / 2, y: Self.onlineStatusY)
+        addChild(label)
+        onlineStatusLabel = label
+    }
+
+    #if os(watchOS)
+    private static let onlineStatusY: CGFloat = 180
+    #else
+    private static let onlineStatusY: CGFloat = 196
+    #endif
+
+    private func handleLeaderboardTap() {
+        openFromMenu(leaderboardButton) { [weak self] in
+            self?.leaderboardButton.setScale(1)
+            self?.showLeaderboard()
+        }
+    }
+
+    /// Starts with the board for the last round, or for the settings.
+    private func showLeaderboard() {
+        let id = isGameOver
+            ? Leaderboard.Board.id(flightStyle, scoreCategory, difficulty)
+            : Leaderboard.Board.id(settings.flightStyle, .still, settings.difficulty)
+
+        let panel = LeaderboardPanel(ownBoardID: id)
+        panel.zPosition = settingsNode.zPosition
+        panel.position = panelPosition
+        panel.position.y -= max(panel.panelHeight - Constants.centeredPanelHeight, 0) *
+            Constants.settingsPanelScale / 2
+
+        leaderboardPanel = panel
+        openPanel(panel)
+        unlockButtons()
+    }
+
+    private func handleLeaderboardBack() {
+        guard isLeaderboardOpen, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+        leaderboardPanel?.removeFromParent()
+        leaderboardPanel = nil
+        showMenu()
+    }
+
+    private func changeLeaderboard(_ change: (LeaderboardPanel) -> Void) {
+        guard isLeaderboardOpen, !Self.hitButton, let leaderboardPanel else {
+            return
+        }
+
+        pressFeedback()
+        change(leaderboardPanel)
+    }
+
+    private func watchReplay(of entry: Leaderboard.Entry) {
+        guard isLeaderboardOpen, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+        // Until it's here.
+        Self.hitButton = true
+
+        Task { @MainActor [weak self] in
+            let replay = try? await Leaderboard.shared.replay(of: entry)
+
+            guard let player = replay.flatMap(ReplayPlayer.init) else {
+                self?.unlockButtons()
+                self?.feedback.error()
+                return
+            }
+
+            self?.fadeThroughBlack { [weak self] in
+                self?.startReplay(player)
+            }
+        }
+    }
+
+    // MARK: Leaderboard Player
+
+    private func handlePlayerTap() {
+        guard isLeaderboardOpen, !Self.hitButton, let leaderboardPanel else {
+            return
+        }
+
+        pressFeedback()
+
+        #if os(watchOS)
+        // Nowhere to type, so the name is a random one.
+        if Leaderboard.onMain({ $0.playerName }) == nil {
+            changePlayer { try await $0.join(as: Leaderboard.randomName()) }
+        } else if leaderboardPanel.isConfirmingDeletion {
+            changePlayer { try await $0.deletePlayer() }
+        } else {
+            leaderboardPanel.askToDelete()
+        }
+        #else
+        guard let view else {
+            return
+        }
+
+        if let ban = Leaderboard.onMain({ $0.ban }) {
+            var message = ban.reason
+
+            if let expires = ban.expires {
+                let formatter = DateFormatter()
+                formatter.locale = Localization.locale
+                formatter.dateStyle = .medium
+                message += "\n" + localized(
+                    "Until %@",
+                    formatter.string(from: Date(timeIntervalSince1970: expires))
+                )
+            }
+
+            Dialogs.tell(title: localized("You are banned"), message: message, from: view)
+            return
+        }
+
+        askPlayerName()
+        #endif
+    }
+
+    #if !os(watchOS)
+    /// - Parameter problem: What was wrong with the last name.
+    private func askPlayerName(_ last: String? = nil, problem: String? = nil) {
+        guard let view else {
+            return
+        }
+
+        let current = Leaderboard.onMain { $0.playerName }
+        let rules = localized("Names have 3 to 14 letters from A to Z, digits, spaces, dots and dashes.")
+
+        Dialogs.askName(
+            title: localized(current == nil ? "Join the Leaderboard" : "Your Name"),
+            message: problem ?? (
+                current == nil
+                    ? localized("Everyone can see your name, your best scores and their replays.") + " " + rules
+                    : rules
+            ),
+            name: last ?? current ?? Leaderboard.randomName(),
+            confirm: localized(current == nil ? "Join" : "Save"),
+            delete: current == nil ? nil : localized("Delete Player"),
+            from: view
+        ) { [weak self] answer in
+            switch answer {
+            case .name(let name) where name == current:
+                break
+            case .name(let name):
+                self?.changePlayer(name: name) {
+                    if current == nil {
+                        try await $0.join(as: name)
+                    } else {
+                        try await $0.rename(to: name)
+                    }
+                }
+            case .delete:
+                self?.confirmPlayerDeletion()
+            }
+        }
+    }
+
+    private func confirmPlayerDeletion() {
+        guard let view else {
+            return
+        }
+
+        Dialogs.confirm(
+            title: localized("Delete Player"),
+            message: localized("This deletes your name and all of your scores from the leaderboard."),
+            delete: localized("Delete"),
+            from: view
+        ) { [weak self] in
+            self?.changePlayer { try await $0.deletePlayer() }
+        }
+    }
+    #endif
+
+    /// - Parameter name: To ask again, if there is something wrong with it.
+    private func changePlayer(
+        name: String? = nil,
+        _ change: @escaping @MainActor (Leaderboard) async throws -> Void
+    ) {
+        Task { @MainActor [weak self] in
+            do {
+                try await change(.shared)
+                self?.leaderboardPanel?.reload()
+            } catch {
+                self?.leaderboardPanel?.showPlayer()
+                self?.showPlayerProblem(error, name: name)
+            }
+        }
+    }
+
+    private func showPlayerProblem(_ error: Error, name: String?) {
+        feedback.error()
+
+        #if !os(watchOS)
+        guard isLeaderboardOpen, let view else {
+            return
+        }
+
+        switch error as? Leaderboard.Failure {
+        case .nameTaken:
+            askPlayerName(name, problem: localized("That name is taken."))
+        case .badName:
+            askPlayerName(name, problem: localized("Names have 3 to 14 letters from A to Z, digits, spaces, dots and dashes."))
+        case .banned(let ban):
+            Dialogs.tell(title: localized("You are banned"), message: ban.reason, from: view)
+        default:
+            Dialogs.tell(
+                title: localized("That didn't work"),
+                message: localized("Check your connection, or try again later."),
+                from: view
+            )
+        }
+        #endif
+    }
+
     // MARK: Replay List
 
     private func handleReplaysTap() {
@@ -2229,7 +2554,7 @@ final class GameScene: SKScene {
             height: 3 * height / 4 + 110 - bottom
         )
 
-        guard let image = picture(of: area, without: allMenuButtons + [playButton]) else {
+        guard let image = picture(of: area, without: allMenuButtons + [playButton, onlineStatusLabel].compactMap { $0 }) else {
             return
         }
 
@@ -2411,6 +2736,7 @@ final class GameScene: SKScene {
         }
 
         saveBestRound(replay)
+        submitScore(replay)
     }
 
     /// Call it before the best score changes.
@@ -2451,6 +2777,7 @@ final class GameScene: SKScene {
         speedFrom previousControls: ReplayControls? = nil
     ) {
         hideReplays()
+        leaderboardPanel?.removeFromParent()
         resetWorld()
 
         flappyBird.removeFromParent()
@@ -2598,7 +2925,14 @@ final class GameScene: SKScene {
 
         fadeThroughBlack { [weak self] in
             self?.returnToMenu()
-            self?.showReplays()
+
+            // Back to where it was opened.
+            if let panel = self?.leaderboardPanel {
+                self?.openPanel(panel)
+                self?.unlockButtons()
+            } else {
+                self?.showReplays()
+            }
         }
     }
 
@@ -2702,6 +3036,7 @@ final class GameScene: SKScene {
             let isMenuShown = playButton.parent != nil &&
                 settingsNode.parent == nil &&
                 statsPanel == nil &&
+                !isLeaderboardOpen &&
                 replayPanel == nil
 
             guard isMenuShown || isWaitingToStart else {
@@ -2833,6 +3168,7 @@ final class GameScene: SKScene {
         guard !Self.hitButton,
               devPanel == nil,
               statsPanel == nil,
+              !isLeaderboardOpen,
               replayPanel == nil,
               replayPlayer == nil,
               settingsNode.parent == nil else {
@@ -3717,6 +4053,8 @@ final class GameScene: SKScene {
             secondScale: Constants.playButtonScale,
             secondScaleDuration: 0.1
         )
+
+        showOnlineStatus(onlineStatus)
     }
 
     // MARK: Reset
@@ -3724,6 +4062,7 @@ final class GameScene: SKScene {
     private func resetScene() {
         resetWorld()
         updateSky()
+        Leaderboard.onMain { $0.prepareRound() }
 
         addChild(tapTap)
         addChild(getReady)
@@ -3751,6 +4090,8 @@ final class GameScene: SKScene {
             scoreLabelNode, timerLabel
         ].forEach { $0.removeFromParent() }
 
+        showOnlineStatus(nil)
+        onlineRound = nil
         clearPipes()
         isRoundRunning = false
         recorder = nil
@@ -4034,6 +4375,10 @@ extension GameScene {
             return statsPanel.buttons
         }
 
+        if isLeaderboardOpen, let leaderboardPanel {
+            return leaderboardPanel.buttons
+        }
+
         if let replayControls {
             return replayControls.buttons + [exitReplayButton]
         }
@@ -4044,7 +4389,8 @@ extension GameScene {
         }
 
         return ([playButton] + allMenuButtons + [devButton])
-            .filter { $0.parent === self }
+            .filter { $0.parent === self } +
+            [leaderboardButton].filter { $0.parent != nil }
     }
 
     private var selectedButton: SKNode? {
@@ -4092,6 +4438,7 @@ extension GameScene {
             devPanel == nil &&
             settingsNode.parent == nil &&
             replayPanel == nil &&
+            !isLeaderboardOpen &&
             statsPanel == nil
     }
 
@@ -4178,6 +4525,11 @@ extension GameScene {
 
         if statsPanel != nil {
             handleStatsBack()
+            return true
+        }
+
+        if isLeaderboardOpen {
+            handleLeaderboardBack()
             return true
         }
 
@@ -4389,6 +4741,16 @@ extension GameScene {
         if let statsPanel {
             if let name = statsPanel.controlName(
                 near: convert(location, to: statsPanel)
+            ) {
+                performAction(named: name)
+            }
+
+            return
+        }
+
+        if isLeaderboardOpen, let leaderboardPanel {
+            if let name = leaderboardPanel.controlName(
+                near: convert(location, to: leaderboardPanel)
             ) {
                 performAction(named: name)
             }

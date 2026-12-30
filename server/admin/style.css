@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; font: 15px/1.4 system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 1200px; padding: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+h1 { font-size: 20px; margin: 0; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+nav button[aria-current="true"] { font-weight: bold; text-decoration: underline; }
+button, input, select { font: inherit; padding: 4px 8px; }
+#message { min-height: 1.4em; overflow-wrap: anywhere; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #8885; }
+td button { margin: 0 4px 4px 0; }

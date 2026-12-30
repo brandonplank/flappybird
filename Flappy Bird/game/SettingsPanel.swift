@@ -104,8 +104,11 @@ final class SettingsPanel: PixelPanel {
         #if os(watchOS)
         rows = (!showsLinks ? [] : [
             (localizedLines("WATCH\nREPLAYS"), Self.replaysButtonName),
-            (localizedLines("STATS"), Self.statsButtonName)
-        ]).map {
+            (localizedLines("STATS"), Self.statsButtonName),
+            (localizedLines("LEADERBOARD"), LeaderboardPanel.openButtonName)
+        ]).filter {
+            $0.1 != LeaderboardPanel.openButtonName || Leaderboard.isConfigured
+        }.map {
             LinkRow(
                 label: $0.0,
                 buttonName: $0.1,
