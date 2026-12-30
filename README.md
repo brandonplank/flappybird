@@ -33,11 +33,19 @@ With **Moving Pipes** switched on in the settings, the pipes start going up and 
 that get that far are marked `MOVING` in the replays (`AUTO-M` for the autopilot) and have their own best
 score.
 
+### The endgame
+**Work in progress.** It is off unless switched on in the developer menu, so release builds don't have it. Its enemies are plain boxes for now.
+
+From 918 on, the pipes come in tight stairs, slanted rows and zigzags. Enemies come out of the last ones,
+and at 999 the final boss throws projectiles from the brown one. Hold out until it hides, then fly through
+it to reach 1000.
+
 ### Developer menu
 Debug builds have a `DEV` button in the top right corner. It opens a menu with the autopilot, invincibility,
-pipes that move from the start, a fixed level seed, hitboxes and a frame rate counter. Tapping it during a
-round pauses first. The choices last until the app closes. Rounds played with invincibility, early moving pipes
-or a fixed seed don't count toward the best score or the stats.
+pipes that move from the start, the endgame, starting at 910 or 995 to try it right away, a fixed level
+seed, hitboxes and a frame rate counter. Tapping it during a round pauses first. The choices last until the
+app closes. Rounds played with invincibility, early moving pipes, the endgame, a later start or a fixed seed
+don't count toward the best score or the stats.
 
 ## Installation
 The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/crypticplank/flappybird/releases).

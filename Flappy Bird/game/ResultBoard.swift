@@ -21,8 +21,8 @@ public class ResultBoard: SKSpriteNode {
     }
     
     convenience init(score: Int) {
-        let image = Assets.shared.sprites.textureNamed("scoreboard").then { $0.filteringMode = .nearest }
-        self.init(texture: image, color: SKColor.clear, size: image.size())
+        let image = PanelArt.scoreboard
+        self.init(texture: image.texture, color: SKColor.clear, size: image.size)
         
         bestScore.value = ResultBoard.bestScore(category)
         

@@ -68,6 +68,13 @@ struct Replay: Codable, Identifiable {
     /// before pipes could move.
     var firstMovingPipe: Int?
 
+    /// Whether the level has the endgame. Nil in replays saved before there was
+    /// one.
+    var hasEndgame: Bool?
+
+    /// The pipe it started with, if the developer menu skipped some.
+    var startPipe: Int?
+
     /// From before `firstMovingPipe` was stored. Nil in newer replays.
     private(set) var hasMovingPipes: Bool?
 
@@ -112,6 +119,8 @@ struct ReplayRecorder {
     private let isNight: Bool
     var isAutopilot: Bool
     private let firstMovingPipe: Int?
+    private let hasEndgame: Bool
+    private let startPipe: Int
 
     private var flaps = [TimeInterval]()
     private var points = [TimeInterval]()
@@ -125,7 +134,9 @@ struct ReplayRecorder {
         customColors: BirdColors? = nil,
         isNight: Bool,
         isAutopilot: Bool = false,
-        firstMovingPipe: Int? = nil
+        firstMovingPipe: Int? = nil,
+        hasEndgame: Bool = false,
+        startPipe: Int = 0
     ) {
         self.seed = seed
         self.birdColor = birdColor
@@ -133,6 +144,8 @@ struct ReplayRecorder {
         self.isNight = isNight
         self.isAutopilot = isAutopilot
         self.firstMovingPipe = firstMovingPipe
+        self.hasEndgame = hasEndgame
+        self.startPipe = startPipe
     }
 
     mutating func addFlap(at time: TimeInterval) {
@@ -183,7 +196,9 @@ struct ReplayRecorder {
             frames: frames,
             customColors: customColors,
             isAutopilot: isAutopilot,
-            firstMovingPipe: firstMovingPipe
+            firstMovingPipe: firstMovingPipe,
+            hasEndgame: hasEndgame,
+            startPipe: startPipe
         )
     }
 }

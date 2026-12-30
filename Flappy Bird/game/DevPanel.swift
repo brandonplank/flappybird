@@ -10,6 +10,9 @@ enum DevOption: String, CaseIterable {
     case autopilot
     case invincible
     case movingPipes
+    case endgame
+    case lateStart
+    case boss
     case fixedSeed
     case hitboxes
     case performance
@@ -19,6 +22,9 @@ enum DevOption: String, CaseIterable {
         case .autopilot: return "AUTOPILOT"
         case .invincible: return "INVINCIBLE"
         case .movingPipes: return "MOVING FROM 0"
+        case .endgame: return "ENDGAME"
+        case .lateStart: return "START AT 910"
+        case .boss: return "START AT 995"
         case .fixedSeed: return "FIXED SEED"
         case .hitboxes: return "HITBOXES"
         case .performance: return "FPS"
@@ -28,7 +34,7 @@ enum DevOption: String, CaseIterable {
     /// Whether rounds played with it are too different to count.
     var changesRound: Bool {
         switch self {
-        case .invincible, .movingPipes, .fixedSeed: return true
+        case .invincible, .movingPipes, .endgame, .lateStart, .boss, .fixedSeed: return true
         // Autopilot rounds are already kept apart.
         case .autopilot, .hitboxes, .performance: return false
         }
@@ -36,8 +42,9 @@ enum DevOption: String, CaseIterable {
 
     static var available: [DevOption] {
         #if os(watchOS)
-        // The last two are drawn by `SKView`, which a watch doesn't have.
-        return [.autopilot, .invincible, .movingPipes, .fixedSeed]
+        // The last two are drawn by `SKView`, which a watch doesn't have, and
+        // there is only room for one of the endgame options.
+        return [.autopilot, .invincible, .movingPipes, .lateStart, .fixedSeed]
         #else
         return allCases
         #endif
@@ -74,6 +81,14 @@ struct DevOptions {
 
     /// The level of the last round, to play it again.
     var lastSeed: UInt64?
+
+    /// The pipe that rounds start with.
+    var startPipe: Int {
+        self[.boss] ? 995 : self[.lateStart] ? 910 : 0
+    }
+
+    /// Off unless asked for, because the endgame isn't finished. Starting late is only for trying the endgame.
+    var hasEndgame: Bool { self[.endgame] || startPipe > 0 }
 
     var changesRound: Bool { enabled.contains(where: \.changesRound) }
 

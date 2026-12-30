@@ -13,17 +13,24 @@ struct Autopilot {
 
     /// The opening of a pipe ahead.
     struct Gap {
-        /// The center of the pipe, relative to the bird.
-        let x: CGFloat
+        /// The center of the pipe, relative to the bird, a number of seconds
+        /// from now.
+        let x: (TimeInterval) -> CGFloat
+        let halfWidth: CGFloat
         /// Where it will be, a number of seconds from now.
         let edges: (TimeInterval) -> (bottom: CGFloat, top: CGFloat)
+    }
+
+    /// Something round to stay away from.
+    struct Hazard {
+        let radius: CGFloat
+        /// Relative to the bird horizontally, a number of seconds from now.
+        let position: (TimeInterval) -> CGPoint
     }
 
     // MARK: How the Game Moves
 
     let birdRadius: CGFloat
-    let pipeHalfWidth: CGFloat
-    let pipeSpeed: CGFloat
 
     /// Negative, in scene units per second squared.
     let gravity: CGFloat
@@ -68,7 +75,8 @@ struct Autopilot {
         velocity: CGFloat,
         timeSinceFlap: CGFloat,
         frameDuration: CGFloat,
-        gaps: [Gap]
+        gaps: [Gap],
+        hazards: [Hazard] = []
     ) -> Bool {
         var best = (steps: -1, flaps: false)
 
@@ -76,6 +84,7 @@ struct Autopilot {
             var search = Search(
                 pilot: self,
                 gaps: gaps,
+                hazards: hazards,
                 margin: margin,
                 stepsPerFrame: max(Int((frameDuration / Self.step).rounded()), 1)
             )
@@ -106,6 +115,8 @@ struct Autopilot {
         private var lowest = [CGFloat]()
         private var highest = [CGFloat]()
         private var targets = [CGFloat]()
+        /// Heights in between that are taken.
+        private var blocked = [[ClosedRange<CGFloat>]]()
 
         private let stepsPerFrame: Int
 
@@ -118,7 +129,13 @@ struct Autopilot {
 
         private var longest = (steps: -1, flaps: false)
 
-        init(pilot: Autopilot, gaps: [Gap], margin: CGFloat, stepsPerFrame: Int) {
+        init(
+            pilot: Autopilot,
+            gaps: [Gap],
+            hazards: [Hazard],
+            margin: CGFloat,
+            stepsPerFrame: Int
+        ) {
             self.pilot = pilot
             self.stepsPerFrame = stepsPerFrame
             visited = Array(
@@ -127,28 +144,39 @@ struct Autopilot {
             )
 
             let radius = pilot.birdRadius
-            let reach = pilot.pipeHalfWidth + radius + 5
 
             for index in 0...Autopilot.stepCount {
                 let time = CGFloat(index) * Autopilot.step
-                let travelled = time * pilot.pipeSpeed
                 var low = pilot.floor + radius + margin
                 var high = pilot.ceiling
                 var target = (pilot.floor + pilot.ceiling) / 2
 
-                for gap in gaps where abs(gap.x - travelled) < reach {
+                for gap in gaps
+                where abs(gap.x(TimeInterval(time))) < gap.halfWidth + radius + 5 {
                     let edges = gap.edges(TimeInterval(time))
                     low = max(low, edges.bottom + radius + margin)
                     high = min(high, edges.top - radius - margin)
                 }
 
-                if let next = gaps.first(where: { $0.x - travelled > -reach }) {
+                if let next = gaps.first(where: {
+                    $0.x(TimeInterval(time)) > -($0.halfWidth + radius + 5)
+                }) {
                     target = next.edges(TimeInterval(time)).bottom + radius + Autopilot.aim
                 }
 
                 lowest.append(low)
                 highest.append(high)
                 targets.append(target)
+                blocked.append(
+                    hazards.compactMap { hazard in
+                        let position = hazard.position(TimeInterval(time))
+                        let reach = hazard.radius + radius + margin
+
+                        return abs(position.x) < reach
+                            ? (position.y - reach)...(position.y + reach)
+                            : nil
+                    }
+                )
             }
         }
 
@@ -212,7 +240,8 @@ struct Autopilot {
                     nextY += speed * Autopilot.physicsStep
                 }
 
-                guard nextY >= lowest[index + 1], nextY <= highest[index + 1] else {
+                guard nextY >= lowest[index + 1], nextY <= highest[index + 1],
+                      !blocked[index + 1].contains(where: { $0.contains(nextY) }) else {
                     continue
                 }
 

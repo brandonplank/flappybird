@@ -5,7 +5,7 @@
 
 import SpriteKit
 
-/// A menu panel of any height, built from the settings panel's tiles.
+/// A menu panel of any height.
 class PixelPanel: SKNode {
     static let width: CGFloat = 230
 
@@ -21,26 +21,15 @@ class PixelPanel: SKNode {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// A fixed top and bottom, with the plain middle stretched between them.
     private func addBackground() {
-        let top = SKSpriteNode.pixelArt("settings-panel-top")
-        let middle = SKSpriteNode.pixelArt("settings-panel-middle")
-        let bottom = SKSpriteNode.pixelArt("settings-panel-bottom")
-
-        top.anchorPoint.y = 1
-        top.position.y = panelHeight / 2
-
-        bottom.anchorPoint.y = 0
-        bottom.position.y = -panelHeight / 2
-
-        middle.anchorPoint.y = 0
-        middle.position.y = bottom.position.y + bottom.size.height
-        middle.size = CGSize(
-            width: Self.width,
-            height: panelHeight - top.size.height - bottom.size.height
+        let background = PanelArt.makePanel(
+            size: CGSize(width: Self.width, height: panelHeight)
         )
 
-        [top, middle, bottom].forEach(addChild)
+        // Aligned at the top, in case the height was rounded.
+        background.anchorPoint.y = 1
+        background.position.y = panelHeight / 2
+        addChild(background)
     }
 
     /// The red arrow, pointing left or right.

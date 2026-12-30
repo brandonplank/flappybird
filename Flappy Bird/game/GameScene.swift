@@ -215,6 +215,9 @@ final class GameScene: SKScene {
 
         /// Where the gap starts while the pipe is still.
         let gapBottom: CGFloat
+
+        /// Sticks out of one of the halves.
+        var pipeEnemy: SKSpriteNode?
     }
 
     private var activePipes = [Pipe]()
@@ -222,6 +225,13 @@ final class GameScene: SKScene {
     /// Nil if all pipes stay still.
     private var pipeMotion: PipeMotion?
     private var pipeCount = 0
+
+    /// Nil in replays from before there was one.
+    private var endgame: Endgame?
+    private var startPipe = 0
+
+    private var boss: SKSpriteNode?
+    private var projectiles = [Int: SKNode]()
 
     /// The name of the way the pipes move, for a moment.
     private var actLabel: SKNode?
@@ -401,6 +411,17 @@ final class GameScene: SKScene {
             $0.filteringMode = .nearest
         }
     }
+
+    // The last pipe of the endgame. The same size as the usual ones.
+    private let bossPipeUp =
+        Assets.shared.sprites.textureNamed("brown-PipeUp").then {
+            $0.filteringMode = .nearest
+        }
+
+    private let bossPipeDown =
+        Assets.shared.sprites.textureNamed("brown-PipeDown").then {
+            $0.filteringMode = .nearest
+        }
 
     private let groundTexture =
         Assets.shared.sprites.textureNamed("land")
@@ -640,6 +661,12 @@ final class GameScene: SKScene {
     }
 
     private func configureWorld() {
+        // Draw these now, not in the middle of a round.
+        SKTexture.preload(
+            [bossPipeUp, bossPipeDown],
+            withCompletionHandler: {}
+        )
+
         createGroundMovement()
         updateSky()
         updateBirdTextures()
@@ -1434,6 +1461,9 @@ final class GameScene: SKScene {
             : UInt64.random(in: .min ... .max)
         devOptions.lastSeed = seed
 
+        let startPipe = devOptions.startPipe
+        let hasEndgame = devOptions.hasEndgame
+
         recorder = settings[.saveReplays]
             ? ReplayRecorder(
                 seed: seed,
@@ -1441,12 +1471,19 @@ final class GameScene: SKScene {
                 customColors: customBirdColors,
                 isNight: isNight,
                 isAutopilot: isAutopilotRound,
-                firstMovingPipe: firstMovingPipe
+                firstMovingPipe: firstMovingPipe,
+                hasEndgame: hasEndgame,
+                startPipe: startPipe
             )
             : nil
 
         flapCount = 0
-        startLevel(seed: seed, firstMovingPipe: firstMovingPipe)
+        startLevel(
+            seed: seed,
+            firstMovingPipe: firstMovingPipe,
+            hasEndgame: hasEndgame,
+            startPipe: startPipe
+        )
 
         bird.physicsBody?.isDynamic = true
 
@@ -2099,7 +2136,9 @@ final class GameScene: SKScene {
         updateAutopilotLabel()
         startLevel(
             seed: player.replay.seed,
-            firstMovingPipe: player.replay.movingPipesStart
+            firstMovingPipe: player.replay.movingPipesStart,
+            hasEndgame: player.replay.hasEndgame ?? false,
+            startPipe: player.replay.startPipe ?? 0
         )
         applyReplaySpeed()
 
@@ -2323,8 +2362,6 @@ final class GameScene: SKScene {
 
         return Autopilot(
             birdRadius: bird.height / 2,
-            pipeHalfWidth: pipeTextureUp.width * Constants.pipeScale / 2,
-            pipeSpeed: Constants.pipeSpeed,
             gravity: physicsWorld.gravity.dy * Constants.pointsPerMeter,
             damping: body.linearDamping,
             flapVelocity: impulse / body.mass,
@@ -2344,10 +2381,16 @@ final class GameScene: SKScene {
         }
 
         let gaps = activePipes.map { pipe in
-            Autopilot.Gap(x: pipe.node.position.x - bird.position.x) {
-                [unowned self, roundTime] in
-                gapEdges(of: pipe, at: roundTime + $0)
-            }
+            Autopilot.Gap(
+                x: { [unowned self, roundTime] in
+                    pipe.startX - travelled(at: roundTime + $0) - birdStartX
+                },
+                halfWidth: endgame?.halfWidth(ofPipe: pipe.index) ??
+                    pipeTextureUp.width * Constants.pipeScale / 2,
+                edges: { [unowned self, roundTime] in
+                    gapEdges(of: pipe, at: roundTime + $0)
+                }
+            )
         }
 
         if autopilot.shouldFlap(
@@ -2355,10 +2398,27 @@ final class GameScene: SKScene {
             velocity: velocity,
             timeSinceFlap: CGFloat(roundTime - lastAutopilotFlap),
             frameDuration: CGFloat(frameDuration),
-            gaps: gaps
+            gaps: gaps,
+            hazards: projectileHazards()
         ) {
             lastAutopilotFlap = roundTime
             flapBird()
+        }
+    }
+
+    /// The projectiles in the air, and those about to be thrown.
+    private func projectileHazards() -> [Autopilot.Hazard] {
+        guard let endgame else {
+            return []
+        }
+
+        let soon = [0, 0.5, 1, 1.5].flatMap { endgame.projectiles(at: roundTime + $0) }
+
+        return Set(soon.map(\.id)).map { id in
+            Autopilot.Hazard(radius: Endgame.projectileRadius) { [roundTime] time in
+                endgame.projectilePosition(id, at: roundTime + time) ??
+                    CGPoint(x: CGFloat.greatestFiniteMagnitude, y: 0)
+            }
         }
     }
 
@@ -2516,7 +2576,7 @@ final class GameScene: SKScene {
             if isPausedByUser {
                 isDevRound = true
             }
-        case .movingPipes, .fixedSeed:
+        case .endgame, .lateStart, .boss, .movingPipes, .fixedSeed:
             // From the next round on.
             break
         case .hitboxes, .performance:
@@ -2715,8 +2775,17 @@ final class GameScene: SKScene {
     // MARK: Pipes
 
     /// Builds a level and starts the round clock.
-    private func startLevel(seed: UInt64, firstMovingPipe: Int?) {
+    private func startLevel(
+        seed: UInt64,
+        firstMovingPipe: Int?,
+        hasEndgame: Bool,
+        startPipe: Int
+    ) {
         clearPipes()
+        self.startPipe = startPipe
+        pipeCount = startPipe
+        score = startPipe
+        endgame = hasEndgame ? makeEndgame(seed: seed) : nil
         pipeRandom = SeededRandomNumberGenerator(seed: seed)
         pipeMotion = firstMovingPipe.map {
             makePipeMotion(seed: seed, firstMovingPipe: $0)
@@ -2738,6 +2807,11 @@ final class GameScene: SKScene {
         actLabel?.removeFromParent()
         actLabel = nil
         lastAnnouncedPipe = -1
+        endgame = nil
+        startPipe = 0
+        // Their nodes were among the pipes.
+        boss = nil
+        projectiles = [:]
     }
 
     /// Hides the pipes that are already on the screen, which only wide ones
@@ -2749,7 +2823,7 @@ final class GameScene: SKScene {
         let groundTop = groundTexture.height * 2
 
         enteringPipes = activePipes.flatMap { pipe -> [PipeEntrance] in
-            let delay = Double(pipe.index) * Constants.pipeEntranceDelay
+            let delay = Double(pipe.index - startPipe) * Constants.pipeEntranceDelay
 
             return [
                 PipeEntrance(
@@ -2803,15 +2877,13 @@ final class GameScene: SKScene {
 
     /// Moves the pipes to where they are at a time in the round.
     private func updatePipes(at time: TimeInterval) {
-        let travelled = CGFloat(time) * Constants.pipeSpeed
-        let pipeWidth = pipeTextureUp.width * Constants.pipeScale
+        let travelled = travelled(at: time)
 
         while true {
             // Relative to the bird, so it doesn't depend on the screen.
-            let startX = birdStartX + Constants.firstPipeDistance +
-                CGFloat(pipeCount) * Constants.pipeSpacing
+            let startX = birdStartX + distance(toPipe: pipeCount)
 
-            guard startX - travelled < width + pipeWidth else {
+            guard startX - travelled < width + pipeReach(pipeCount) else {
                 break
             }
 
@@ -2823,12 +2895,36 @@ final class GameScene: SKScene {
             movePipe(pipe, at: time)
         }
 
+        updateFight(at: time)
         announceAct()
 
-        while let first = activePipes.first, first.node.position.x < -pipeWidth {
+        while let first = activePipes.first,
+              first.node.position.x < -pipeReach(first.index) {
             first.node.removeFromParent()
             activePipes.removeFirst()
         }
+    }
+
+    /// The distance from the bird to a pipe when the round starts.
+    private func distance(toPipe index: Int) -> CGFloat {
+        endgame?.distance(toPipe: index) ?? Constants.firstPipeDistance +
+            CGFloat(index - startPipe) * Constants.pipeSpacing
+    }
+
+    private func travelled(at time: TimeInterval) -> CGFloat {
+        endgame?.travelled(at: time) ?? CGFloat(time) * Constants.pipeSpeed
+    }
+
+    /// How far a pipe's sprites can stick out to either side.
+    private func pipeReach(_ index: Int) -> CGFloat {
+        let pipeWidth = pipeTextureUp.width * Constants.pipeScale
+
+        guard let tilt = endgame?.pipe(index)?.tilt, tilt != 0 else {
+            return pipeWidth
+        }
+
+        return pipeWidth * 2 +
+            pipeTextureUp.height * Constants.pipeScale * abs(sin(tilt))
     }
 
     /// How far up the lower half of a pipe can be placed.
@@ -2843,18 +2939,35 @@ final class GameScene: SKScene {
     }
 
     private func makePipeMotion(seed: UInt64, firstMovingPipe: Int) -> PipeMotion {
-        let lastStillX = Constants.firstPipeDistance +
-            CGFloat(firstMovingPipe - 1) * Constants.pipeSpacing
+        let lastStillX = distance(toPipe: firstMovingPipe - 1)
         let pipeWidth = pipeTextureUp.width * Constants.pipeScale
 
         return PipeMotion(
             seed: seed,
             firstMovingPipe: firstMovingPipe,
             startTime: TimeInterval((lastStillX + pipeWidth) / Constants.pipeSpeed),
-            heights: gapBottom(pipeY: CGFloat(pipeYRange.lowerBound))...gapBottom(
-                pipeY: CGFloat(pipeYRange.upperBound)
-            ),
+            heights: gapHeights,
             gapHeight: Constants.verticalPipeGap
+        )
+    }
+
+    /// What the bottom of a still gap can be.
+    private var gapHeights: ClosedRange<CGFloat> {
+        gapBottom(pipeY: CGFloat(pipeYRange.lowerBound))...gapBottom(
+            pipeY: CGFloat(pipeYRange.upperBound)
+        )
+    }
+
+    private func makeEndgame(seed: UInt64) -> Endgame {
+        Endgame(
+            seed: seed,
+            heights: gapHeights,
+            gapHeight: Constants.verticalPipeGap,
+            pipeHalfWidth: pipeTextureUp.width * Constants.pipeScale / 2,
+            pipeSpeed: Constants.pipeSpeed,
+            pipeSpacing: Constants.pipeSpacing,
+            startDistance: Constants.firstPipeDistance,
+            startPipe: startPipe
         )
     }
 
@@ -2862,12 +2975,35 @@ final class GameScene: SKScene {
         of pipe: Pipe,
         at time: TimeInterval
     ) -> (bottom: CGFloat, top: CGFloat) {
-        pipeMotion?.gap(ofPipe: pipe.index, height: pipe.gapBottom, at: time) ??
+        endgame?.gap(ofPipe: pipe.index, at: time) ??
+            pipeMotion?.gap(ofPipe: pipe.index, height: pipe.gapBottom, at: time) ??
             (pipe.gapBottom, pipe.gapBottom + Constants.verticalPipeGap)
     }
 
     /// Moves the halves of the pipes that don't stay still.
     private func movePipe(_ pipe: Pipe, at time: TimeInterval) {
+        if let endgame, let shape = endgame.pipe(pipe.index) {
+            if pipe.index == Endgame.bossPipe {
+                pipe.node.position.y = Constants.pipeGroupY + endgame.bossPipeShift(at: time)
+            }
+
+            if let pipeEnemy = pipe.pipeEnemy {
+                let bite = endgame.bite(ofPipe: pipe.index, at: time)
+                let frames = EndgameArt.tubeEnemeyColors
+                pipeEnemy.color = frames[Int(bite * Double(frames.count))]
+
+                // Comes out from behind the pipe.
+                let hidden = Endgame.pipeEnemyLength / 2 -
+                    endgame.pipeEnemyReach(ofPipe: pipe.index, at: time)
+                pipeEnemy.position.y = (
+                    shape.pipeEnemy == .upper
+                        ? shape.bottom + shape.height + hidden
+                        : shape.bottom - hidden
+                ) - Constants.pipeGroupY
+            }
+            return
+        }
+
         guard let pipeMotion, pipe.index >= pipeMotion.firstMovingPipe else {
             return
         }
@@ -2879,19 +3015,103 @@ final class GameScene: SKScene {
         pipe.down.position.y = gap.top + halfHeight - Constants.pipeGroupY
     }
 
+    /// Places the boss and what it throws.
+    private func updateFight(at time: TimeInterval) {
+        guard let endgame, time > endgame.fightStart else {
+            return
+        }
+
+        if let pose = endgame.boss(at: time),
+           let bossPipe = activePipes.first(where: { $0.index == Endgame.bossPipe }) {
+            let boss = self.boss ?? EndgameArt.makeFinalBoss().then {
+                // Comes out from behind the pipe.
+                $0.zPosition = -0.5
+                bossPipe.node.addChild($0)
+                self.boss = $0
+            }
+
+            boss.color = endgame.isThrowing(at: time)
+                ? EndgameArt.finalBossThrowingColor
+                : EndgameArt.finalBossColor
+            boss.position.y = bossPipe.gapBottom - Constants.pipeGroupY +
+                boss.size.height * (pose.rise - 0.5) + pose.hop
+        } else {
+            boss?.removeFromParent()
+            boss = nil
+        }
+
+        let current = endgame.projectiles(at: time)
+        let ids = Set(current.map(\.id))
+
+        for (id, node) in projectiles where !ids.contains(id) {
+            node.removeFromParent()
+            projectiles[id] = nil
+        }
+
+        for projectile in current {
+            let node = projectiles[projectile.id] ?? makeProjectile().then {
+                pipes.addChild($0)
+                projectiles[projectile.id] = $0
+            }
+            node.position = CGPoint(
+                x: birdStartX + projectile.position.x,
+                y: projectile.position.y
+            )
+        }
+    }
+
+    private func makeProjectile() -> SKNode {
+        EndgameArt.makeProjectile().then {
+            $0.zPosition = GameZPosition.pipe + 0.5
+            $0.physicsBody = makeObstacleBody(
+                SKPhysicsBody(circleOfRadius: Endgame.projectileRadius)
+            )
+        }
+    }
+
+    private func makePipeEnemy(isUpper: Bool) -> SKSpriteNode {
+        EndgameArt.makeTubeEnemy().then {
+            $0.zPosition = -0.5
+            $0.zRotation = isUpper ? .pi : 0
+            $0.physicsBody = makeObstacleBody(
+                SKPhysicsBody(
+                    rectangleOf: CGSize(
+                        // A little smaller than it looks.
+                        width: Endgame.pipeEnemyWidth - 12,
+                        height: Endgame.pipeEnemyLength - 6
+                    )
+                )
+            )
+        }
+    }
+
+    private func makeObstacleBody(_ body: SKPhysicsBody) -> SKPhysicsBody {
+        body.isDynamic = false
+        body.categoryBitMask = PhysicsCategory.pipe
+        body.contactTestBitMask = PhysicsCategory.bird
+        return body
+    }
+
     /// Shows the name of an act as its first pipe gets close.
     private func announceAct() {
         let next = activePipes.first { $0.node.position.x > bird.position.x }
 
-        guard let next, next.index > lastAnnouncedPipe,
-              let pattern = pipeMotion?.patternStarting(atPipe: next.index) else {
+        guard let next, next.index > lastAnnouncedPipe else {
+            return
+        }
+
+        let endgamePipe = endgame?.pipe(next.index)
+
+        guard let title = endgamePipe == nil
+            ? pipeMotion?.patternStarting(atPipe: next.index)?.title
+            : endgamePipe?.section?.title else {
             return
         }
 
         lastAnnouncedPipe = next.index
         actLabel?.removeFromParent()
 
-        let label = makeStatusLabel("\(pattern.title)!", alignment: .center)
+        let label = makeStatusLabel("\(title)!", alignment: .center)
         label.position = CGPoint(x: width / 2, y: 3 * height / 4 - 50)
         label.setScale(0)
         addChild(label)
@@ -2937,6 +3157,31 @@ final class GameScene: SKScene {
 
         pipes.addChild(pipeGroup)
 
+        let shape = endgame?.pipe(pipeCount)
+        var pipeEnemy: SKSpriteNode?
+
+        if let endgame, let shape {
+            // Slanted pipes turn around the middle of their gap.
+            let distance = endgame.openingHalfHeight(of: shape) + pipeUp.size.height / 2
+            let center = shape.center - Constants.pipeGroupY
+            let offset = CGPoint(
+                x: -distance * sin(shape.tilt),
+                y: distance * cos(shape.tilt)
+            )
+
+            pipeDown.position = CGPoint(x: offset.x, y: center + offset.y)
+            pipeUp.position = CGPoint(x: -offset.x, y: center - offset.y)
+            [pipeDown, pipeUp].forEach { $0.zRotation = shape.tilt }
+
+            if pipeCount == Endgame.bossPipe {
+                pipeDown.texture = bossPipeDown
+                pipeUp.texture = bossPipeUp
+            }
+
+            pipeEnemy = shape.pipeEnemy.map { makePipeEnemy(isUpper: $0 == .upper) }
+            pipeEnemy.map(pipeGroup.addChild)
+        }
+
         activePipes.append(
             Pipe(
                 index: pipeCount,
@@ -2944,7 +3189,8 @@ final class GameScene: SKScene {
                 up: pipeUp,
                 down: pipeDown,
                 startX: startX,
-                gapBottom: gapBottom(pipeY: y)
+                gapBottom: shape?.bottom ?? gapBottom(pipeY: y),
+                pipeEnemy: pipeEnemy
             )
         )
         pipeCount += 1
@@ -2952,7 +3198,7 @@ final class GameScene: SKScene {
 
     /// Restyles the pipes left on screen after a round.
     private func updatePipeTextures() {
-        for pipe in activePipes {
+        for pipe in activePipes where endgame == nil || pipe.index != Endgame.bossPipe {
             for case let sprite as SKSpriteNode in pipe.node.children {
                 sprite.texture = sprite.name.map(themedTexture)
             }
