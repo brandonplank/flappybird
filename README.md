@@ -151,6 +151,9 @@ join with a name, each round is played on a level from the server and sent there
 at that moment, the score is sent later. A round that starts without a connection only counts on your device. Tap a
 score to watch its replay, or your name to change it or delete your player.
 
+To stay offline, turn off **Online Play** in the settings. That hides the button, and the game no longer contacts the
+server. It doesn't delete your player. Do that on the leaderboard first, if you want to.
+
 The button is only there in builds that have the address of a server and a [score key](#score-key), in
 `Local.xcconfig`:
 

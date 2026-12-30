@@ -155,6 +155,7 @@ final class SettingsPanel: PixelPanel {
             #endif
         }
 
+        setLeaderboardLink(isOn: Leaderboard.isOn)
         showPage(0)
     }
 
@@ -251,6 +252,12 @@ final class SettingsPanel: PixelPanel {
             .compactMap { $0 as? SettingRow }
             .first { $0.setting == setting }?
             .animateToggle(isOn: isOn)
+    }
+
+    /// Fades the row that leads to the leaderboard, on a watch.
+    func setLeaderboardLink(isOn: Bool) {
+        rows.first { $0 is LinkRow && $0.buttonName(atX: 0) == LeaderboardPanel.openButtonName }?
+            .alpha = isOn ? 1 : 0.3
     }
 
     func setChoice(_ setting: GameSetting, to choice: String) {

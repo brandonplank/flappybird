@@ -37,6 +37,8 @@ enum Course {
     static let pipeSpeed: CGFloat = 200
     static let firstPipeDistance: CGFloat = 500
     static let pipeSize = CGSize(width: 60, height: 1024)
+    /// Of the circle that touches things.
+    static let birdRadius: CGFloat = 15
 
     /// The same on every device. Only the width differs.
     static let sceneHeight: CGFloat = 768

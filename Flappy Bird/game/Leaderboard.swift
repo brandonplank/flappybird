@@ -40,6 +40,20 @@ final class Leaderboard {
 
     nonisolated static var isConfigured: Bool { server != nil }
 
+    /// Whether the player lets the game go online. Without it, `sendOnce` sends
+    /// nothing at all.
+    nonisolated static var isOn: Bool {
+        let setting = GameSetting.onlinePlay
+        let saved = UserDefaults.standard.object(forKey: setting.rawValue) as? Bool
+        return isConfigured && (saved ?? setting.defaultValue)
+    }
+
+    /// Stops what is still being sent. Scores that didn't get through are kept,
+    /// for when it's turned on again.
+    func turnOff() {
+        Self.session.getAllTasks { $0.forEach { $0.cancel() } }
+    }
+
     /// See `build_id` and `request_key` on the server.
     private static let buildID = hex(
         SHA256.hash(data: Data("flappy build id\n\(setting("ScoreKey"))".utf8)).prefix(8)
@@ -327,7 +341,7 @@ final class Leaderboard {
 
     /// Gets a level for the next round, so that it's there when it starts.
     func prepareRound() {
-        guard Self.isConfigured, player != nil, ban == nil, !isPreparing else {
+        guard Self.isOn, player != nil, ban == nil, !isPreparing else {
             return
         }
 
@@ -381,6 +395,10 @@ final class Leaderboard {
 
     /// The level for a round that starts now. Nil if there's no connection.
     func takeRound() -> Round? {
+        guard Self.isOn else {
+            return nil
+        }
+
         defer {
             nextRound = nil
             prepareRound()
@@ -394,7 +412,7 @@ final class Leaderboard {
         for round: Round,
         then show: @escaping @MainActor (Outcome) -> Void
     ) {
-        guard player != nil, let data = try? replay.sharedData() else {
+        guard Self.isOn, player != nil, let data = try? replay.sharedData() else {
             return
         }
 
@@ -519,6 +537,10 @@ final class Leaderboard {
     ) async throws -> Data {
         guard let server = Self.server, let url = URL(string: server + path) else {
             throw Failure.notOfficial
+        }
+
+        guard Self.isOn else {
+            throw Failure.offline
         }
 
         let player = newPlayer ?? self.player

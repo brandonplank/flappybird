@@ -528,7 +528,7 @@ final class GameScene: SKScene {
         #if os(watchOS)
         return 0
         #else
-        return Leaderboard.isConfigured ? 67 : 0
+        return Leaderboard.isOn ? 67 : 0
         #endif
     }
 
@@ -1235,6 +1235,10 @@ final class GameScene: SKScene {
         }
 
         bird.physicsBody?.velocity = .zero
+
+        if !isShowingGameOver, !devOptions[.invincible], isBirdInPipe {
+            handlePipeCollision()
+        }
 
         if flight.isOnGround, !devOptions[.invincible] || isShowingGameOver {
             handleGroundCollision()
@@ -2202,7 +2206,7 @@ final class GameScene: SKScene {
     // MARK: Leaderboard
 
     private func submitScore(_ replay: Replay) {
-        guard countsTowardScores, score > 0,
+        guard Leaderboard.isOn, countsTowardScores, score > 0,
               Leaderboard.onMain({ $0.playerName }) != nil else {
             return
         }
@@ -2218,7 +2222,7 @@ final class GameScene: SKScene {
         Leaderboard.onMain {
             $0.submit(replay, for: round) { [weak self] outcome in
                 // The next round may have started.
-                if let self, self.onlineRound?.id == round.id {
+                if Leaderboard.isOn, let self, self.onlineRound?.id == round.id {
                     self.showOnlineStatus(outcome.text)
                 }
             }
@@ -2248,7 +2252,32 @@ final class GameScene: SKScene {
     private static let onlineStatusY: CGFloat = 196
     #endif
 
+    private func updateOnlinePlay() {
+        settingsNode.setLeaderboardLink(isOn: Leaderboard.isOn)
+
+        playButton.position.x = Self.playButtonPosition().x - Self.playButtonShift
+        leaderboardButton.position.x = Self.playButtonPosition().x + Self.playButtonShift
+        leaderboardButton.removeFromParent()
+
+        // Behind the settings, the menu is still there, but has no size.
+        if playButton.parent != nil, mainButtons.contains(leaderboardButton) {
+            leaderboardButton.setScale(0)
+            addChild(leaderboardButton)
+        }
+
+        if Leaderboard.isOn {
+            Leaderboard.onMain { $0.prepareRound() }
+        } else {
+            showOnlineStatus(nil)
+            Leaderboard.onMain { $0.turnOff() }
+        }
+    }
+
     private func handleLeaderboardTap() {
+        guard Leaderboard.isOn else {
+            return
+        }
+
         openFromMenu(leaderboardButton, scale: Constants.playButtonScale) { [weak self] in
             self?.showLeaderboard()
         }
@@ -3010,6 +3039,8 @@ final class GameScene: SKScene {
             updateSkyScrolling()
         case .legacySprites:
             updatePipeTextures()
+        case .onlinePlay:
+            updateOnlinePlay()
         #if !os(watchOS)
         case .telemetry:
             if settings[.telemetry] {
@@ -3653,6 +3684,32 @@ final class GameScene: SKScene {
         endgame?.gap(ofPipe: pipe.index, at: time) ??
             pipeMotion?.gap(ofPipe: pipe.index, height: pipe.gapBottom, at: time) ??
             (pipe.gapBottom, pipe.gapBottom + difficulty.gap.height)
+    }
+
+    /// SpriteKit sometimes reports a crash a few frames late. The bird is deep
+    /// in the pipe by then, and `ScoreCheck` and the server don't believe the round.
+    ///
+    /// The pipes of the endgame have other shapes, so those are left to SpriteKit.
+    private var isBirdInPipe: Bool {
+        activePipes.contains { pipe in
+            guard endgame?.pipe(pipe.index) == nil else {
+                return false
+            }
+
+            let gap = gapEdges(of: pipe, at: roundTime)
+
+            // From the middle of the bird to the nearest part of the pipe.
+            let x = max(
+                abs(pipe.node.position.x - bird.position.x) - Course.pipeSize.width / 2,
+                0
+            )
+            let y = min(
+                max(bird.position.y - gap.bottom, 0),
+                max(gap.top - bird.position.y, 0)
+            )
+
+            return hypot(x, y) < Course.birdRadius
+        }
     }
 
     /// Moves the halves of the pipes that don't stay still.

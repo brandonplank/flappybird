@@ -96,8 +96,6 @@ extension Replay {
     private static let heightTolerance: CGFloat = 0.1
     private static let timeTolerance = 0.001
 
-    private static let birdRadius: CGFloat = 15
-
     /// The bird floats this far from the middle before the round, or less.
     private static func startRange(_ style: FlightStyle) -> CGFloat {
         style == .original ? 8 : 37
@@ -277,7 +275,7 @@ extension Replay {
 
             while next < bottoms.count - 1,
                   travelled - Course.distance(toPipe: next, difficulty) >
-                    halfWidth + Self.birdRadius {
+                    halfWidth + Course.birdRadius {
                 next += 1
             }
 
@@ -294,7 +292,7 @@ extension Replay {
 
             let distance = min(hypot(x, y), frame.y - Course.groundTop)
 
-            guard distance >= Self.birdRadius - Self.touchTolerance else {
+            guard distance >= Course.birdRadius - Self.touchTolerance else {
                 return false
             }
         }

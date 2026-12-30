@@ -5113,6 +5113,77 @@
         }
       }
     },
+    "ONLINE\nPLAY" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ONLINE\nPLAY"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JUEGO\nEN LÍNEA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JEU\nEN LIGNE"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ONLINE-\nSPIEL"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JOGO\nONLINE"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIOCO\nONLINE"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ОНЛАЙН-\nИГРА"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンライン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "온라인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线游戏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "線上遊戲"
+          }
+        }
+      }
+    },
     "ORIGINAL" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7310,6 +7381,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示本局用時。"
+          }
+        }
+      }
+    },
+    "Shows the leaderboard and sends your scores if you joined. When off, the game never contacts the leaderboard." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the leaderboard and sends your scores if you joined. When off, the game never contacts the leaderboard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra la clasificación y envía tus puntuaciones si te uniste. Si está desactivado, el juego nunca se conecta a ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche le classement et envoie vos scores si vous participez. Désactivé, le jeu ne s'y connecte jamais."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Rangliste und sendet deine Punkte, wenn du mitmachst. Ausgeschaltet verbindet sich das Spiel nie mit ihr."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra a classificação e envia seus pontos se você entrou. Desligado, o jogo nunca se conecta a ela."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra la classifica e invia i tuoi punti se partecipi. Se è spento, il gioco non si collega mai alla classifica."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает рейтинг и отправляет ваш счёт, если вы участвуете. Если выключено, игра не связывается с рейтингом."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ランキングを表示し、参加中はスコアを送信します。オフにすると、ランキングには一切接続しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "순위표를 표시하고, 참가했다면 점수를 보냅니다. 끄면 순위표에 전혀 연결하지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示排行榜，加入后会发送你的得分。关闭后，游戏不会连接排行榜。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示排行榜，加入後會傳送你的得分。關閉後，遊戲不會連接排行榜。"
           }
         }
       }

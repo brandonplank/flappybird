@@ -17,6 +17,8 @@ enum GameSetting: String, CaseIterable {
     // General
     case sounds = "playSounds"
     case haptics
+    /// Everything in `Leaderboard`.
+    case onlinePlay
     case telemetry
 
     // Look
@@ -56,7 +58,7 @@ enum GameSetting: String, CaseIterable {
 
     var section: Section {
         switch self {
-        case .sounds, .haptics, .telemetry:
+        case .sounds, .haptics, .onlinePlay, .telemetry:
             return .general
         case .newBirds, .randomColors, .adaptiveBackground, .scrollingBackground,
              .legacySprites:
@@ -83,6 +85,7 @@ enum GameSetting: String, CaseIterable {
         case .movingPipes: return localizedLines("MOVING\nPIPES")
         case .legacySprites: return localizedLines("LEGACY\nSPRITES")
         case .saveReplays: return localizedLines("SAVE\nREPLAYS")
+        case .onlinePlay: return localizedLines("ONLINE\nPLAY")
         case .telemetry: return localizedLines("TELEMETRY")
         case .gameSpeed: return localizedLines("GAME\nSPEED")
         case .speedUp: return localizedLines("SPEED UP")
@@ -142,6 +145,11 @@ enum GameSetting: String, CaseIterable {
                     "again. Favorites are never replaced.",
                 ReplayStore.limit
             )
+        case .onlinePlay:
+            return localized(
+                "Shows the leaderboard and sends your scores if you joined. " +
+                    "When off, the game never contacts the leaderboard."
+            )
         case .telemetry:
             return localized(
                 "Sends crash and performance reports to the developer, " +
@@ -178,7 +186,7 @@ enum GameSetting: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .sounds, .newBirds, .haptics, .scrollingBackground, .scorePop, .movingPipes,
-             .saveReplays, .telemetry:
+             .saveReplays, .onlinePlay, .telemetry:
             return true
         case .randomColors, .adaptiveBackground, .physics, .legacySprites,
              .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer, .quickRestart:
@@ -195,6 +203,8 @@ enum GameSetting: String, CaseIterable {
             #else
             return true
             #endif
+        case .onlinePlay:
+            return Leaderboard.isConfigured
         case .telemetry:
             #if os(watchOS)
             return false
