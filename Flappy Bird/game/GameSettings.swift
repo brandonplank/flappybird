@@ -45,6 +45,8 @@ enum GameSetting: String, CaseIterable {
 
     enum Section {
         case general, look, gameplay, challenge
+        /// Has no settings, only names.
+        case credits
 
         var title: String {
             switch self {
@@ -52,6 +54,7 @@ enum GameSetting: String, CaseIterable {
             case .look: return localized("LOOK")
             case .gameplay: return localized("GAMEPLAY")
             case .challenge: return localized("CHALLENGE")
+            case .credits: return localized("CREDITS")
             }
         }
     }

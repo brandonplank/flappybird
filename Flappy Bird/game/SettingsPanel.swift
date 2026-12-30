@@ -9,7 +9,7 @@ import SpriteKit
 
 /// The settings panel. Each section has its own page, as long as its rows. A
 /// watch fills its few rows before going to the next page instead, and only
-/// starts a new one for the challenge settings.
+/// starts a new one for the challenge settings and credits.
 final class SettingsPanel: PixelPanel {
 
     static let backButtonName = "settingsBack"
@@ -42,6 +42,7 @@ final class SettingsPanel: PixelPanel {
         static let toggleX: CGFloat = 66
         static let infoX: CGFloat = 13
         static let infoScale: CGFloat = 1.5
+        static let creditX: CGFloat = 98
         #else
         static let rowsPerPage = 8
         static let controlScale: CGFloat = 1
@@ -58,6 +59,8 @@ final class SettingsPanel: PixelPanel {
         static let toggleX: CGFloat = 57
         static let infoX: CGFloat = -92
         static let infoScale: CGFloat = 1
+        static let creditX: CGFloat = 98
+        static let creditHeadingHeight: CGFloat = 26
 
         static let titleX: CGFloat = -72
         static let previousX: CGFloat = 33
@@ -117,6 +120,17 @@ final class SettingsPanel: PixelPanel {
             )
         } + rows
         #endif
+
+        for role in Credit.Role.allCases {
+            // On a watch, the role is the title of the page.
+            #if !os(watchOS)
+            rows.append(CreditHeadingRow(role: role))
+            #endif
+
+            rows += Credit.all.filter { $0.role == role }.map {
+                CreditRow(credit: $0, x: Layout.creditX)
+            }
+        }
 
         self.rows = rows
         let pages = Self.pages(of: rows)
@@ -184,11 +198,23 @@ final class SettingsPanel: PixelPanel {
 
     private static func startsPage(_ row: PanelRow, after previous: PanelRow) -> Bool {
         #if os(watchOS)
-        return (row.section == .challenge) != (previous.section == .challenge)
+        if let row = row as? CreditRow, let previous = previous as? CreditRow {
+            return row.role != previous.role
+        }
+
+        return row.section != previous.section &&
+            (hasOwnPages(row.section) || hasOwnPages(previous.section))
         #else
         return row.section != previous.section
         #endif
     }
+
+    #if os(watchOS)
+    /// The other sections share theirs.
+    private static func hasOwnPages(_ section: GameSetting.Section?) -> Bool {
+        section == .challenge || section == .credits
+    }
+    #endif
 
     /// How far each row is below the first one on its page.
     private static func rowOffsets(_ rows: [PanelRow], pages: [Int]) -> [CGFloat] {
@@ -209,7 +235,13 @@ final class SettingsPanel: PixelPanel {
     }
 
     private static func height(of row: PanelRow) -> CGFloat {
-        row.lineCount > 1 ? Layout.tallRowHeight : Layout.rowHeight
+        #if !os(watchOS)
+        if row is CreditHeadingRow {
+            return Layout.creditHeadingHeight
+        }
+        #endif
+
+        return row.lineCount > 1 ? Layout.tallRowHeight : Layout.rowHeight
     }
 
     /// Everything that can be chosen with a remote or keyboard.
@@ -366,22 +398,24 @@ final class SettingsPanel: PixelPanel {
         let section = visibleRows.first?.section
         let y = panelHeight / 2 - Layout.headerY
 
-        func add(_ text: String, x: CGFloat, anchorX: CGFloat) {
+        func add(_ text: String, x: CGFloat, anchorX: CGFloat, maxWidth: CGFloat = .infinity) {
             header.addChild(
                 PixelText.makeLabel([text]).then {
                     $0.anchorPoint.x = anchorX
                     $0.position = CGPoint(x: x, y: y)
                     $0.zPosition = 1
+                    $0.setScale(min(maxWidth / $0.size.width, 1))
                 }
             )
         }
 
         #if os(watchOS)
         // The other pages mix sections.
-        versionLabel.isHidden = section == .challenge
+        versionLabel.isHidden = Self.hasOwnPages(section)
 
-        if section == .challenge {
-            add(GameSetting.Section.challenge.title, x: 0, anchorX: 0.5)
+        if let section, Self.hasOwnPages(section) {
+            let role = (visibleRows.first as? CreditRow)?.role
+            add(role?.title ?? section.title, x: 0, anchorX: 0.5, maxWidth: 136)
         }
         #else
         versionLabel.isHidden = page != 0
@@ -439,7 +473,7 @@ final class SettingsPanel: PixelPanel {
     }
 }
 
-/// A row with one thing to tap.
+/// A row, usually with one thing to tap.
 private class PanelRow: SKNode {
 
     /// Invisible, and a little bigger than the control it covers.
@@ -500,6 +534,97 @@ private final class LinkRow: PanelRow {
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+}
+
+/// Someone who worked on the game.
+private struct Credit {
+    let name: String
+    var username: String?
+    let role: Role
+
+    enum Role: CaseIterable {
+        case developer, contributor, tester
+
+        var title: String {
+            switch self {
+            case .developer: return localized("PRIMARY DEVS")
+            case .contributor: return localized("CONTRIBUTORS")
+            case .tester: return localized("TESTER")
+            }
+        }
+    }
+
+    static let all = [
+        Credit(name: "Brandon Plank", username: "freehelpdesk", role: .developer),
+        Credit(name: "ThatcherDev", role: .developer),
+        Credit(name: "Dino Budimilić", username: "budidino", role: .contributor),
+        Credit(name: "Amelia", username: "elihwyma", role: .contributor),
+        Credit(name: "Jannes", username: "thing_on_a_string", role: .tester)
+    ]
+}
+
+#if !os(watchOS)
+/// What the people below it did.
+private final class CreditHeadingRow: PanelRow {
+
+    init(role: Credit.Role) {
+        super.init(lineCount: 1, touchSize: .zero, touchX: 0, buttonName: "")
+        touchBox.removeFromParent()
+
+        addChild(
+            PixelText.makeLabel([role.title]).then {
+                $0.anchorPoint.x = 0.5
+            }
+        )
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var buttons: [SKNode] { [] }
+
+    override var section: GameSetting.Section? { .credits }
+}
+#endif
+
+/// A name, with the username below it. There's nothing to tap.
+private final class CreditRow: PanelRow {
+
+    let role: Credit.Role
+
+    /// - Parameter x: How far left of the center the text starts.
+    init(credit: Credit, x: CGFloat) {
+        role = credit.role
+        super.init(lineCount: 2, touchSize: .zero, touchX: 0, buttonName: "")
+        touchBox.removeFromParent()
+
+        let nameY: CGFloat = credit.username == nil ? 0 : 7
+        add(credit.name, at: CGPoint(x: -x, y: nameY), style: .dark)
+        credit.username.map { add($0, at: CGPoint(x: -x, y: -7)) }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var buttons: [SKNode] { [] }
+
+    override var section: GameSetting.Section? { .credits }
+
+    override func buttonName(atX x: CGFloat) -> String? { nil }
+
+    private func add(
+        _ text: String,
+        at position: CGPoint,
+        style: PixelText.Style = .panel
+    ) {
+        addChild(
+            PixelText.makeLabel([text], style: style).then {
+                $0.position = position
+            }
+        )
     }
 }
 
