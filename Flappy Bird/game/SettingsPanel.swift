@@ -358,8 +358,8 @@ private final class LinkRow: PanelRow {
         let text = PixelText.makeLabel(label)
         text.position.x = labelX
 
-        let icon = SKSpriteNode.pixelArt("smallresume")
-        icon.size *= 2.5
+        let icon = PixelButton(.resume)
+        icon.setScale(2.5)
         icon.position.x = iconX
 
         [text, icon].forEach(addChild)

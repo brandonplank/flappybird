@@ -30,13 +30,13 @@ final class ReplayControls: SKNode {
     private(set) var isReplayPaused = false
     private(set) var replaySpeed = 1.0
 
-    private let restartButton = SKSpriteNode.pixelArt("smallrestart").then {
+    private let restartButton = PixelButton(.rewind).then {
         $0.name = ReplayControls.restartButtonName
         $0.setScale(Layout.smallScale)
         $0.position.x = -Layout.spacing
     }
 
-    private let pauseButton = SKSpriteNode.pixelArt("smallpause").then {
+    private let pauseButton = PixelButton(.pause).then {
         $0.name = ReplayControls.pauseButtonName
         $0.setScale(Layout.smallScale)
         $0.position.x = Layout.spacing
@@ -66,8 +66,7 @@ final class ReplayControls: SKNode {
 
     func setPaused(_ isPaused: Bool) {
         isReplayPaused = isPaused
-        pauseButton.texture = SKSpriteNode
-            .pixelArt(isPaused ? "smallresume" : "smallpause").texture
+        pauseButton.icon = isPaused ? .resume : .pause
     }
 
     func nextSpeed() {

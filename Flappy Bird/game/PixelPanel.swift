@@ -62,11 +62,15 @@ class PixelPanel: SKNode {
 
 extension SKSpriteNode {
     static func pixelArt(_ name: String) -> SKSpriteNode {
-        SKSpriteNode(
-            texture: Assets.shared.sprites.textureNamed(name).then {
-                $0.filteringMode = .nearest
-            }
-        )
+        SKSpriteNode(texture: .pixelArt(name))
+    }
+}
+
+extension SKTexture {
+    static func pixelArt(_ name: String) -> SKTexture {
+        Assets.shared.sprites.textureNamed(name).then {
+            $0.filteringMode = .nearest
+        }
     }
 }
 

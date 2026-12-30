@@ -28,24 +28,27 @@ final class PauseMenu: SKNode {
         spacing: CGFloat
     ) {
         func makeButton(
-            _ image: String,
+            _ icon: PixelButton.Icon,
             named name: String,
             at position: CGPoint,
             scale: CGFloat
         ) -> SKSpriteNode {
-            SKSpriteNode.pixelArt(image).then {
+            #if os(watchOS)
+            // All as large as the play button.
+            let size: CGSize? = PixelButton.Background.large.size
+            #else
+            let size: CGSize? = nil
+            #endif
+
+            return PixelButton(icon, size: size).then {
                 $0.name = name
-                #if os(watchOS)
-                // All as large as the play button.
-                $0.size = Assets.shared.sprites.textureNamed("flappyplay").size()
-                #endif
                 $0.position = position
                 $0.setScale(scale)
             }
         }
 
         let resume = makeButton(
-            "flappyplay",
+            .play,
             named: Self.resumeButtonName,
             at: resumePosition,
             scale: resumeScale
@@ -62,10 +65,10 @@ final class PauseMenu: SKNode {
         let positions = [-1, 0, 1].map { CGPoint(x: $0 * spacing, y: rowY) }
         #endif
 
-        let others = [
-            ("restart", Self.restartButtonName),
-            ("home", Self.homeButtonName),
-            ("settings", Self.settingsButtonName)
+        let others: [(PixelButton.Icon, String)] = [
+            (.restart, Self.restartButtonName),
+            (.home, Self.homeButtonName),
+            (.settings, Self.settingsButtonName)
         ]
 
         buttons = [resume] + zip(others, positions).map {

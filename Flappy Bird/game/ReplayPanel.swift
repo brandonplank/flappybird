@@ -256,19 +256,20 @@ final class ReplayPanel: PixelPanel {
         )
 
         if isPending {
-            addIcon("smallclose", x: Layout.favoriteX, y: y)
-            addIcon("smallconfirm", x: Layout.deleteX, y: y)
+            addIcon(.close, x: Layout.favoriteX, y: y)
+            addIcon(.confirm, x: Layout.deleteX, y: y)
         } else {
             if let playX = Layout.playX {
-                addIcon("smallresume", x: playX, y: y)
+                addIcon(.resume, x: playX, y: y)
             }
 
             addIcon(
-                replay.isFavorite ? "smallstar-on" : "smallstar",
+                .star,
+                tint: replay.isFavorite ? PixelButton.starOnColor : PixelButton.starOffColor,
                 x: Layout.favoriteX,
                 y: y
             )
-            addIcon("smalltrash", x: Layout.deleteX, y: y)
+            addIcon(.trash, x: Layout.deleteX, y: y)
         }
 
         // The rest of the row, left of the last two buttons, plays.
@@ -339,10 +340,15 @@ final class ReplayPanel: PixelPanel {
         )
     }
 
-    private func addIcon(_ name: String, x: CGFloat, y: CGFloat) {
+    private func addIcon(
+        _ icon: PixelButton.Icon,
+        tint: SKColor? = nil,
+        x: CGFloat,
+        y: CGFloat
+    ) {
         content.addChild(
-            SKSpriteNode.pixelArt(name).then {
-                $0.size *= Layout.iconScale
+            PixelButton(icon, tint: tint).then {
+                $0.setScale(Layout.iconScale)
                 $0.position = CGPoint(x: x, y: y)
                 $0.zPosition = 1
             }

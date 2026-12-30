@@ -293,7 +293,7 @@ final class GameScene: SKScene {
     /// Whether the developer menu changed any of this round.
     private var isDevRound = false
 
-    private lazy var devButton = SKSpriteNode.pixelArt("dev").then {
+    private lazy var devButton = PixelButton(.dev).then {
         $0.name = DevPanel.openButtonName
         $0.setScale(Constants.pauseButtonScale)
         // Above the pause overlay, below the panels, which cover the corner on
@@ -319,15 +319,6 @@ final class GameScene: SKScene {
         shared.height
     }
 
-    // These remain static because other project files may reference them.
-    static let settingsButtonTexture =
-        Assets.shared.sprites.textureNamed("settings")
-
-    static let githubButtonTexture =
-        Assets.shared.sprites.textureNamed("github")
-    
-    static let smallPauseButtonTexture =
-        Assets.shared.sprites.textureNamed("smallpause")
     
 
     static var hitButton = true
@@ -391,37 +382,23 @@ final class GameScene: SKScene {
 
     // MARK: Textures
 
-    // For the pipes' size. `themedTexture` has what is drawn.
-    private let pipeTextureUp =
-        Assets.shared.sprites.textureNamed("PipeUp")
+    // All pipes are the same size. The upper ones are drawn upside down.
+    private let pipeTexture =
+        Assets.shared.sprites.textureNamed("pipe")
 
-    private let pipeTextureDown =
-        Assets.shared.sprites.textureNamed("PipeDown")
+    /// In the style of the original game.
+    private let legacyPipeTexture = SKTexture.pixelArt("legacy-pipe")
 
-    /// The sprites that have a version in the style of the original game, named
-    /// "legacy-" and the usual name. It must be the same size as the usual one.
-    private static let legacySprites: Set = ["PipeUp", "PipeDown"]
+    /// For the last pipe of the endgame.
+    private let bossPipeTexture = SKTexture.pixelArt("brown-pipe")
 
-    private func themedTexture(_ name: String) -> SKTexture {
-        guard settings[.legacySprites], Self.legacySprites.contains(name) else {
-            return Assets.shared.sprites.textureNamed(name)
+    private func pipeTexture(at index: Int) -> SKTexture {
+        if endgame != nil, index == Endgame.bossPipe {
+            return bossPipeTexture
         }
 
-        return Assets.shared.sprites.textureNamed("legacy-\(name)").then {
-            $0.filteringMode = .nearest
-        }
+        return settings[.legacySprites] ? legacyPipeTexture : pipeTexture
     }
-
-    // The last pipe of the endgame. The same size as the usual ones.
-    private let bossPipeUp =
-        Assets.shared.sprites.textureNamed("brown-PipeUp").then {
-            $0.filteringMode = .nearest
-        }
-
-    private let bossPipeDown =
-        Assets.shared.sprites.textureNamed("brown-PipeDown").then {
-            $0.filteringMode = .nearest
-        }
 
     private let groundTexture =
         Assets.shared.sprites.textureNamed("land")
@@ -437,9 +414,6 @@ final class GameScene: SKScene {
 
     private let tapTapTexture =
         Assets.shared.sprites.textureNamed("taptap")
-
-    private let playButtonTexture =
-        Assets.shared.sprites.textureNamed("flappyplay")
 
     private let dayTexture =
         Assets.shared.sprites.textureNamed("day-sky")
@@ -469,11 +443,11 @@ final class GameScene: SKScene {
     private lazy var pauseOverlay = makePauseOverlay()
 
     private lazy var replaysButton = makeMenuButton(
-        "replays",
+        .replays,
         named: SettingsPanel.replaysButtonName
     )
     private lazy var statsButton = makeMenuButton(
-        "stats",
+        .stats,
         named: SettingsPanel.statsButtonName
     )
     private lazy var exitReplayButton = makeExitReplayButton()
@@ -565,26 +539,22 @@ final class GameScene: SKScene {
         #endif
     }
 
-    private static var settingsButton =
-        SKSpriteNode(
-            texture: settingsButtonTexture.then {
-                $0.filteringMode = .nearest
-            }
-        ).then {
+    private static var settingsButton: PixelButton = {
+        #if os(watchOS)
+        // Side by side with the play button, so match its size.
+        let size: CGSize? = PixelButton.Background.large.size
+        #else
+        let size: CGSize? = nil
+        #endif
+
+        return PixelButton(.settings, size: size).then {
             $0.name = "settings"
-            #if os(watchOS)
-            // Side by side with the play button, so match its size.
-            $0.size = Assets.shared.sprites.textureNamed("flappyplay").size()
-            #endif
             $0.setScale(Constants.settingsButtonScale)
         }
+    }()
 
     private static var githubButton =
-        SKSpriteNode(
-            texture: githubButtonTexture.then {
-                $0.filteringMode = .nearest
-            }
-        ).then {
+        PixelButton(.github).then {
             $0.name = "github"
             $0.setScale(Constants.settingsButtonScale)
         }
@@ -663,7 +633,7 @@ final class GameScene: SKScene {
     private func configureWorld() {
         // Draw these now, not in the middle of a round.
         SKTexture.preload(
-            [bossPipeUp, bossPipeDown],
+            [bossPipeTexture],
             withCompletionHandler: {}
         )
 
@@ -806,11 +776,7 @@ final class GameScene: SKScene {
     }
 
     private func makePlayButton() -> SKSpriteNode {
-        SKSpriteNode(
-            texture: playButtonTexture.then {
-                $0.filteringMode = .nearest
-            }
-        ).then {
+        PixelButton(.play).then {
             $0.name = "play"
             $0.setScale(Constants.playButtonScale)
             $0.position = Self.playButtonPosition()
@@ -886,11 +852,11 @@ final class GameScene: SKScene {
 
         // The button's position is its center.
         let buttonHalfWidth =
-            Self.smallPauseButtonTexture.size().width *
+            PixelButton.Background.small.size.width *
             Constants.pauseButtonScale / 2
 
         let buttonHalfHeight =
-            Self.smallPauseButtonTexture.size().height *
+            PixelButton.Background.small.size.height *
             Constants.pauseButtonScale / 2
 
         let margin = Constants.pauseButtonMargin
@@ -902,11 +868,7 @@ final class GameScene: SKScene {
     }
 
     private func makePauseButton() -> SKSpriteNode {
-        SKSpriteNode(
-            texture: Self.smallPauseButtonTexture.then {
-                $0.filteringMode = .nearest
-            }
-        ).then {
+        PixelButton(.pause).then {
             $0.name = "pause"
             #if os(tvOS)
             // Nothing can point at it: Play/Pause on the remote does this.
@@ -942,8 +904,8 @@ final class GameScene: SKScene {
         }
     }
 
-    private func makeMenuButton(_ image: String, named name: String) -> SKSpriteNode {
-        SKSpriteNode.pixelArt(image).then {
+    private func makeMenuButton(_ icon: PixelButton.Icon, named name: String) -> SKSpriteNode {
+        PixelButton(icon).then {
             $0.name = name
             $0.setScale(Constants.settingsButtonScale)
         }
@@ -962,7 +924,7 @@ final class GameScene: SKScene {
     }
 
     private func makeExitReplayButton() -> SKSpriteNode {
-        SKSpriteNode.pixelArt("smallclose").then {
+        PixelButton(.close).then {
             $0.name = "exitReplay"
             $0.zPosition = GameZPosition.resultText + 5
             $0.setScale(Constants.pauseButtonScale)
@@ -2386,7 +2348,7 @@ final class GameScene: SKScene {
                     pipe.startX - travelled(at: roundTime + $0) - birdStartX
                 },
                 halfWidth: endgame?.halfWidth(ofPipe: pipe.index) ??
-                    pipeTextureUp.width * Constants.pipeScale / 2,
+                    pipeTexture.width * Constants.pipeScale / 2,
                 edges: { [unowned self, roundTime] in
                     gapEdges(of: pipe, at: roundTime + $0)
                 }
@@ -2450,7 +2412,7 @@ final class GameScene: SKScene {
 
         // Lines up the text, not its center, with the edge.
         return CGPoint(
-            x: corner.x + Self.smallPauseButtonTexture.size().width *
+            x: corner.x + PixelButton.Background.small.size.width *
                 Constants.pauseButtonScale / 2,
             // The developer button has the corner.
             y: corner.y - (DevOptions.isAvailable ? devButton.height / 2 + 15 : 0)
@@ -2917,14 +2879,14 @@ final class GameScene: SKScene {
 
     /// How far a pipe's sprites can stick out to either side.
     private func pipeReach(_ index: Int) -> CGFloat {
-        let pipeWidth = pipeTextureUp.width * Constants.pipeScale
+        let pipeWidth = pipeTexture.width * Constants.pipeScale
 
         guard let tilt = endgame?.pipe(index)?.tilt, tilt != 0 else {
             return pipeWidth
         }
 
         return pipeWidth * 2 +
-            pipeTextureUp.height * Constants.pipeScale * abs(sin(tilt))
+            pipeTexture.height * Constants.pipeScale * abs(sin(tilt))
     }
 
     /// How far up the lower half of a pipe can be placed.
@@ -2935,12 +2897,12 @@ final class GameScene: SKScene {
 
     private func gapBottom(pipeY: CGFloat) -> CGFloat {
         Constants.pipeGroupY + pipeY +
-            pipeTextureUp.height * Constants.pipeScale / 2
+            pipeTexture.height * Constants.pipeScale / 2
     }
 
     private func makePipeMotion(seed: UInt64, firstMovingPipe: Int) -> PipeMotion {
         let lastStillX = distance(toPipe: firstMovingPipe - 1)
-        let pipeWidth = pipeTextureUp.width * Constants.pipeScale
+        let pipeWidth = pipeTexture.width * Constants.pipeScale
 
         return PipeMotion(
             seed: seed,
@@ -2963,7 +2925,7 @@ final class GameScene: SKScene {
             seed: seed,
             heights: gapHeights,
             gapHeight: Constants.verticalPipeGap,
-            pipeHalfWidth: pipeTextureUp.width * Constants.pipeScale / 2,
+            pipeHalfWidth: pipeTexture.width * Constants.pipeScale / 2,
             pipeSpeed: Constants.pipeSpeed,
             pipeSpacing: Constants.pipeSpacing,
             startDistance: Constants.firstPipeDistance,
@@ -3009,7 +2971,7 @@ final class GameScene: SKScene {
         }
 
         let gap = gapEdges(of: pipe, at: time)
-        let halfHeight = pipeTextureUp.height * Constants.pipeScale / 2
+        let halfHeight = pipeTexture.height * Constants.pipeScale / 2
 
         pipe.up.position.y = gap.bottom - halfHeight - Constants.pipeGroupY
         pipe.down.position.y = gap.top + halfHeight - Constants.pipeGroupY
@@ -3132,16 +3094,16 @@ final class GameScene: SKScene {
         let y = CGFloat(pipeRandom.nextInt(in: pipeYRange))
 
         let pipeDown = makePipe(
-            named: "PipeDown",
+            isUpper: true,
             position: CGPoint(
                 x: 0,
-                y: y + pipeTextureDown.height * 2 +
+                y: y + pipeTexture.height * 2 +
                     Constants.verticalPipeGap
             )
         )
 
         let pipeUp = makePipe(
-            named: "PipeUp",
+            isUpper: false,
             position: CGPoint(
                 x: 0,
                 y: y
@@ -3173,11 +3135,6 @@ final class GameScene: SKScene {
             pipeUp.position = CGPoint(x: -offset.x, y: center - offset.y)
             [pipeDown, pipeUp].forEach { $0.zRotation = shape.tilt }
 
-            if pipeCount == Endgame.bossPipe {
-                pipeDown.texture = bossPipeDown
-                pipeUp.texture = bossPipeUp
-            }
-
             pipeEnemy = shape.pipeEnemy.map { makePipeEnemy(isUpper: $0 == .upper) }
             pipeEnemy.map(pipeGroup.addChild)
         }
@@ -3198,21 +3155,30 @@ final class GameScene: SKScene {
 
     /// Restyles the pipes left on screen after a round.
     private func updatePipeTextures() {
-        for pipe in activePipes where endgame == nil || pipe.index != Endgame.bossPipe {
-            for case let sprite as SKSpriteNode in pipe.node.children {
-                sprite.texture = sprite.name.map(themedTexture)
+        for pipe in activePipes {
+            for case let art as SKSpriteNode in pipe.up.children + pipe.down.children {
+                art.texture = pipeTexture(at: pipe.index)
             }
         }
     }
 
+    /// A box to run into, with the drawing inside. Only the drawing is flipped,
+    /// because physics bodies don't like negative scales.
     private func makePipe(
-        named name: String,
+        isUpper: Bool,
         position: CGPoint
     ) -> SKSpriteNode {
-        SKSpriteNode(texture: themedTexture(name)).then {
-            $0.name = name
+        let art = SKSpriteNode(texture: pipeTexture(at: pipeCount)).then {
             $0.setScale(Constants.pipeScale)
+            $0.yScale *= isUpper ? -1 : 1
+        }
+
+        return SKSpriteNode(
+            color: .clear,
+            size: pipeTexture.size() * Constants.pipeScale
+        ).then {
             $0.position = position
+            $0.addChild(art)
 
             $0.physicsBody = SKPhysicsBody(
                 rectangleOf: $0.size
@@ -3230,7 +3196,7 @@ final class GameScene: SKScene {
             // of the pipe. The bird must fully clear the pipe
             // before it can trigger the score.
             $0.position = CGPoint(
-                x: pipeTextureDown.width + bird.width / 2 + 2,
+                x: pipeTexture.width + bird.width / 2 + 2,
                 y: height / 2 + 400
             )
 
