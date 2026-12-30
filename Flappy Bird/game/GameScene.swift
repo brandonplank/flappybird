@@ -1472,6 +1472,11 @@ final class GameScene: SKScene {
             return
         }
 
+        if let option = name.flatMap({ leaderboardPanel?.filterOption(buttonName: $0) }) {
+            changeLeaderboard { $0.changeFilter(option) }
+            return
+        }
+
         switch name {
         case LeaderboardPanel.openButtonName:
             handleLeaderboardTap()
@@ -1479,11 +1484,11 @@ final class GameScene: SKScene {
         case LeaderboardPanel.backButtonName:
             handleLeaderboardBack()
 
-        case LeaderboardPanel.previousBoardButtonName:
-            changeLeaderboard { $0.changeBoard(by: -1) }
+        case LeaderboardPanel.filtersButtonName:
+            changeLeaderboard { $0.showFilters() }
 
-        case LeaderboardPanel.nextBoardButtonName:
-            changeLeaderboard { $0.changeBoard(by: 1) }
+        case LeaderboardPanel.resetButtonName:
+            changeLeaderboard { $0.resetFilters() }
 
         case LeaderboardPanel.windowButtonName:
             changeLeaderboard { $0.showNextWindow() }
@@ -2295,13 +2300,8 @@ final class GameScene: SKScene {
         }
     }
 
-    /// Starts with the board for the last round, or for the settings.
     private func showLeaderboard() {
-        let id = isGameOver
-            ? Leaderboard.Board.id(flightStyle, scoreCategory, difficulty)
-            : Leaderboard.Board.id(settings.flightStyle, .still, settings.difficulty)
-
-        let panel = LeaderboardPanel(ownBoardID: id)
+        let panel = LeaderboardPanel()
         panel.zPosition = settingsNode.zPosition
         panel.position = panelPosition
         panel.position.y -= max(panel.panelHeight - Constants.centeredPanelHeight, 0) *
@@ -2315,6 +2315,11 @@ final class GameScene: SKScene {
 
     private func handleLeaderboardBack() {
         guard isLeaderboardOpen, !Self.hitButton else {
+            return
+        }
+
+        guard leaderboardPanel?.isShowingFilters != true else {
+            changeLeaderboard { $0.hideFilters() }
             return
         }
 

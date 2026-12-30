@@ -95,8 +95,8 @@ impl Server {
         self.ask(player, "POST", &format!("/v1/rounds/{round}/score"), &replay).await
     }
 
-    async fn ranking(&self, player: &Player, board: &str) -> Vec<String> {
-        let (status, answer) = self.ask(player, "GET", &format!("/v1/boards/{board}"), b"").await;
+    async fn ranking(&self, player: &Player, filter: &str) -> Vec<String> {
+        let (status, answer) = self.ask(player, "GET", &format!("/v1/scores?{filter}"), b"").await;
         assert_eq!(status, 200, "{answer}");
         let entries = answer["entries"].as_array().unwrap();
         entries.iter().map(|entry| entry["name"].as_str().unwrap().to_owned()).collect()
@@ -153,7 +153,7 @@ fn code(answer: &(u16, Value)) -> (u16, &str) {
     (answer.0, answer.1["error"].as_str().unwrap_or(""))
 }
 
-const ORIGINAL: &str = "original-still-1-normal-normal";
+const ORIGINAL: &str = "physics=original&pipes=still&speed=1&speed_up=off&gap=normal&spacing=normal";
 
 #[tokio::test]
 async fn ranks_real_rounds() {
@@ -163,20 +163,32 @@ async fn ranks_real_rounds() {
     let (status, answer) = server.submit(&ann, "original").await;
     assert_eq!((status, &answer["status"], &answer["rank"]), (200, &json!("live"), &json!(1)));
 
-    for (name, board) in [
-        ("classic", "classic-still-1-normal-normal"),
-        ("legacy-fast", "legacy-still-2up-wide-normal"),
-        ("original-moving", "original-moving-2up-wide-far"),
+    for (name, mode, filter) in [
+        ("classic", "classic-still-1-normal-normal", "physics=classic"),
+        ("legacy-fast", "legacy-still-2up-wide-normal", "speed_up=on&pipes=still"),
+        ("original-moving", "original-moving-2up-wide-far", "gap=wide&spacing=far"),
     ] {
         let (status, answer) = server.submit(&bob, name).await;
-        assert_eq!((status, &answer["board"]), (200, &json!(board)));
-        assert_eq!(server.ranking(&ann, board).await, ["BOB"]);
+        assert_eq!((status, &answer["mode"]), (200, &json!(mode)));
+        let path = format!("/v1/scores?{filter}");
+        let (_, answer) = server.ask(&bob, "GET", &path, b"").await;
+        assert_eq!((&answer["you"]["rank"], &answer["you"]["mode"]), (&json!(1), &json!(mode)));
     }
 
+    // Everyone once, with the best of all modes.
+    let (_, answer) = server.ask(&ann, "GET", "/v1/scores", b"").await;
+    let entries = answer["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 2);
+    assert_eq!((&entries[0]["name"], &answer["you"]["rank"]), (&json!("BOB"), &json!(2)));
+    assert_eq!(entries[0]["mode"], "original-moving-2up-wide-far");
+
     assert_eq!(server.ranking(&bob, ORIGINAL).await, ["ANN"]);
-    let path = format!("/v1/boards/{ORIGINAL}?window=day");
+    assert!(server.ranking(&bob, "gap=narrow").await.is_empty());
+    let path = format!("/v1/scores?{ORIGINAL}&window=day&limit=1");
     assert_eq!(server.ask(&ann, "GET", &path, b"").await.1["you"]["rank"], 1);
-    assert_eq!(server.ask(&ann, "GET", "/v1/boards/nonsense", b"").await.0, 404);
+    for path in ["/v1/scores?gap=huge", "/v1/scores?window=year"] {
+        assert_eq!(code(&server.ask(&ann, "GET", path, b"").await), (400, "unknown_filter"));
+    }
 
     // Someone else can't send the same round as theirs.
     assert_eq!(code(&server.submit(&bob, "original").await), (422, "refused"));
@@ -255,7 +267,7 @@ async fn only_lets_official_builds_in() {
 
     // Changed on the way.
     let mut request = signed(&ann, "GET", "/v1/me", b"", KEY, now(), &db::random_hex(16));
-    *request.uri_mut() = "/v1/boards".parse().unwrap();
+    *request.uri_mut() = "/v1/scores".parse().unwrap();
     assert_eq!(code(&send(request).await), (401, "not_official"));
 
     // As someone else.
@@ -402,7 +414,7 @@ async fn checks_names() {
 }
 
 #[tokio::test]
-async fn shows_the_boards_to_anyone() {
+async fn shows_the_leaderboard_to_anyone() {
     let server = Server::new(300);
     let ann = server.join("Ann", 1).await;
     server.submit(&ann, "original").await;
@@ -414,27 +426,26 @@ async fn shows_the_boards_to_anyone() {
     };
 
     assert_eq!(look("/".into()).await.0, 200);
-    assert!(look("/public/boards".into()).await.1["boards"].is_array());
-    let (status, answer) = look(format!("/public/boards/{ORIGINAL}?window=week")).await;
+    let (status, answer) = look(format!("/public/scores?{ORIGINAL}&window=week")).await;
     assert_eq!((status, &answer["entries"][0]["name"]), (200, &json!("ANN")));
 
     // Nothing that isn't on the page.
     assert!(!answer.to_string().contains(&ann.id));
-    assert_eq!(look("/public/boards/nonsense".into()).await.0, 404);
+    assert_eq!(look("/public/scores?speed=9".into()).await.0, 400);
 
     // Banned players aren't there either.
     let moderator = server.hire("Mo", Role::Moderator);
     let ban = json!({ "reason": "a bot", "days": 7 });
     server.staff(&moderator, "POST", &format!("players/{}/ban", ann.id), ban).await;
-    let (_, answer) = look(format!("/public/boards/{ORIGINAL}")).await;
+    let (_, answer) = look(format!("/public/scores?{ORIGINAL}")).await;
     assert_eq!(answer["entries"], json!([]));
 
     // Only looking, and not without end.
     assert_eq!(look("/v1/rounds".into()).await.0, 401);
-    assert_eq!(look(format!("/v1/boards/{ORIGINAL}")).await.0, 401);
+    assert_eq!(look(format!("/v1/scores?{ORIGINAL}")).await.0, 401);
     let mut status = 200;
     for _ in 0..60 {
-        status = look("/public/boards".into()).await.0;
+        status = look("/public/scores".into()).await.0;
     }
     assert_eq!(status, 429);
 }

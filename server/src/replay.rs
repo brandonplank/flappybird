@@ -3,7 +3,7 @@
 //! This is `ScoreCheck.swift` with less trust: whatever the app would only leave
 //! without a check mark is refused here.
 
-use crate::board::Board;
+use crate::mode::Mode;
 use crate::game::*;
 use crate::plist::{self, Value};
 use base64::{Engine, prelude::BASE64_STANDARD};
@@ -172,8 +172,8 @@ impl Replay {
         })
     }
 
-    pub fn board(&self) -> Board {
-        Board::of(self.physics, self.difficulty, self.first_moving_pipe, self.score)
+    pub fn mode(&self) -> Mode {
+        Mode::of(self.physics, self.difficulty, self.first_moving_pipe, self.score)
     }
 
     /// Two bytes each for the time since the last one, the height and the tilt.
@@ -469,7 +469,7 @@ mod tests {
 
     #[test]
     fn accepts_rounds_from_the_app() {
-        for (name, score, board) in [
+        for (name, score, mode) in [
             ("original", 9, "original-still-1-normal-normal"),
             ("original-2x-narrow", 16, "original-still-2-narrow-normal"),
             ("original-moving", 219, "original-moving-2up-wide-far"),
@@ -479,7 +479,7 @@ mod tests {
         ] {
             let replay = fixture(name);
             assert_eq!(replay.check(KEY), Ok(()), "{name}");
-            assert_eq!((replay.score, replay.board().id().as_str()), (score, board));
+            assert_eq!((replay.score, replay.mode().id().as_str()), (score, mode));
             assert!(replay.fastest_flaps() < 8, "{name}: {}", replay.fastest_flaps());
         }
     }
@@ -551,7 +551,7 @@ mod tests {
                 {
                     assert_eq!(replay.score, original.score);
                     assert_eq!(replay.seed, original.seed);
-                    assert_eq!(replay.board(), original.board());
+                    assert_eq!(replay.mode(), original.mode());
                 }
             }
         }

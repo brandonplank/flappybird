@@ -200,42 +200,143 @@ final class Leaderboard {
         }
     }
 
-    // MARK: Boards
+    // MARK: Ranking
 
-    struct Board: Equatable {
-        let id: String
-        /// One or two lines.
-        let title: [String]
+    /// What a score was played with. See `src/mode.rs` on the server.
+    struct Mode: Equatable {
+        let style: FlightStyle
+        /// Whether the round got to the moving pipes.
+        let hasMovingPipes: Bool
+        let difficulty: Difficulty
 
-        /// See `src/board.rs` on the server.
-        static func id(_ style: FlightStyle, _ category: ScoreCategory, _ difficulty: Difficulty) -> String {
-            [
-                style.rawValue,
-                category == .moving ? "moving" : "still",
-                difficulty.speed.rawValue + (difficulty.speedsUp ? "up" : ""),
-                difficulty.gap.rawValue,
-                difficulty.spacing.rawValue
-            ].joined(separator: "-")
+        /// - Parameter id: Such as `legacy-moving-1.25up-narrow-close`.
+        init?(id: String) {
+            let parts = id.split(separator: "-").map(String.init)
+
+            guard parts.count == 5,
+                  let style = FlightStyle(rawValue: parts[0]),
+                  let speed = GameSpeed(rawValue: parts[2].replacingOccurrences(of: "up", with: "")),
+                  let gap = PipeGap(rawValue: parts[3]),
+                  let spacing = PipeSpacing(rawValue: parts[4]) else {
+                return nil
+            }
+
+            self.style = style
+            hasMovingPipes = parts[1] == "moving"
+            difficulty = Difficulty(
+                speed: speed,
+                speedsUp: parts[2].hasSuffix("up"),
+                gap: gap,
+                spacing: spacing
+            )
         }
 
-        /// - Parameter name: What the settings are called. Nil if they are only
-        ///   known from the player.
-        init(id: String, name: String?, group: String?) {
-            let style = id.split(separator: "-").first.flatMap {
-                FlightStyle(rawValue: String($0))
-            }
-            let detail: String
+        /// The physics, and everything that isn't normal.
+        var tags: [String] {
+            let speed: String?
 
-            switch group {
-            case "standard": detail = localized("STANDARD")
-            case "moving": detail = localizedLines("MOVING\nPIPES").joined(separator: " ")
-            default: detail = localized(name?.uppercased() ?? "YOUR SETTINGS")
+            // With a plus if it gets faster.
+            switch (difficulty.speed, difficulty.speedsUp) {
+            case (.normal, false): speed = nil
+            case (.normal, true): speed = GameSetting.speedUp.label.joined(separator: " ")
+            case (let start, let speedsUp): speed = start.label + (speedsUp ? "+" : "")
             }
 
-            self.id = id
-            title = [style?.label, detail].compactMap { $0 }
+            return [
+                style.label,
+                hasMovingPipes ? localized("MOVING") : nil,
+                speed,
+                difficulty.gap == .normal ? nil : difficulty.gap.label,
+                difficulty.spacing == .normal ? nil : difficulty.spacing.label
+            ].compactMap { $0 }
         }
     }
+
+    /// Which scores to show. Nil stands for any.
+    struct Filter: Equatable {
+        var style: FlightStyle?
+        var hasMovingPipes: Bool?
+        var speed: GameSpeed?
+        var speedsUp: Bool?
+        var gap: PipeGap?
+        var spacing: PipeSpacing?
+
+        enum Option: String, CaseIterable {
+            case style, movingPipes, speed, speedUp, gap, spacing
+
+            var label: String {
+                let setting: GameSetting
+
+                switch self {
+                case .style: setting = .physics
+                case .movingPipes: setting = .movingPipes
+                case .speed: setting = .gameSpeed
+                case .speedUp: setting = .speedUp
+                case .gap: setting = .pipeGap
+                case .spacing: setting = .pipeSpacing
+                }
+
+                return setting.label.joined(separator: " ")
+            }
+        }
+
+        /// Nil if it's any.
+        func value(of option: Option) -> String? {
+            func text(_ isOn: Bool?) -> String? {
+                isOn.map { localized($0 ? "YES" : "NO") }
+            }
+
+            switch option {
+            case .style: return style?.label
+            case .movingPipes: return text(hasMovingPipes)
+            case .speed: return speed?.label
+            case .speedUp: return text(speedsUp)
+            case .gap: return gap?.label
+            case .spacing: return spacing?.label
+            }
+        }
+
+        var count: Int {
+            Option.allCases.filter { value(of: $0) != nil }.count
+        }
+
+        /// Goes to the next value, and from the last one back to any.
+        mutating func change(_ option: Option) {
+            func next<Choice: SettingChoice>(_ choice: inout Choice?) {
+                let all = Array(Choice.allCases)
+                let index = choice.flatMap(all.firstIndex).map { $0 + 1 } ?? 0
+                choice = index < all.count ? all[index] : nil
+            }
+
+            func next(_ isOn: inout Bool?) {
+                isOn = isOn == nil ? true : isOn == true ? false : nil
+            }
+
+            switch option {
+            case .style: next(&style)
+            case .movingPipes: next(&hasMovingPipes)
+            case .speed: next(&speed)
+            case .speedUp: next(&speedsUp)
+            case .gap: next(&gap)
+            case .spacing: next(&spacing)
+            }
+        }
+
+        fileprivate var query: String {
+            [
+                ("physics", style?.rawValue),
+                ("pipes", hasMovingPipes.map { $0 ? "moving" : "still" }),
+                ("speed", speed?.rawValue),
+                ("speed_up", speedsUp.map { $0 ? "on" : "off" }),
+                ("gap", gap?.rawValue),
+                ("spacing", spacing?.rawValue)
+            ].compactMap { name, value in value.map { "&\(name)=\($0)" } }.joined()
+        }
+    }
+
+    /// Stays the same until the app closes.
+    var filter = Filter()
+    var window = Window.all
 
     enum Window: String, CaseIterable {
         case all, month, week, day
@@ -260,6 +361,8 @@ final class Leaderboard {
         let score_id: Int
         let name: String
         let score: Int
+        /// The id of a `Mode`.
+        let mode: String
     }
 
     struct Ranking: Decodable {
@@ -267,32 +370,10 @@ final class Leaderboard {
         let you: Entry?
     }
 
-    private var featured: [Board]?
-
-    func featuredBoards() async throws -> [Board] {
-        struct Answer: Decodable {
-            struct Featured: Decodable {
-                let id: String
-                let name: String
-                let group: String
-            }
-
-            let boards: [Featured]
-        }
-
-        if let featured {
-            return featured
-        }
-
-        let answer: Answer = try decode(await send("GET", "/v1/boards"))
-        let boards = answer.boards.map { Board(id: $0.id, name: $0.name, group: $0.group) }
-        featured = boards
-        return boards
-    }
-
-    func ranking(of board: Board, _ window: Window) async throws -> Ranking {
+    /// Everyone once, with the best score that fits the filter.
+    func ranking() async throws -> Ranking {
         try decode(
-            await send("GET", "/v1/boards/\(board.id)?window=\(window.rawValue)&limit=50")
+            await send("GET", "/v1/scores?window=\(window.rawValue)&limit=100\(filter.query)")
         )
     }
 

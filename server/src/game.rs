@@ -41,10 +41,10 @@ pub struct Difficulty {
     pub spacing: &'static str,
 }
 
-const SPEEDS: [(&str, f64); 5] =
+static SPEEDS: [(&str, f64); 5] =
     [("1", 1.0), ("1.25", 1.25), ("1.5", 1.5), ("2", 2.0), ("0.75", 0.75)];
-const GAPS: [(&str, f64); 3] = [("normal", 130.0), ("narrow", 115.0), ("wide", 160.0)];
-const SPACINGS: [(&str, f64); 3] = [("normal", 200.0), ("close", 170.0), ("far", 260.0)];
+static GAPS: [(&str, f64); 3] = [("normal", 130.0), ("narrow", 115.0), ("wide", 160.0)];
+static SPACINGS: [(&str, f64); 3] = [("normal", 200.0), ("close", 170.0), ("far", 260.0)];
 
 fn choice(choices: &[(&'static str, f64)], name: &str) -> Option<&'static str> {
     choices.iter().find(|choice| choice.0 == name).map(|choice| choice.0)
@@ -66,6 +66,17 @@ impl Difficulty {
             speeds_up,
             gap: choice(&GAPS, gap)?,
             spacing: choice(&SPACINGS, spacing)?,
+        })
+    }
+
+    /// Every combination of the choices.
+    pub fn all() -> impl Iterator<Item = Self> {
+        SPEEDS.iter().flat_map(|(speed, _)| {
+            [false, true].into_iter().flat_map(move |speeds_up| {
+                GAPS.iter().flat_map(move |(gap, _)| {
+                    SPACINGS.iter().map(move |(spacing, _)| Self { speed, speeds_up, gap, spacing })
+                })
+            })
         })
     }
 

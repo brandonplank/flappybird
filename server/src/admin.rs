@@ -116,7 +116,7 @@ fn reason(body: &[u8]) -> Result<String, Failure> {
     }
 }
 
-/// `approve` and `restore` put a score on its board, and `remove` takes it off.
+/// `approve` and `restore` put a score on the leaderboard, and `remove` takes it off.
 /// It's never deleted, so mistakes can be undone.
 pub async fn change_score(
     State(app): State<App>,

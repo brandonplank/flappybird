@@ -1,8 +1,8 @@
 //! What the app can do.
 
 use crate::auth::{Caller, verify_signature};
-use crate::board::{self, Board, FEATURED};
 use crate::db::{self, Entry, now};
+use crate::mode::{self, Filter};
 use crate::replay::{Refusal, Replay};
 use crate::{App, Failure, blocking};
 use axum::body::Bytes;
@@ -109,19 +109,7 @@ pub async fn me(State(app): State<App>, Extension(caller): Extension<Caller>) ->
         let name: String =
             db.query_row("SELECT name FROM players WHERE id = ?", [&player], |row| row.get(0))?;
         let ban = db::active_ban(db, Some(&player), &caller.network)?;
-        let boards: Vec<String> = db
-            .prepare("SELECT DISTINCT board FROM scores WHERE player = ? AND status = 'live'")?
-            .query_map([&player], |row| row.get(0))?
-            .collect::<Result<_, _>>()?;
-        let mut best = Vec::new();
-
-        for id in boards {
-            if let Some(board) = Board::parse(&id)
-                && let Some(entry) = db::rank_of(db, &board, 0, &player)?
-            {
-                best.push(json!({ "board": id, "score": entry.score, "rank": entry.rank }));
-            }
-        }
+        let best = overall(db, &player)?;
 
         Ok(Json(json!({ "player_id": player, "name": name, "ban": ban, "best": best })))
     })
@@ -170,82 +158,79 @@ pub async fn delete_me(State(app): State<App>, Extension(caller): Extension<Call
     .await
 }
 
-// MARK: Boards
-
-pub async fn boards() -> Json<Value> {
-    Json(json!({ "boards": FEATURED, "windows": ["all", "month", "week", "day"] }))
-}
+// MARK: Ranking
 
 #[derive(Deserialize)]
 pub struct Page {
-    window: Option<String>,
     offset: Option<i64>,
     limit: Option<i64>,
 }
 
 #[derive(Serialize)]
 pub struct Ranking {
-    board: String,
-    window: String,
     entries: Vec<Entry>,
     you: Option<Entry>,
 }
 
-pub async fn board(
+pub async fn scores(
     State(app): State<App>,
     Extension(caller): Extension<Caller>,
-    Path(id): Path<String>,
+    Query(filter): Query<Filter>,
     Query(page): Query<Page>,
 ) -> Result<Json<Ranking>, Failure> {
-    ranking(&app, &id, page, caller.player).await.map(Json)
+    ranking(&app, filter, page, caller.player).await.map(Json)
 }
 
 /// For the website: only what it shows.
-pub async fn public_board(
+pub async fn public_scores(
     State(app): State<App>,
-    Path(id): Path<String>,
+    Query(filter): Query<Filter>,
     Query(page): Query<Page>,
 ) -> Answer {
-    let ranking = ranking(&app, &id, page, None).await?;
+    let ranking = ranking(&app, filter, page, None).await?;
     let entries: Vec<Value> = ranking
         .entries
         .iter()
         .map(|entry| {
             json!({
-                "rank": entry.rank, "name": entry.name, "score": entry.score, "at": entry.at
+                "rank": entry.rank, "name": entry.name, "score": entry.score, "at": entry.at,
+                "mode": entry.mode
             })
         })
         .collect();
 
-    Ok(Json(json!({ "board": ranking.board, "window": ranking.window, "entries": entries })))
+    Ok(Json(json!({ "entries": entries })))
 }
 
 async fn ranking(
     app: &App,
-    id: &str,
+    filter: Filter,
     page: Page,
     player: Option<String>,
 ) -> Result<Ranking, Failure> {
-    let unknown = || Failure::new(404, "unknown_board", "There is no such board.");
-    let board = Board::parse(id).ok_or_else(unknown)?;
-    let window = page.window.unwrap_or_else(|| "all".into());
-    let since = board::window_seconds(&window).ok_or_else(unknown)?;
+    let unknown = || Failure::new(400, "unknown_filter", "There is no such filter.");
+    let modes = filter.modes().ok_or_else(unknown)?;
+    let window = filter.window.as_deref().unwrap_or("all");
+    let since = mode::window_seconds(window).ok_or_else(unknown)?;
     let since = since.map_or(0, |seconds| now() - seconds);
     let offset = page.offset.unwrap_or(0).clamp(0, 1_000_000);
     let limit = page.limit.unwrap_or(50).clamp(1, 100);
 
     blocking(app, move |db| {
         Ok(Ranking {
-            board: board.id(),
-            window,
-            entries: db::top(db, &board, since, offset, limit)?,
+            entries: db::top(db, &modes, since, offset, limit)?,
             you: match &player {
-                Some(player) => db::rank_of(db, &board, since, player)?,
+                Some(player) => db::rank_of(db, &modes, since, player)?,
                 None => None,
             },
         })
     })
     .await
+}
+
+/// Where a player is among everyone, of all time.
+fn overall(db: &Connection, player: &str) -> rusqlite::Result<Option<Entry>> {
+    db::rank_of(db, &Filter::default().modes().unwrap_or_default(), 0, player)
 }
 
 // MARK: Rounds
@@ -444,22 +429,22 @@ fn save(
     body: &[u8],
     review_above: usize,
 ) -> Result<Value, Failure> {
-    let board = replay.board();
+    let mode = replay.mode().id();
     let score = replay.score as i64;
     let answer = |status: &str, rank: Option<i64>| {
-        json!({ "status": status, "board": board.id(), "score": score, "rank": rank })
+        json!({ "status": status, "mode": mode, "score": score, "rank": rank })
     };
 
-    // Only keep what can show up on a board: the best of the last day.
+    // Only keep what can show up with some filter: the best of the last day.
     let best_today: Option<i64> = db.query_row(
         "SELECT MAX(score) FROM scores
          WHERE player = ? AND board = ? AND status <> 'removed' AND created >= ?",
-        params![player, board.id(), now() - 24 * 3600],
+        params![player, mode, now() - 24 * 3600],
         |row| row.get(0),
     )?;
 
     if score == 0 || best_today.is_some_and(|best| best >= score) {
-        let rank = db::rank_of(db, &board, 0, player)?.map(|entry| entry.rank);
+        let rank = overall(db, player)?.map(|entry| entry.rank);
         return Ok(answer("not_better", rank));
     }
 
@@ -479,7 +464,7 @@ fn save(
              (player, board, score, created, build, replay_id, replay, seconds, status, note)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         params![
-            player, board.id(), score, now(), build, replay.id, body,
+            player, mode, score, now(), build, replay.id, body,
             replay.real_seconds(), status, notes.join(", ")
         ],
     )? == 1;
@@ -488,10 +473,10 @@ fn save(
         return Err(refused());
     }
 
-    Ok(answer(status, db::rank_of(db, &board, 0, player)?.map(|entry| entry.rank)))
+    Ok(answer(status, overall(db, player)?.map(|entry| entry.rank)))
 }
 
-/// Anyone can watch a round that is on a board.
+/// Anyone can watch a round that is on the leaderboard.
 pub async fn watch(State(app): State<App>, Path(id): Path<i64>) -> Result<Vec<u8>, Failure> {
     blocking(&app, move |db| {
         db.query_row(

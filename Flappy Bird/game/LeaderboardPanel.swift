@@ -5,18 +5,19 @@
 
 import SpriteKit
 
-/// The best scores of everyone, one board at a time.
+/// The best scores of everyone, and what they were played with.
 final class LeaderboardPanel: PixelPanel {
 
     static let openButtonName = "leaderboard"
     static let backButtonName = "leaderboardBack"
-    static let previousBoardButtonName = "leaderboardPreviousBoard"
-    static let nextBoardButtonName = "leaderboardNextBoard"
+    static let filtersButtonName = "leaderboardFilters"
+    static let resetButtonName = "leaderboardReset"
     static let windowButtonName = "leaderboardWindow"
     static let previousPageButtonName = "leaderboardPreviousPage"
     static let nextPageButtonName = "leaderboardNextPage"
     static let playerButtonName = "leaderboardPlayer"
     private static let entryPrefix = "leaderboard.watch."
+    private static let optionPrefix = "leaderboard.filter."
 
     private enum Layout {
         // Distances from the edges of the panel to the center of a row.
@@ -26,32 +27,30 @@ final class LeaderboardPanel: PixelPanel {
         static let arrowScale: CGFloat = 2
         static let headerY: CGFloat = 32
         static let backX: CGFloat = -88
-        static let boardY: CGFloat = 74
-        static let boardArrowY = headerY
-        static let previousBoardX: CGFloat = 20
-        static let firstRowY: CGFloat = 110
-        static let rowHeight: CGFloat = 25
-        static let footerY: CGFloat = 26
-        static let height: CGFloat = 270
+        static let filtersY = headerY
+        static let firstRowY: CGFloat = 72
+        static let rowHeight: CGFloat = 36
+        static let firstOptionY: CGFloat = 74
+        static let optionHeight: CGFloat = 30
+        static let footerY: CGFloat = 24
+        static let height: CGFloat = 284
         #else
         static let rowsPerPage = 7
         static let arrowScale: CGFloat = 1
         static let headerY: CGFloat = 25
         static let backX: CGFloat = -92
         static let titleX: CGFloat = -72
-        static let boardY: CGFloat = 62
-        static let boardArrowY = boardY
-        static let previousBoardX: CGFloat = -92
-        static let windowY: CGFloat = 92
-        static let firstRowY: CGFloat = 120
-        static let rowHeight: CGFloat = 23
+        static let filtersY: CGFloat = 54
+        static let firstRowY: CGFloat = 86
+        static let rowHeight: CGFloat = 36
+        static let firstOptionY: CGFloat = 76
+        static let optionHeight: CGFloat = 36
         static let footerY: CGFloat = 25
         static let previousPageX: CGFloat = 24
         static let pageX: CGFloat = 58
-        static let height: CGFloat = 346
+        static let height: CGFloat = 398
         #endif
 
-        static let nextBoardX = -backX
         static let nextPageX = -backX
         static let rankX: CGFloat = -104
         static let scoreX: CGFloat = 104
@@ -63,13 +62,10 @@ final class LeaderboardPanel: PixelPanel {
         case ranking(Leaderboard.Ranking)
     }
 
-    /// The one that fits the settings, or the last round. It comes first if the
-    /// server doesn't feature it.
-    private let ownBoardID: String
+    /// Whether the filters are there instead of the scores.
+    private(set) var isShowingFilters = false
+    private var lastFilter = Leaderboard.Filter()
 
-    private var boards = [Leaderboard.Board]()
-    private var boardIndex = 0
-    private var window = Leaderboard.Window.all
     private var page = 0
     private var state = State.loading
 
@@ -89,12 +85,16 @@ final class LeaderboardPanel: PixelPanel {
     private let content = SKNode()
     private(set) var buttons = [SKNode]()
 
-    init(ownBoardID: String) {
-        self.ownBoardID = ownBoardID
+    init() {
         super.init(height: Layout.height)
         addChild(content)
-        showContent()
         reload()
+
+        // The scores don't wait for it.
+        Task { @MainActor [weak self] in
+            await Leaderboard.shared.updatePlayer()
+            self?.showContent()
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -115,36 +115,11 @@ final class LeaderboardPanel: PixelPanel {
         showContent()
         loading?.cancel()
 
-        loading = Task { @MainActor [weak self, ownBoardID, window] in
-            let leaderboard = Leaderboard.shared
+        loading = Task { @MainActor [weak self] in
             let state: State
 
             do {
-                if self?.boards.isEmpty == true {
-                    var boards = try await leaderboard.featuredBoards()
-
-                    if !boards.contains(where: { $0.id == ownBoardID }) {
-                        boards.insert(.init(id: ownBoardID, name: nil, group: nil), at: 0)
-                    }
-
-                    self?.boards = boards
-                    self?.boardIndex = boards.firstIndex { $0.id == ownBoardID } ?? 0
-
-                    // The scores don't wait for it.
-                    Task { @MainActor in
-                        await leaderboard.updatePlayer()
-                        self?.showContent()
-                    }
-                }
-
-                guard let self, !Task.isCancelled else {
-                    return
-                }
-
-                let ranking = try await leaderboard.ranking(
-                    of: self.boards[self.boardIndex],
-                    window
-                )
+                let ranking = try await Leaderboard.shared.ranking()
                 state = ranking.entries.isEmpty
                     ? .message([localized("NO SCORES YET")])
                     : .ranking(ranking)
@@ -169,18 +144,46 @@ final class LeaderboardPanel: PixelPanel {
         }
     }
 
-    func changeBoard(by offset: Int) {
-        // Without a connection, it's a way to try again.
-        if !boards.isEmpty {
-            boardIndex = (boardIndex + offset + boards.count) % boards.count
-        }
-
+    func showNextWindow() {
+        Leaderboard.onMain { $0.window = $0.window.next }
         reload()
     }
 
-    func showNextWindow() {
-        window = window.next
-        reload()
+    func showFilters() {
+        lastFilter = Leaderboard.onMain { $0.filter }
+        isConfirmingDeletion = false
+        isShowingFilters = true
+        showContent()
+    }
+
+    /// Goes back to the scores.
+    func hideFilters() {
+        isShowingFilters = false
+
+        // Without a connection, it's a way to try again.
+        if case .ranking = state, lastFilter == Leaderboard.onMain({ $0.filter }) {
+            showContent()
+        } else {
+            reload()
+        }
+    }
+
+    func resetFilters() {
+        Leaderboard.onMain { $0.filter = .init() }
+        showContent()
+    }
+
+    func changeFilter(_ option: Leaderboard.Filter.Option) {
+        Leaderboard.onMain { $0.filter.change(option) }
+        showContent()
+    }
+
+    func filterOption(buttonName: String) -> Leaderboard.Filter.Option? {
+        guard buttonName.hasPrefix(Self.optionPrefix) else {
+            return nil
+        }
+
+        return .init(rawValue: String(buttonName.dropFirst(Self.optionPrefix.count)))
     }
 
     func turnPage(by offset: Int) {
@@ -264,10 +267,20 @@ final class LeaderboardPanel: PixelPanel {
         addArrow(Self.backButtonName, x: Layout.backX, y: y(Layout.headerY))
 
         #if !os(watchOS)
-        addText(localized("LEADERBOARD"), x: Layout.titleX, y: y(Layout.headerY), width: 170)
+        addText(
+            localized(isShowingFilters ? "FILTERS" : "LEADERBOARD"),
+            x: Layout.titleX,
+            y: y(Layout.headerY),
+            width: 170
+        )
         #endif
 
-        addBoard()
+        guard !isShowingFilters else {
+            addOptions()
+            return
+        }
+
+        addFilterButtons()
 
         if let problem {
             addMessage([problem])
@@ -287,29 +300,66 @@ final class LeaderboardPanel: PixelPanel {
         addFooter()
     }
 
-    private func addBoard() {
-        let y = y(Layout.boardArrowY)
-        addArrow(Self.previousBoardButtonName, x: Layout.previousBoardX, y: y)
-        addArrow(Self.nextBoardButtonName, x: Layout.nextBoardX, y: y, pointsRight: true)
+    /// The time on the left, and the filters on the right.
+    private func addFilterButtons() {
+        let (filter, window) = Leaderboard.onMain { ($0.filter, $0.window) }
+        let y = y(Layout.filtersY)
+        let count = filter.count
+        let title = localized("FILTERS") + (count > 0 ? ": \(count)" : "")
 
-        if boards.indices.contains(boardIndex) {
-            let label = PixelText.makeLabel(boards[boardIndex].title, style: .dark)
-            label.position = CGPoint(x: 0, y: self.y(Layout.boardY))
-            label.anchorPoint.x = 0.5
-            label.setScale(min(1, 156 / label.size.width))
-            label.zPosition = 1
-            content.addChild(label)
-        }
+        addTextButton(
+            Self.filtersButtonName,
+            title,
+            x: Layout.scoreX,
+            y: y,
+            anchorX: 1,
+            style: count > 0 ? .dark : .panel
+        )
 
         #if !os(watchOS)
-        let position = CGPoint(x: 0, y: self.y(Layout.windowY))
-        let width = addText("> " + window.label, x: 0, y: position.y, anchorX: 0.5)
-        addTouchBox(
-            Self.windowButtonName,
-            at: position,
-            size: CGSize(width: width + 20, height: 24)
-        )
+        addTextButton(Self.windowButtonName, window.label, x: Layout.rankX, y: y)
         #endif
+    }
+
+    private func addOptions() {
+        let filter = Leaderboard.onMain { $0.filter }
+
+        for (index, option) in Leaderboard.Filter.Option.allCases.enumerated() {
+            let y = y(Layout.firstOptionY + CGFloat(index) * Layout.optionHeight)
+            let value = filter.value(of: option)
+            let style: PixelText.Style = value == nil ? .panel : .dark
+
+            let width = addText(
+                "> " + (value ?? localized("ANY")),
+                x: Layout.scoreX,
+                y: y,
+                anchorX: 1,
+                width: 96,
+                style: style
+            )
+            addText(
+                option.label,
+                x: Layout.rankX,
+                y: y,
+                width: Layout.scoreX - Layout.rankX - width - 10,
+                style: style
+            )
+            addTouchBox(
+                Self.optionPrefix + option.rawValue,
+                at: CGPoint(x: 0, y: y),
+                size: CGSize(width: Self.width - 12, height: Layout.optionHeight - 2)
+            )
+        }
+
+        if filter.count > 0 {
+            addTextButton(
+                Self.resetButtonName,
+                localized("RESET"),
+                x: Layout.rankX,
+                y: -panelHeight / 2 + Layout.footerY,
+                style: .dark
+            )
+        }
     }
 
     private func addMessage(_ lines: [String]) {
@@ -323,13 +373,27 @@ final class LeaderboardPanel: PixelPanel {
     private func addEntries(_ ranking: Leaderboard.Ranking) {
         let entries = ranking.entries.dropFirst(page * Layout.rowsPerPage).prefix(Layout.rowsPerPage)
 
-        for (index, entry) in entries.enumerated() {
-            addEntry(entry, row: index, isYou: entry.score_id == ranking.you?.score_id)
-        }
+        var rows = entries.enumerated().map { (row: $0.offset, entry: $0.element) }
 
         // Always there, below the others.
         if let you = ranking.you, !entries.contains(where: { $0.score_id == you.score_id }) {
-            addEntry(you, row: Layout.rowsPerPage, isYou: true)
+            rows.append((Layout.rowsPerPage, you))
+        }
+
+        let tags = rows.map { makeTags(Leaderboard.Mode(id: $0.entry.mode)?.tags ?? []) }
+        // All the same size, so that the longest ones fit.
+        let widest = tags.map(\.width).max() ?? 0
+        let scale = min(0.8, (Layout.scoreX - Layout.rankX) / max(widest, 1))
+
+        for (row, tags) in zip(rows, tags) {
+            addEntry(row.entry, row: row.row, isYou: row.entry.score_id == ranking.you?.score_id)
+
+            tags.node.setScale(scale)
+            tags.node.position = CGPoint(
+                x: Layout.rankX,
+                y: y(Layout.firstRowY + CGFloat(row.row) * Layout.rowHeight) - 8
+            )
+            content.addChild(tags.node)
         }
     }
 
@@ -337,14 +401,22 @@ final class LeaderboardPanel: PixelPanel {
         let y = y(Layout.firstRowY + CGFloat(row) * Layout.rowHeight)
         let style: PixelText.Style = isYou ? .dark : .panel
 
-        let rankWidth = addText("\(entry.rank)", x: Layout.rankX, y: y, style: style)
-        let scoreWidth = addText("\(entry.score)", x: Layout.scoreX, y: y, anchorX: 1, style: style)
+        // The tags are below the name.
+        let nameY = y + 8
+        let rankWidth = addText("\(entry.rank)", x: Layout.rankX, y: nameY, style: style)
+        let scoreWidth = addText(
+            "\(entry.score)",
+            x: Layout.scoreX,
+            y: nameY,
+            anchorX: 1,
+            style: style
+        )
         let nameX = Layout.rankX + max(rankWidth, 22) + 10
 
         addText(
             entry.name,
             x: nameX,
-            y: y,
+            y: nameY,
             width: Layout.scoreX - scoreWidth - 10 - nameX,
             style: style
         )
@@ -398,6 +470,49 @@ final class LeaderboardPanel: PixelPanel {
             name,
             at: position,
             size: CGSize(width: 30, height: 30) * min(Layout.arrowScale, 1.4)
+        )
+    }
+
+    /// The first one is the physics, which every score has.
+    private func makeTags(_ tags: [String]) -> (node: SKNode, width: CGFloat) {
+        let node = SKNode()
+        node.zPosition = 1
+        var end: CGFloat = 0
+
+        for (index, tag) in tags.enumerated() {
+            let label = PixelText.makeLabel([tag], style: .tag)
+            let box = SKSpriteNode(
+                color: index == 0 ? Self.tagColor : Self.optionTagColor,
+                size: CGSize(width: label.size.width + 8, height: 16)
+            )
+            box.anchorPoint.x = 0
+            box.position.x = end
+            label.position = CGPoint(x: end + 4, y: 0)
+            label.zPosition = 1
+            [box, label].forEach(node.addChild)
+            end += box.size.width + 4
+        }
+
+        return (node, max(end - 4, 0))
+    }
+
+    private static let tagColor = SKColor(red: 0.66, green: 0.49, blue: 0.37, alpha: 1)
+    private static let optionTagColor = SKColor(red: 0.32, green: 0.23, blue: 0.28, alpha: 1)
+
+    /// With an arrow in front, like everything that changes when it's tapped.
+    private func addTextButton(
+        _ name: String,
+        _ text: String,
+        x: CGFloat,
+        y: CGFloat,
+        anchorX: CGFloat = 0,
+        style: PixelText.Style = .panel
+    ) {
+        let width = addText("> " + text, x: x, y: y, anchorX: anchorX, width: 98, style: style)
+        addTouchBox(
+            name,
+            at: CGPoint(x: x + width * (0.5 - anchorX), y: y),
+            size: CGSize(width: width + 12, height: 28)
         )
     }
 

@@ -3,9 +3,9 @@
 mod admin;
 mod api;
 mod auth;
-mod board;
 mod db;
 mod game;
+mod mode;
 mod plist;
 mod replay;
 #[cfg(test)]
@@ -119,8 +119,7 @@ fn router(app: App) -> Router {
         .route("/v1/players", post(api::register))
         .route("/v1/me", get(api::me).delete(api::delete_me))
         .route("/v1/me/name", post(api::rename))
-        .route("/v1/boards", get(api::boards))
-        .route("/v1/boards/{id}", get(api::board))
+        .route("/v1/scores", get(api::scores))
         .route("/v1/rounds", post(api::new_round))
         .route("/v1/rounds/{id}/score", post(api::submit))
         .route("/v1/scores/{id}/replay", get(api::watch))
@@ -146,8 +145,7 @@ fn router(app: App) -> Router {
         .route_layer(middleware::from_fn_with_state(app.clone(), auth::staff_only));
 
     let public = Router::new()
-        .route("/public/boards", get(api::boards))
-        .route("/public/boards/{id}", get(api::public_board))
+        .route("/public/scores", get(api::public_scores))
         .route_layer(middleware::from_fn_with_state(app.clone(), auth::public));
 
     let page = |kind: &'static str, content: &'static str| {

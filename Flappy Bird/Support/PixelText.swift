@@ -24,6 +24,8 @@ enum PixelText {
         case panel
         /// For light backgrounds.
         case dark
+        /// White, for small dark boxes.
+        case tag
         /// White with a black shadow, on top of the game.
         case banner
     }
@@ -99,6 +101,7 @@ enum PixelText {
         switch style {
         case .panel: colors = (textColor, shadowColor)
         case .dark: colors = (darkColor, nil)
+        case .tag: colors = ((0xFF, 0xFF, 0xFF, 0xFF), nil)
         case .banner: colors = ((0xFF, 0xFF, 0xFF, 0xFF), (0, 0, 0, 0xFF))
         }
 
@@ -303,6 +306,7 @@ enum PixelText {
         "8": [".##.", "#..#", ".##.", "#..#", ".##."],
         "9": [".##.", "#..#", ".###", "...#", ".##."],
         "-": ["...", "...", "###", "...", "..."],
+        "+": ["...", ".#.", "###", ".#.", "..."],
         ".": [".", ".", ".", ".", "#"],
         ":": [".", "#", ".", "#", "."],
         ",": ["..", "..", "..", ".#", "#."],

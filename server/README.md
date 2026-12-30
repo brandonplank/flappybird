@@ -1,7 +1,7 @@
 # Leaderboard Server
 
-Flies every submitted round again before it counts, keeps a leaderboard for each
-category, and has a panel for the staff. It's one program and one SQLite file.
+Flies every submitted round again before it counts, keeps the leaderboard,
+and has a panel for the staff. It's one program and one SQLite file.
 
 The game uses it if `Local.xcconfig` has its address, as `LEADERBOARD_URL`. See the
 main README. [For the app](#for-the-app) describes what they say to each other.
@@ -147,21 +147,24 @@ That's what the review, the replays and the bans are for.
 If a key gets out, release a build with a new `SCORE_KEY`, add it, and shut out the
 old one under **Builds**. Players with the old build then have to update.
 
-## Categories
+## Modes and filters
 
-There's a board for every combination, because rounds are only compared with others
-that were just as hard. An id has the physics, pipes, speed, gap and spacing:
+Everyone is on one leaderboard, once, with their best score. Each score shows what it
+was played with, and filters leave only some of them. The id of a mode has the physics,
+pipes, speed, gap and spacing: `legacy-moving-1.25up-narrow-close`
 
-`original-still-1-normal-normal`, `legacy-moving-1.25up-narrow-close`
+| Filter | Values |
+| --- | --- |
+| `physics` | `original`, `legacy`, `classic` |
+| `pipes` | `still`, or `moving` for rounds that got to the moving pipes |
+| `speed` | `0.75`, `1`, `1.25`, `1.5`, `2` |
+| `speed_up` | `on`, `off` |
+| `gap` | `narrow`, `normal`, `wide` |
+| `spacing` | `close`, `normal`, `far` |
+| `window` | `all`, or `month`, `week`, `day` for the last 30, 7 or 1 days |
 
-- **Physics:** `original`, `legacy`, `classic`
-- **Pipes:** `still`, or `moving` for rounds that got to the moving pipes
-- **Speed:** `0.75`, `1`, `1.25`, `1.5`, `2`, with `up` if it speeds up
-- **Gap:** `narrow`, `normal`, `wide`
-- **Spacing:** `close`, `normal`, `far`
-
-Each has windows for all time, the last month, week and day. `FEATURED` in
-`src/board.rs` has the ones to show in the game.
+With a filter, everyone is there with the best score that fits it. The rank after a
+round is the one without filters.
 
 ## Roles
 
@@ -173,7 +176,7 @@ Each has windows for all time, the last month, week and day. `FEATURED` in
 | Ban forever, ban networks, see the log | | ✓ | ✓ |
 | Manage staff and builds | | | ✓ |
 
-- A banned player disappears from every board, and comes back if the ban is lifted.
+- A banned player disappears from the leaderboard, and comes back if the ban is lifted.
 - Removed scores are kept, so that mistakes can be undone.
 - A network ban also stops new players from that address. Schools and phone
   networks share addresses, so it can hit others too.
@@ -207,13 +210,12 @@ The key of the MAC is HMAC-SHA256 of `flappy leaderboard request v1` with the ke
 | Request | |
 | --- | --- |
 | `POST /v1/players` | `{"name", "public_key"}` → `{"player_id", "name"}` |
-| `GET /v1/me` | Name, ban, and best scores with ranks |
+| `GET /v1/me` | Name, ban, and best score with its rank |
 | `POST /v1/me/name` | `{"name"}` |
 | `DELETE /v1/me` | |
-| `GET /v1/boards` | The featured boards |
-| `GET /v1/boards/{id}?window=all&offset=0&limit=50` | `entries`, and `you` |
+| `GET /v1/scores?gap=narrow&window=week&offset=0&limit=50` | `entries`, and `you`. See [the filters](#modes-and-filters) |
 | `POST /v1/rounds` | → `{"round_id", "seed", "expires"}` |
-| `POST /v1/rounds/{id}/score` | The `.flappyreplay` file → `{"status", "board", "score", "rank"}` |
+| `POST /v1/rounds/{id}/score` | The `.flappyreplay` file → `{"status", "mode", "score", "rank"}` |
 | `GET /v1/scores/{id}/replay` | A `.flappyreplay` file |
 
 Before a round, ask for one and use its `seed` for the level. The status of a score

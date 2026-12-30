@@ -1,6 +1,5 @@
 //! Everything that is stored, in one SQLite file.
 
-use crate::board::Board;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::Serialize;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -45,6 +44,7 @@ CREATE TABLE IF NOT EXISTS rounds (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS rounds_player ON rounds(player, issued);
 
+-- `board` is the id of the mode.
 CREATE TABLE IF NOT EXISTS scores (
     id INTEGER PRIMARY KEY, player TEXT NOT NULL REFERENCES players(id), board TEXT NOT NULL,
     score INTEGER NOT NULL, created INTEGER NOT NULL, build TEXT NOT NULL,
@@ -193,7 +193,7 @@ pub fn active_ban(
     .optional()
 }
 
-// MARK: Boards
+// MARK: Ranking
 
 #[derive(Serialize, Debug)]
 pub struct Entry {
@@ -203,6 +203,8 @@ pub struct Entry {
     pub name: String,
     pub score: i64,
     pub at: i64,
+    /// See `Mode`.
+    pub mode: String,
 }
 
 fn entry(row: &Row) -> rusqlite::Result<Entry> {
@@ -213,33 +215,34 @@ fn entry(row: &Row) -> rusqlite::Result<Entry> {
         name: row.get(3)?,
         score: row.get(4)?,
         at: row.get(5)?,
+        mode: row.get(6)?,
     })
 }
 
-/// The best score of every player who isn't banned. Whoever got there first is
+/// The best score of every player who isn't banned, in the modes that count. Whoever got there first is
 /// ahead.
 fn ranking(filter: &str) -> String {
     format!(
         "WITH best AS (
-             SELECT s.id, s.player, s.score, s.created, ROW_NUMBER() OVER (
+             SELECT s.id, s.player, s.score, s.created, s.board, ROW_NUMBER() OVER (
                  PARTITION BY s.player ORDER BY s.score DESC, s.created, s.id
              ) AS place
              FROM scores s
-             WHERE s.board = :board AND s.status = 'live' AND s.created >= :since
+             WHERE s.board IN (SELECT value FROM json_each(:modes)) AND s.status = 'live' AND s.created >= :since
                AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.player = s.player AND {IN_FORCE})
          ), ranked AS (
              SELECT ROW_NUMBER() OVER (ORDER BY score DESC, created, id) AS rank,
-                    id, player, score, created
+                    id, player, score, created, board
              FROM best WHERE place = 1
          )
-         SELECT r.rank, r.id, r.player, p.name, r.score, r.created
+         SELECT r.rank, r.id, r.player, p.name, r.score, r.created, r.board
          FROM ranked r JOIN players p ON p.id = r.player {filter} ORDER BY r.rank"
     )
 }
 
 pub fn top(
     db: &Connection,
-    board: &Board,
+    modes: &str,
     since: i64,
     offset: i64,
     limit: i64,
@@ -247,7 +250,7 @@ pub fn top(
     db.prepare_cached(&ranking("WHERE r.rank > :offset AND r.rank <= :offset + :limit"))?
         .query_map(
             rusqlite::named_params! {
-                ":board": board.id(), ":since": since, ":now": now(),
+                ":modes": modes, ":since": since, ":now": now(),
                 ":offset": offset, ":limit": limit
             },
             entry,
@@ -257,14 +260,14 @@ pub fn top(
 
 pub fn rank_of(
     db: &Connection,
-    board: &Board,
+    modes: &str,
     since: i64,
     player: &str,
 ) -> rusqlite::Result<Option<Entry>> {
     db.prepare_cached(&ranking("WHERE r.player = :player"))?
         .query_row(
             rusqlite::named_params! {
-                ":board": board.id(), ":since": since, ":now": now(), ":player": player
+                ":modes": modes, ":since": since, ":now": now(), ":player": player
             },
             entry,
         )

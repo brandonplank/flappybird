@@ -92,7 +92,7 @@ async function download(id) {
 
 async function scoreTable(query) {
   return table([
-    ["Player", r => r.name], ["Score", r => String(r.score)], ["Board", r => r.board],
+    ["Player", r => r.name], ["Score", r => String(r.score)], ["Mode", r => r.board],
     ["When", r => date(r.created)], ["Seconds", r => r.seconds.toFixed(1)],
     ["Build", r => r.build], ["Status", r => r.status], ["Note", r => r.note],
     ["", r => [
