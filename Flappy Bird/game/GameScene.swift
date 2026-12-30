@@ -257,10 +257,16 @@ final class GameScene: SKScene {
     private var onlineStatus: String?
     private var onlineStatusLabel: SKNode?
 
-    /// Next to the play button, which takes it along wherever it goes.
     private lazy var leaderboardButton = PixelButton(.rank).then {
         $0.name = LeaderboardPanel.openButtonName
-        $0.position.x = 2 * Self.playButtonShift / Constants.playButtonScale
+        $0.setScale(Constants.playButtonScale)
+        $0.position = Self.playButtonPosition()
+        $0.position.x += Self.playButtonShift
+    }
+
+    /// The large buttons, below the row of small ones.
+    private var mainButtons: [SKNode] {
+        Self.playButtonShift > 0 ? [playButton, leaderboardButton] : [playButton]
     }
 
     private var recorder: ReplayRecorder?
@@ -662,8 +668,7 @@ final class GameScene: SKScene {
         addChild(ground)
 
         layOutMenuRow()
-        menuRow.forEach(addChild)
-        addChild(playButton)
+        (menuRow + mainButtons).forEach(addChild)
         addChild(selectionCursor)
         pauseButton.removeFromParent()
         showDevButton()
@@ -831,10 +836,6 @@ final class GameScene: SKScene {
             $0.setScale(Constants.playButtonScale)
             $0.position = Self.playButtonPosition()
             $0.position.x -= Self.playButtonShift
-
-            if Self.playButtonShift > 0 {
-                $0.addChild(leaderboardButton)
-            }
         }
     }
     
@@ -2016,8 +2017,7 @@ final class GameScene: SKScene {
     }
 
     private func removeMenuButtons() {
-        allMenuButtons.forEach { $0.removeFromParent() }
-        playButton.removeFromParent()
+        (allMenuButtons + mainButtons).forEach { $0.removeFromParent() }
     }
 
     /// Makes room for a panel.
@@ -2027,8 +2027,7 @@ final class GameScene: SKScene {
             return
         }
 
-        menuRow.forEach { resize($0, to: 0) }
-        resize(playButton, to: 0)
+        (menuRow + mainButtons).forEach { resize($0, to: 0) }
         resize(isGameOver ? resultNode : bird, to: 0)
     }
 
@@ -2041,7 +2040,7 @@ final class GameScene: SKScene {
         menuRow.forEach {
             resize($0, to: Constants.settingsButtonScale)
         }
-        resize(playButton, to: Constants.playButtonScale)
+        mainButtons.forEach { resize($0, to: Constants.playButtonScale) }
 
         if isGameOver {
             resize(resultNode, to: 1.2)
@@ -2109,7 +2108,11 @@ final class GameScene: SKScene {
     }
 
     /// Presses a menu button, then replaces the menu with a panel.
-    private func openFromMenu(_ button: SKNode, show: @escaping () -> Void) {
+    private func openFromMenu(
+        _ button: SKNode,
+        scale: CGFloat = Constants.settingsButtonScale,
+        show: @escaping () -> Void
+    ) {
         guard !Self.hitButton else {
             return
         }
@@ -2118,9 +2121,7 @@ final class GameScene: SKScene {
 
         playSound(swooshSound)
 
-        button.setScale(
-            Constants.settingsButtonScale * Constants.pressedScale
-        )
+        button.setScale(scale * Constants.pressedScale)
 
         run(
             .wait(forDuration: 0.2),
@@ -2248,8 +2249,7 @@ final class GameScene: SKScene {
     #endif
 
     private func handleLeaderboardTap() {
-        openFromMenu(leaderboardButton) { [weak self] in
-            self?.leaderboardButton.setScale(1)
+        openFromMenu(leaderboardButton, scale: Constants.playButtonScale) { [weak self] in
             self?.showLeaderboard()
         }
     }
@@ -2554,7 +2554,7 @@ final class GameScene: SKScene {
             height: 3 * height / 4 + 110 - bottom
         )
 
-        guard let image = picture(of: area, without: allMenuButtons + [playButton, onlineStatusLabel].compactMap { $0 }) else {
+        guard let image = picture(of: area, without: allMenuButtons + mainButtons + [onlineStatusLabel].compactMap { $0 }) else {
             return
         }
 
@@ -2949,7 +2949,7 @@ final class GameScene: SKScene {
 
         layOutMenuRow()
 
-        let nodes = menuRow + [playButton, bird]
+        let nodes = menuRow + mainButtons + [bird]
 
         addChild(flappyBird)
 
@@ -4043,16 +4043,11 @@ final class GameScene: SKScene {
             resize(button, to: Constants.settingsButtonScale)
         }
 
-        playButton.setScale(0)
-        addChild(playButton)
-
-        scaleTwice(
-            node: playButton,
-            firstScale: 1,
-            firstScaleDuration: 0.1,
-            secondScale: Constants.playButtonScale,
-            secondScaleDuration: 0.1
-        )
+        for button in mainButtons {
+            button.setScale(0)
+            addChild(button)
+            resize(button, to: Constants.playButtonScale)
+        }
 
         showOnlineStatus(onlineStatus)
     }
@@ -4388,9 +4383,8 @@ extension GameScene {
             return []
         }
 
-        return ([playButton] + allMenuButtons + [devButton])
-            .filter { $0.parent === self } +
-            [leaderboardButton].filter { $0.parent != nil }
+        return (mainButtons + allMenuButtons + [devButton])
+            .filter { $0.parent === self }
     }
 
     private var selectedButton: SKNode? {
