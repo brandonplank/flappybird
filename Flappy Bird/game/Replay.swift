@@ -87,6 +87,9 @@ struct Replay: Codable, Identifiable {
     /// Whether it came from a file. Nil in replays saved before that was possible.
     var isImported: Bool?
 
+    /// For checking the score. Nil if that isn't possible. See `ScoreCheck`.
+    var proof: ScoreProof?
+
     /// From before `firstMovingPipe` was stored. Nil in newer replays.
     private(set) var hasMovingPipes: Bool?
 
@@ -121,6 +124,36 @@ struct ReplayFrame {
     fileprivate static let ticksPerSecond = 100_000.0
     fileprivate static let yScale: CGFloat = 64
     fileprivate static let rotationScale: CGFloat = 20_000
+
+    static func unpack(_ data: Data) -> [ReplayFrame] {
+        let bytes = [UInt8](data)
+        var frames = [ReplayFrame]()
+        frames.reserveCapacity(bytes.count / ReplayFrame.packedSize)
+
+        var tick = 0
+        var offset = 0
+
+        func value(at offset: Int) -> UInt16 {
+            UInt16(bytes[offset]) | UInt16(bytes[offset + 1]) << 8
+        }
+
+        while offset + ReplayFrame.packedSize <= bytes.count {
+            tick += Int(value(at: offset))
+
+            frames.append(
+                ReplayFrame(
+                    time: Double(tick) / ReplayFrame.ticksPerSecond,
+                    y: CGFloat(value(at: offset + 2)) / ReplayFrame.yScale,
+                    rotation: CGFloat(Int16(bitPattern: value(at: offset + 4))) /
+                        ReplayFrame.rotationScale
+                )
+            )
+
+            offset += ReplayFrame.packedSize
+        }
+
+        return frames
+    }
 }
 
 // MARK: - Recording
@@ -136,6 +169,12 @@ struct ReplayRecorder {
     private let startPipe: Int
     private let flightStyle: FlightStyle
     private let difficulty: Difficulty
+
+    /// Nil if the score can't be checked.
+    private let startY: CGFloat?
+    private var seal: ScoreSeal
+    private var flapTicks = [Int]()
+    private var pointTicks = [Int]()
 
     private var flaps = [TimeInterval]()
     private var points = [TimeInterval]()
@@ -153,7 +192,8 @@ struct ReplayRecorder {
         hasEndgame: Bool = false,
         startPipe: Int = 0,
         flightStyle: FlightStyle,
-        difficulty: Difficulty
+        difficulty: Difficulty,
+        provableFrom startY: CGFloat?
     ) {
         self.seed = seed
         self.birdColor = birdColor
@@ -165,14 +205,27 @@ struct ReplayRecorder {
         self.startPipe = startPipe
         self.flightStyle = flightStyle
         self.difficulty = difficulty
+        self.startY = startY
+        seal = ScoreSeal(
+            seed: seed,
+            firstMovingPipe: firstMovingPipe,
+            difficulty: difficulty,
+            startY: Double(startY ?? 0)
+        )
     }
 
-    mutating func addFlap(at time: TimeInterval) {
+    mutating func addFlap(at time: TimeInterval, _ flight: BirdFlight?) {
         flaps.append(time)
+        flapTicks.append(flight?.ticks ?? 0)
     }
 
-    mutating func addPoint(at time: TimeInterval) {
+    mutating func addPoint(at time: TimeInterval, _ flight: BirdFlight?) {
         points.append(time)
+
+        if let flight {
+            pointTicks.append(flight.ticks)
+            seal.addPoint(points.count, tick: flight.ticks, pixels: flight.pixels)
+        }
     }
 
     mutating func addCrash(at time: TimeInterval) {
@@ -202,7 +255,7 @@ struct ReplayRecorder {
     }
 
     func finish(score: Int, date: Date = Date()) -> Replay {
-        Replay(
+        var replay = Replay(
             id: UUID(),
             date: date,
             score: score,
@@ -221,6 +274,17 @@ struct ReplayRecorder {
             flightStyle: flightStyle,
             difficulty: difficulty
         )
+
+        if let startY {
+            replay.proof = ScoreProof(
+                startY: Double(startY),
+                flapTicks: flapTicks,
+                pointTicks: pointTicks,
+                seal: seal.finished(with: replay, flapTicks: flapTicks)
+            )
+        }
+
+        return replay
     }
 }
 
@@ -236,31 +300,7 @@ struct ReplayPlayer {
 
     /// Nil if the recording has no usable frames.
     init?(_ replay: Replay) {
-        let bytes = [UInt8](replay.frames)
-        var frames = [ReplayFrame]()
-        frames.reserveCapacity(bytes.count / ReplayFrame.packedSize)
-
-        var tick = 0
-        var offset = 0
-
-        func value(at offset: Int) -> UInt16 {
-            UInt16(bytes[offset]) | UInt16(bytes[offset + 1]) << 8
-        }
-
-        while offset + ReplayFrame.packedSize <= bytes.count {
-            tick += Int(value(at: offset))
-
-            frames.append(
-                ReplayFrame(
-                    time: Double(tick) / ReplayFrame.ticksPerSecond,
-                    y: CGFloat(value(at: offset + 2)) / ReplayFrame.yScale,
-                    rotation: CGFloat(Int16(bitPattern: value(at: offset + 4))) /
-                        ReplayFrame.rotationScale
-                )
-            )
-
-            offset += ReplayFrame.packedSize
-        }
+        let frames = ReplayFrame.unpack(replay.frames)
 
         guard !frames.isEmpty else { return nil }
 
@@ -314,7 +354,9 @@ struct ReplayPlayer {
 /// Saved replays, one file each. Past `limit`, the oldest one that isn't a
 /// favorite makes room.
 final class ReplayStore {
-    static let shared = ReplayStore(directory: defaultDirectory)
+    static let shared = ReplayStore(
+        directory: baseDirectory.appendingPathComponent("Replays")
+    )
     static let limit = 100
 
     private static let fileExtension = "replay"
@@ -329,7 +371,7 @@ final class ReplayStore {
         self.directory = directory
     }
 
-    private static var defaultDirectory: URL {
+    static var baseDirectory: URL {
         // tvOS only lets apps write to Caches, which it may empty when the
         // device runs low on space.
         #if os(tvOS)
@@ -341,7 +383,6 @@ final class ReplayStore {
         return FileManager.default
             .urls(for: base, in: .userDomainMask)[0]
             .appendingPathComponent(Bundle.main.bundleIdentifier ?? "FlappyBird")
-            .appendingPathComponent("Replays")
     }
 
     func save(_ replay: Replay) {
@@ -390,6 +431,19 @@ final class ReplayStore {
             print("Could not save replay: \(error)")
             return false
         }
+    }
+
+    private var verified = [UUID: Bool]()
+
+    /// Whether the score was checked and is real.
+    func isVerified(_ id: UUID) -> Bool {
+        if let known = verified[id] {
+            return known
+        }
+
+        let isVerified = load(id)?.verdict == .verified
+        verified[id] = isVerified
+        return isVerified
     }
 
     func load(_ id: UUID) -> Replay? {

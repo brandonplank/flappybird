@@ -146,5 +146,7 @@
 	</array>
 	<key>SentryDSN</key>
 	<string>$(SENTRY_DSN)</string>
+	<key>ScoreKey</key>
+	<string>$(SCORE_KEY)</string>
 </dict>
 </plist>

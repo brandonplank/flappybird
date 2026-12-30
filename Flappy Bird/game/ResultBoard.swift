@@ -177,7 +177,7 @@ public class ResultBoard: SKSpriteNode {
 }
 
 extension ResultBoard {
-    private class func key(_ category: ScoreCategory, _ difficulty: Difficulty) -> String {
+    class func key(_ category: ScoreCategory, _ difficulty: Difficulty) -> String {
         switch category {
         case .still: return "bestScore" + difficulty.scoreSuffix
         case .moving: return "bestScoreMovingPipes" + difficulty.scoreSuffix
@@ -186,6 +186,16 @@ extension ResultBoard {
     
     class func bestScore(_ category: ScoreCategory, _ difficulty: Difficulty = .standard) -> Int {
         return UserDefaults.standard.integer(forKey: key(category, difficulty))
+    }
+    
+    /// Whether the round behind the best score was checked and is real.
+    class func isBestVerified(_ category: ScoreCategory, _ difficulty: Difficulty = .standard) -> Bool {
+        BestRounds.isVerified(
+            bestScore(category, difficulty),
+            for: key(category, difficulty),
+            category,
+            difficulty
+        )
     }
     
     class func setBestScore(_ score: Int, _ category: ScoreCategory, _ difficulty: Difficulty) {

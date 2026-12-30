@@ -42,7 +42,8 @@ final class StatsPanel: PixelPanel {
     /// Everything that can be chosen with a remote or keyboard.
     var buttons: [SKNode] { touchBoxes }
 
-    init(stats: GameStats, bestScore: Int, bestMovingScore: Int) {
+    /// - Parameter verified: The rows whose scores were checked.
+    init(stats: GameStats, bestScore: Int, bestMovingScore: Int, verified: Set<Int> = []) {
         let rows = [
             (localized("BEST SCORE"), "\(bestScore)"),
             (localized("BEST MOVING"), "\(bestMovingScore)"),
@@ -64,6 +65,11 @@ final class StatsPanel: PixelPanel {
         for (index, row) in rows.enumerated() {
             addLabel(row.0, x: Layout.labelX, y: rowY(index))
             addLabel(row.1, x: Layout.valueX, y: rowY(index), anchorX: 1)
+
+            if verified.contains(index) {
+                let width = PixelText.makeLabel([row.1]).size.width
+                addVerifiedMark(at: CGPoint(x: Layout.valueX - width - 16, y: rowY(index)))
+            }
         }
     }
 

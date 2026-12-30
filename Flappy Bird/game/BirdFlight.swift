@@ -50,6 +50,11 @@ struct BirdFlight {
     let floor: CGFloat
 
     private(set) var y: CGFloat
+
+    /// How many steps it has moved, and how far up. Exact, for `ScoreCheck`.
+    private(set) var ticks = 0
+    private(set) var pixels = 0
+
     private(set) var velocity: Float = 0
     private(set) var isOnGround = false
 
@@ -83,11 +88,15 @@ struct BirdFlight {
         }
     }
 
-    private mutating func move() {
+    /// One step.
+    mutating func move() {
+        ticks += 1
+
         if !isOnGround {
             let step = Self.step(velocity: velocity)
             velocity = step.velocity
             y += step.rise
+            pixels += step.pixels
 
             if y <= floor {
                 y = floor
@@ -102,7 +111,7 @@ struct BirdFlight {
     }
 
     /// One tick of falling. Also for the autopilot, to look ahead.
-    static func step(velocity: Float) -> (velocity: Float, rise: CGFloat) {
+    static func step(velocity: Float) -> (velocity: Float, rise: CGFloat, pixels: Int) {
         let velocity = min(velocity + gravity, fastestFall)
 
         // The original cut off the fraction of the new height, which makes the
@@ -111,7 +120,7 @@ struct BirdFlight {
         let height: Float = 256
         let pixels = (height + velocity).rounded(.down) - height
 
-        return (velocity, -CGFloat(pixels) * unitsPerPixel)
+        return (velocity, -CGFloat(pixels) * unitsPerPixel, -Int(pixels))
     }
 
     // MARK: Drawing

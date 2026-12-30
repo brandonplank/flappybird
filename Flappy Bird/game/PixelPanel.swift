@@ -83,6 +83,20 @@ extension SKTexture {
     }
 }
 
+extension SKNode {
+    /// The mark of a verified score, right of a point.
+    func addVerifiedMark(at position: CGPoint) {
+        addChild(
+            SKSpriteNode(texture: .pixelArt("icon-confirm")).then {
+                $0.setScale(1.5)
+                $0.anchorPoint.x = 4 / 16
+                $0.position = position
+                $0.zPosition = 1
+            }
+        )
+    }
+}
+
 extension CGSize {
     static func * (size: CGSize, scale: CGFloat) -> CGSize {
         CGSize(width: size.width * scale, height: size.height * scale)

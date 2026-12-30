@@ -44,6 +44,16 @@ in the stats panel sends your best scores. The share button below a replay sends
 To watch a file from someone else, open it with the game, or use Import at the bottom of the replay list. It is
 marked `FRIEND` and never counts toward your scores or stats. Both of you need a version of the game with sharing.
 
+### Verified scores
+A check mark next to a score means that the game flew the round again, from its seed and flaps, and it is real:
+the bird fits through every pipe, matches the recording, and has the right seal, a chain of checksums with one
+link per pipe. Replays from others are checked when you import them, and edited ones are refused.
+
+Without a check mark, a score isn't necessarily fake. Only the Original physics can be checked, and only rounds
+from builds with the same score key, since this was added. Autopilot rounds are never verified.
+
+This makes cheating hard, not impossible. A key can be dug out of an app, and a program can play a real round.
+
 ### Challenge settings
 The arrow at the top of the settings leads to a page with options for harder, easier and faster rounds:
 
@@ -128,6 +138,11 @@ SENTRY_DSN = https:/$()/key@example.ingest.sentry.io/project
 ```
 
 The `$()` is needed because `//` starts a comment in these files.
+
+## Score key
+Scores are sealed with a secret key, `SCORE_KEY` in the same `Local.xcconfig`. Any long random text works, such as
+the output of `openssl rand -hex 32`. Builds without one only verify scores from other builds without one. Keep a
+copy: with a new key, earlier scores lose their check marks.
 
 ## License
 - [MIT](https://choosealicense.com/licenses/mit/)

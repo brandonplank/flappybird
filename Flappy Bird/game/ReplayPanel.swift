@@ -298,6 +298,15 @@ final class ReplayPanel: PixelPanel {
             to: content
         )
 
+        if !isPending, ReplayStore.shared.isVerified(replay.id) {
+            content.addVerifiedMark(
+                at: CGPoint(
+                    x: Layout.labelX + PixelText.makeLabel([score]).size.width + 3,
+                    y: y + PixelText.makeLabel([score, score]).size.height / 4
+                )
+            )
+        }
+
         if isPending {
             addIcon(.close, x: Layout.favoriteX, y: y)
             addIcon(.confirm, x: Layout.deleteX, y: y)

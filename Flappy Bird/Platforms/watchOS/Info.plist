@@ -30,5 +30,7 @@
 	<string>org.brandonplank.flappybird</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>
 	<true/>
+	<key>ScoreKey</key>
+	<string>$(SCORE_KEY)</string>
 </dict>
 </plist>

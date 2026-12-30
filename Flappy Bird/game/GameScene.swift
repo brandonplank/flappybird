@@ -123,10 +123,9 @@ final class GameScene: SKScene {
         static let skyMoveSpeed: TimeInterval = 0.1
 
         // In scene units, and units per second.
-        static let pipeSpeed: CGFloat = 200
-        /// The pipe groups are this far below the bottom of the scene.
-        static let pipeGroupY: CGFloat = -352
-        static let firstPipeDistance: CGFloat = 500
+        static let pipeSpeed = Course.pipeSpeed
+        static let pipeGroupY = Course.pipeGroupY
+        static let firstPipeDistance = Course.firstPipeDistance
 
         // For the pipes that are on a wide screen when the round starts. They
         // are in place well before the bird gets to the first one.
@@ -134,7 +133,7 @@ final class GameScene: SKScene {
         static let pipeEntranceDelay: TimeInterval = 0.15
 
         // After a hitch, slow down rather than jump ahead.
-        static let longestFrame: TimeInterval = 0.1
+        static let longestFrame = Course.longestFrame
 
         static let uiAnimationDuration: TimeInterval = 0.1
 
@@ -176,29 +175,6 @@ final class GameScene: SKScene {
         static let quickRestartDelay: TimeInterval = 0.35
     }
     
-    private struct SeededRandomNumberGenerator {
-        private var state: UInt64
-
-        init(seed: UInt64) {
-            self.state = seed
-        }
-
-        mutating func next() -> UInt64 {
-            // SplitMix64
-            state &+= 0x9E3779B97F4A7C15
-
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
-            z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
-            return z ^ (z >> 31)
-        }
-
-        mutating func nextInt(in range: ClosedRange<Int>) -> Int {
-            let span = UInt64(range.upperBound - range.lowerBound + 1)
-            return range.lowerBound + Int(next() % span)
-        }
-    }
-
     // MARK: Shared State
 
     static let shared = GameScene()
@@ -1188,7 +1164,7 @@ final class GameScene: SKScene {
             return
         }
 
-        recorder?.addFlap(at: roundTime)
+        recorder?.addFlap(at: roundTime, flight)
         flapCount += 1
 
         lastFlapTime = CFAbsoluteTimeGetCurrent()
@@ -1636,20 +1612,20 @@ final class GameScene: SKScene {
         let startPipe = devOptions.startPipe
         let hasEndgame = devOptions.hasEndgame
 
-        recorder = settings[.saveReplays]
-            ? ReplayRecorder(
-                seed: seed,
-                birdColor: birdColor,
-                customColors: customBirdColors,
-                isNight: isNight,
-                isAutopilot: isAutopilotRound,
-                firstMovingPipe: firstMovingPipe,
-                hasEndgame: hasEndgame,
-                startPipe: startPipe,
-                flightStyle: flightStyle,
-                difficulty: settings.difficulty
-            )
-            : nil
+        // Even if replays aren't saved, a best score needs its round.
+        recorder = ReplayRecorder(
+            seed: seed,
+            birdColor: birdColor,
+            customColors: customBirdColors,
+            isNight: isNight,
+            isAutopilot: isAutopilotRound,
+            firstMovingPipe: firstMovingPipe,
+            hasEndgame: hasEndgame,
+            startPipe: startPipe,
+            flightStyle: flightStyle,
+            difficulty: settings.difficulty,
+            provableFrom: flightStyle == .original && !isDevRound ? bird.position.y : nil
+        )
 
         flapCount = 0
         startLevel(
@@ -1809,6 +1785,12 @@ final class GameScene: SKScene {
 
         crashTime = timerTime
         recordStats()
+
+        if var recorder {
+            recorder.addCrash(at: roundTime)
+            saveBestRound(recorder.finish(score: score))
+        }
+
         saveBestScore()
     }
 
@@ -1909,10 +1891,6 @@ final class GameScene: SKScene {
 
         // These may have changed in the settings.
         autopilot = makeAutopilot()
-
-        if !settings[.saveReplays] {
-            recorder = nil
-        }
     }
 
     private func prepareNewGame() {
@@ -2150,7 +2128,10 @@ final class GameScene: SKScene {
         let panel = StatsPanel(
             stats: .load(),
             bestScore: ResultBoard.bestScore(.still),
-            bestMovingScore: ResultBoard.bestScore(.moving)
+            bestMovingScore: ResultBoard.bestScore(.moving),
+            verified: Set([.still, .moving].enumerated().filter {
+                ResultBoard.isBestVerified($0.element)
+            }.map(\.offset))
         )
         panel.zPosition = settingsNode.zPosition
         panel.position = panelPosition
@@ -2446,7 +2427,20 @@ final class GameScene: SKScene {
         }
 
         self.recorder = nil
-        ReplayStore.shared.save(recorder.finish(score: score))
+        let replay = recorder.finish(score: score)
+
+        if settings[.saveReplays] {
+            ReplayStore.shared.save(replay)
+        }
+
+        saveBestRound(replay)
+    }
+
+    /// Call it before the best score changes.
+    private func saveBestRound(_ replay: Replay) {
+        if countsTowardScores, score > ResultBoard.bestScore(scoreCategory, difficulty) {
+            BestRounds.save(replay, for: ResultBoard.key(scoreCategory, difficulty))
+        }
     }
 
     private func openReplay(_ id: UUID) {
@@ -3326,46 +3320,21 @@ final class GameScene: SKScene {
             pipeTexture.height * Constants.pipeScale * abs(sin(tilt))
     }
 
-    /// How far up the lower half of a pipe can be placed.
-    private var pipeYRange: ClosedRange<Int> {
-        let quarterHeight = Int(height / 4)
-        return quarterHeight...(quarterHeight * 2)
-    }
-
-    /// The middle of the gap is at the same height, whatever its size.
-    private func gapBottom(pipeY: CGFloat) -> CGFloat {
-        Constants.pipeGroupY + pipeY + gapShift +
-            pipeTexture.height * Constants.pipeScale / 2
-    }
-
-    private var gapShift: CGFloat {
-        (PipeGap.normal.height - difficulty.gap.height) / 2
-    }
+    private var gapShift: CGFloat { Course.gapShift(difficulty) }
 
     private func makePipeMotion(seed: UInt64, firstMovingPipe: Int) -> PipeMotion {
-        let lastStillX = distance(toPipe: firstMovingPipe - 1)
-        let pipeWidth = pipeTexture.width * Constants.pipeScale
-
-        return PipeMotion(
+        Course.pipeMotion(
             seed: seed,
             firstMovingPipe: firstMovingPipe,
-            startTime: TimeInterval((lastStillX + pipeWidth) / Constants.pipeSpeed),
-            heights: gapHeights,
-            gapHeight: difficulty.gap.height
-        )
-    }
-
-    /// What the bottom of a still gap can be.
-    private var gapHeights: ClosedRange<CGFloat> {
-        gapBottom(pipeY: CGFloat(pipeYRange.lowerBound))...gapBottom(
-            pipeY: CGFloat(pipeYRange.upperBound)
+            lastStillX: distance(toPipe: firstMovingPipe - 1),
+            difficulty
         )
     }
 
     private func makeEndgame(seed: UInt64) -> Endgame {
         Endgame(
             seed: seed,
-            heights: gapHeights,
+            heights: Course.gapHeights(difficulty),
             gapHeight: difficulty.gap.height,
             pipeHalfWidth: pipeTexture.width * Constants.pipeScale / 2,
             pipeSpeed: Constants.pipeSpeed,
@@ -3533,7 +3502,7 @@ final class GameScene: SKScene {
     }
 
     private func addPipe(startX: CGFloat) {
-        let y = CGFloat(pipeRandom.nextInt(in: pipeYRange))
+        let y = CGFloat(pipeRandom.nextInt(in: Course.pipeYRange))
 
         let pipeDown = makePipe(
             isUpper: true,
@@ -3588,7 +3557,7 @@ final class GameScene: SKScene {
                 up: pipeUp,
                 down: pipeDown,
                 startX: startX,
-                gapBottom: shape?.bottom ?? gapBottom(pipeY: y),
+                gapBottom: shape?.bottom ?? Course.gapBottom(pipeY: y, difficulty),
                 pipeEnemy: pipeEnemy
             )
         )
@@ -3892,7 +3861,7 @@ final class GameScene: SKScene {
 
     private func handleScore() {
         score += 1
-        recorder?.addPoint(at: roundTime)
+        recorder?.addPoint(at: roundTime, flight)
 
         // It can depend on the score.
         applyClockSpeed()

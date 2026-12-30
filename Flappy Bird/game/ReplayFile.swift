@@ -59,7 +59,9 @@ extension Replay {
     init?(importing data: Data) {
         guard data.count <= Self.largestFile,
               var replay = try? PropertyListDecoder().decode(Replay.self, from: data),
-              replay.isPlausible else {
+              replay.isPlausible,
+              // Edited, if it has a proof that is wrong.
+              replay.verdict != .impossible else {
             return nil
         }
 
@@ -71,7 +73,7 @@ extension Replay {
     }
 
     /// Whether playing it is safe, and the score is the one that it shows.
-    private var isPlausible: Bool {
+    var isPlausible: Bool {
         let start = startPipe ?? 0
 
         guard (0...995).contains(start),

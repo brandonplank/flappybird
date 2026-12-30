@@ -89,7 +89,7 @@ struct Difficulty: Codable, Equatable {
 
     private static let pointsPerSpeedUp = 10
     private static let speedUp = 0.05
-    private static let topSpeed = 2.5
+    static let topSpeed = 2.5
 
     /// How fast the round's clock runs. Everything follows it: the bird, the
     /// pipes and the scenery.
