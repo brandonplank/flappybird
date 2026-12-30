@@ -51,7 +51,9 @@ final class Leaderboard {
     /// Stops what is still being sent. Scores that didn't get through are kept,
     /// for when it's turned on again.
     func turnOff() {
-        Self.session.getAllTasks { $0.forEach { $0.cancel() } }
+        for session in [Self.session, Self.largeSession] {
+            session.getAllTasks { $0.forEach { $0.cancel() } }
+        }
     }
 
     /// See `build_id` and `request_key` on the server.
@@ -295,14 +297,19 @@ final class Leaderboard {
     }
 
     /// The round behind a score.
-    func replay(of entry: Entry) async throws -> Replay {
-        guard let replay = Replay(
-            importing: try await send("GET", "/v1/scores/\(entry.score_id)/replay")
-        ) else {
+    func replay(of entry: Entry) async throws -> ReplayPlayer {
+        let data = try await send("GET", "/v1/scores/\(entry.score_id)/replay")
+
+        // Reading and checking a long one takes a while.
+        let player = await Task.detached(priority: .userInitiated) {
+            Replay(importing: data).flatMap(ReplayPlayer.init)
+        }.value
+
+        guard let player else {
             throw Failure.other
         }
 
-        return replay
+        return player
     }
 
     // MARK: Rounds
@@ -412,19 +419,29 @@ final class Leaderboard {
         for round: Round,
         then show: @escaping @MainActor (Outcome) -> Void
     ) {
-        guard Self.isOn, player != nil, let data = try? replay.sharedData() else {
+        guard Self.isOn, player != nil else {
             return
         }
 
         // Saved first, in case the app closes before it's sent.
-        let file = Self.waitingFolder.appendingPathComponent(round.id)
-        try? FileManager.default.createDirectory(
-            at: Self.waitingFolder,
-            withIntermediateDirectories: true
-        )
-        try? data.write(to: file, options: .atomic)
+        let folder = Self.waitingFolder
+        let file = folder.appendingPathComponent(round.id)
+
+        let saving = Task.detached(priority: .userInitiated) { () -> Data? in
+            guard let data = try? replay.sharedData() else {
+                return nil
+            }
+
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? data.write(to: file, options: .atomic)
+            return data
+        }
 
         enqueue {
+            guard let data = await saving.value else {
+                return
+            }
+
             show(await self.sendScore(data, round: round.id, file: file))
         }
     }
@@ -443,7 +460,9 @@ final class Leaderboard {
         )) ?? []
 
         for file in files {
-            guard let data = try? Data(contentsOf: file) else {
+            let reading = Task.detached { try? Data(contentsOf: file) }
+
+            guard let data = await reading.value else {
                 continue
             }
 
@@ -486,12 +505,21 @@ final class Leaderboard {
 
     // MARK: Requests
 
-    private static let session = URLSession(
-        configuration: .ephemeral.then {
-            $0.timeoutIntervalForRequest = 15
-            $0.requestCachePolicy = .reloadIgnoringLocalCacheData
-        }
-    )
+    private static let session = makeSession(longest: 30)
+    /// For the replays of long rounds.
+    private static let largeSession = makeSession(longest: 5 * 60)
+
+    /// - Parameter longest: The time for all of it. The other limit starts again
+    ///   with every byte, so a slow server could keep a request going for days.
+    private static func makeSession(longest: TimeInterval) -> URLSession {
+        URLSession(
+            configuration: .ephemeral.then {
+                $0.timeoutIntervalForRequest = 15
+                $0.timeoutIntervalForResource = longest
+                $0.requestCachePolicy = .reloadIgnoringLocalCacheData
+            }
+        )
+    }
 
     /// How far the clock of the server is ahead.
     private var clockOffset: TimeInterval = 0
@@ -579,7 +607,10 @@ final class Leaderboard {
             request.setValue(value, forHTTPHeaderField: "X-Flappy-\(name)")
         }
 
-        guard let (data, response) = try? await Self.session.data(for: request),
+        let isLarge = body.count > 100_000 || path.hasSuffix("/replay")
+        let session = isLarge ? Self.largeSession : Self.session
+
+        guard let (data, response) = try? await session.data(for: request),
               let status = (response as? HTTPURLResponse)?.statusCode else {
             throw Failure.offline
         }

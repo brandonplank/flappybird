@@ -249,6 +249,10 @@ final class GameScene: SKScene {
     private var leaderboardPanel: LeaderboardPanel?
 
     private var isLeaderboardOpen: Bool { leaderboardPanel?.parent != nil }
+    private var isChangingPlayer = false
+
+    /// Gets a replay from the server or a file. See `stopOpeningReplay`.
+    private var openingReplay: Task<Void, Never>?
 
     /// What this round is played for. Nil if it only counts on this device.
     private var onlineRound: Leaderboard.Round?
@@ -653,6 +657,8 @@ final class GameScene: SKScene {
 
         startIdleAnimation()
         Leaderboard.onMain { $0.prepareRound() }
+        // Starts reading the list of replays.
+        _ = ReplayStore.shared
     }
 
     private func configureScene() {
@@ -2178,11 +2184,17 @@ final class GameScene: SKScene {
         let panel = StatsPanel(
             stats: .load(),
             bestScore: ResultBoard.bestScore(.still),
-            bestMovingScore: ResultBoard.bestScore(.moving),
-            verified: Set([.still, .moving].enumerated().filter {
-                ResultBoard.isBestVerified($0.element)
-            }.map(\.offset))
+            bestMovingScore: ResultBoard.bestScore(.moving)
         )
+
+        for (row, category) in [ScoreCategory.still, .moving].enumerated() {
+            ResultBoard.checkBest(category) { [weak panel] isVerified in
+                if isVerified {
+                    panel?.showVerified(row)
+                }
+            }
+        }
+
         panel.zPosition = settingsNode.zPosition
         panel.position = panelPosition
 
@@ -2295,6 +2307,7 @@ final class GameScene: SKScene {
         panel.position.y -= max(panel.panelHeight - Constants.centeredPanelHeight, 0) *
             Constants.settingsPanelScale / 2
 
+        panel.isChangingPlayer = isChangingPlayer
         leaderboardPanel = panel
         openPanel(panel)
         unlockButtons()
@@ -2306,6 +2319,7 @@ final class GameScene: SKScene {
         }
 
         pressFeedback()
+        stopOpeningReplay()
         leaderboardPanel?.removeFromParent()
         leaderboardPanel = nil
         showMenu()
@@ -2317,7 +2331,19 @@ final class GameScene: SKScene {
         }
 
         pressFeedback()
+        stopOpeningReplay()
         change(leaderboardPanel)
+    }
+
+    /// Whatever was tapped last wins, and going back stops it. The buttons are never
+    /// locked for it, because it can take a while.
+    private func stopOpeningReplay() {
+        openingReplay?.cancel()
+        openingReplay = nil
+
+        if isLeaderboardOpen {
+            leaderboardPanel?.setOpeningReplay(false)
+        }
     }
 
     private func watchReplay(of entry: Leaderboard.Entry) {
@@ -2326,20 +2352,32 @@ final class GameScene: SKScene {
         }
 
         pressFeedback()
-        // Until it's here.
-        Self.hitButton = true
+        stopOpeningReplay()
+        leaderboardPanel?.setOpeningReplay(true)
 
-        Task { @MainActor [weak self] in
-            let replay = try? await Leaderboard.shared.replay(of: entry)
+        openingReplay = Task { @MainActor [weak self] in
+            do {
+                let player = try await Leaderboard.shared.replay(of: entry)
 
-            guard let player = replay.flatMap(ReplayPlayer.init) else {
-                self?.unlockButtons()
-                self?.feedback.error()
-                return
-            }
+                guard let self, !Task.isCancelled, self.isLeaderboardOpen else {
+                    return
+                }
 
-            self?.fadeThroughBlack { [weak self] in
-                self?.startReplay(player)
+                self.stopOpeningReplay()
+
+                // Another replay may be opening, from a file.
+                if !Self.hitButton {
+                    self.fadeThroughBlack { [weak self] in
+                        self?.startReplay(player)
+                    }
+                }
+            } catch {
+                guard let self, !Task.isCancelled else {
+                    return
+                }
+
+                self.leaderboardPanel?.showReplayProblem(error)
+                self.feedback.error()
             }
         }
     }
@@ -2347,11 +2385,12 @@ final class GameScene: SKScene {
     // MARK: Leaderboard Player
 
     private func handlePlayerTap() {
-        guard isLeaderboardOpen, !Self.hitButton, let leaderboardPanel else {
+        guard isLeaderboardOpen, !Self.hitButton, !isChangingPlayer, let leaderboardPanel else {
             return
         }
 
         pressFeedback()
+        stopOpeningReplay()
 
         #if os(watchOS)
         // Nowhere to type, so the name is a random one.
@@ -2448,11 +2487,25 @@ final class GameScene: SKScene {
         name: String? = nil,
         _ change: @escaping @MainActor (Leaderboard) async throws -> Void
     ) {
+        isChangingPlayer = true
+        leaderboardPanel?.isChangingPlayer = true
+
         Task { @MainActor [weak self] in
+            let result: Result<Void, Error>
+
             do {
-                try await change(.shared)
-                self?.leaderboardPanel?.reload()
+                result = .success(try await change(.shared))
             } catch {
+                result = .failure(error)
+            }
+
+            self?.isChangingPlayer = false
+            self?.leaderboardPanel?.isChangingPlayer = false
+
+            switch result {
+            case .success:
+                self?.leaderboardPanel?.reload()
+            case .failure(let error):
                 self?.leaderboardPanel?.showPlayer()
                 self?.showPlayerProblem(error, name: name)
             }
@@ -2493,7 +2546,12 @@ final class GameScene: SKScene {
     }
 
     private func showReplays() {
-        let panel = ReplayPanel(replays: ReplayStore.shared.summaries)
+        let panel = ReplayPanel()
+
+        ReplayStore.shared.whenReady { [weak panel] in
+            panel?.show(ReplayStore.shared.summaries ?? [])
+        }
+
         panel.zPosition = settingsNode.zPosition
         panel.position = panelPosition
         panel.position.y -= max(panel.panelHeight - Constants.centeredPanelHeight, 0) *
@@ -2505,6 +2563,8 @@ final class GameScene: SKScene {
     }
 
     private func hideReplays() {
+        openingReplay?.cancel()
+        openingReplay = nil
         replayPanel?.removeFromParent()
         replayPanel = nil
     }
@@ -2628,16 +2688,24 @@ final class GameScene: SKScene {
     }
 
     private func shareReplay() {
-        guard !Self.hitButton,
-              let view,
-              let replayControls,
-              let file = try? replayPlayer?.replay.writeFile() else {
+        guard !Self.hitButton, let replay = replayPlayer?.replay else {
             return
         }
 
         pressFeedback()
         setReplayPaused(true)
-        Sharing.share(file: file, from: view, source: viewFrame(of: replayControls.shareButton))
+
+        Task { @MainActor [weak self] in
+            let writing = Task.detached(priority: .userInitiated) { try? replay.writeFile() }
+
+            guard let file = await writing.value,
+                  let self, let view = self.view, let controls = self.replayControls,
+                  !Self.hitButton, self.replayPlayer?.replay.id == replay.id else {
+                return
+            }
+
+            Sharing.share(file: file, from: view, source: self.viewFrame(of: controls.shareButton))
+        }
     }
 
     private func picture(of area: CGRect, without nodes: [SKNode]) -> CGImage? {
@@ -2683,21 +2751,47 @@ final class GameScene: SKScene {
 
     /// Saves a replay from a file, and plays it unless that would end a round.
     func importReplay(from url: URL) {
-        let replay = Replay(importing: url)
+        // It may still have to be downloaded from iCloud.
+        run(
+            .sequence([
+                .wait(forDuration: 0.5),
+                .run { [weak self] in self?.showNotice(localized("LOADING")) }
+            ]),
+            withKey: "importing"
+        )
 
-        // iOS leaves a copy of the files that the app is opened with.
-        if url.deletingLastPathComponent().lastPathComponent == "Inbox" {
-            try? FileManager.default.removeItem(at: url)
+        Task { @MainActor [weak self] in
+            let reading = Task.detached(priority: .userInitiated) { () -> ReplayPlayer? in
+                let replay = Replay(importing: url)
+
+                // iOS leaves a copy of the files that the app is opened with.
+                if url.deletingLastPathComponent().lastPathComponent == "Inbox" {
+                    try? FileManager.default.removeItem(at: url)
+                }
+
+                return replay.flatMap(ReplayPlayer.init)
+            }
+
+            self?.finishImport(await reading.value)
         }
+    }
 
-        guard let replay, let player = ReplayPlayer(replay) else {
+    private func finishImport(_ player: ReplayPlayer?) {
+        removeAction(forKey: "importing")
+        childNode(withName: "notice")?.removeFromParent()
+
+        guard let player else {
             showNotice(localized("CAN'T OPEN REPLAY"))
             return
         }
 
         // Opening the same file twice, or your own, doesn't make another copy.
-        if !ReplayStore.shared.summaries.contains(where: { $0.id == replay.id }) {
-            ReplayStore.shared.save(replay)
+        ReplayStore.shared.whenReady {
+            let store = ReplayStore.shared
+
+            if store.summaries?.contains(where: { $0.id == player.replay.id }) != true {
+                store.save(player.replay)
+            }
         }
 
         let isPlaying = replayPlayer == nil &&
@@ -2776,15 +2870,26 @@ final class GameScene: SKScene {
     }
 
     private func openReplay(_ id: UUID) {
-        guard let player = ReplayStore.shared.load(id).flatMap(ReplayPlayer.init) else {
-            // Damaged, or cleared by the system.
-            ReplayStore.shared.delete(id)
-            replayPanel?.remove(id)
-            return
-        }
+        openingReplay?.cancel()
 
-        fadeThroughBlack { [weak self] in
-            self?.startReplay(player)
+        openingReplay = Task { @MainActor [weak self] in
+            let player = await ReplayStore.shared.player(for: id)
+
+            guard let self, !Task.isCancelled, self.replayPanel != nil else {
+                return
+            }
+
+            guard let player else {
+                ReplayStore.shared.delete(id)
+                self.replayPanel?.remove(id)
+                return
+            }
+
+            if !Self.hitButton {
+                self.fadeThroughBlack { [weak self] in
+                    self?.startReplay(player)
+                }
+            }
         }
     }
 
@@ -2874,8 +2979,7 @@ final class GameScene: SKScene {
 
     private func restartReplay() {
         guard !Self.hitButton,
-              let replay = replayPlayer?.replay,
-              let player = ReplayPlayer(replay) else {
+              let player = replayPlayer?.restarted else {
             return
         }
 

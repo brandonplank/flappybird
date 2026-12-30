@@ -99,7 +99,10 @@ final class ReplayPanel: PixelPanel {
             CGFloat(rowsPerPage - 1) * rowHeight + lastRowY
     }
 
-    private var replays: [Replay.Summary]
+    private var replays = [Replay.Summary]()
+    private var isLoading = true
+    /// The ones whose scores are being checked.
+    private var checking = Set<UUID>()
     private var page = 0
 
     /// The replay whose delete button was tapped once.
@@ -127,8 +130,8 @@ final class ReplayPanel: PixelPanel {
         x: Layout.backX
     )
 
-    init(replays: [Replay.Summary]) {
-        self.replays = replays.filter(\.isFavorite) + replays.filter { !$0.isFavorite }
+    /// Call `show` once the replays are there.
+    init() {
         super.init(height: Layout.height)
 
         addChild(
@@ -155,6 +158,12 @@ final class ReplayPanel: PixelPanel {
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func show(_ replays: [Replay.Summary]) {
+        self.replays = replays.filter(\.isFavorite) + replays.filter { !$0.isFavorite }
+        isLoading = false
+        showContent()
     }
 
     /// Everything that can be chosen with a remote or keyboard.
@@ -262,7 +271,7 @@ final class ReplayPanel: PixelPanel {
         }
 
         if replays.isEmpty {
-            addLabel([localized("NO REPLAYS YET")], at: .zero, to: content, isCentered: true)
+            addLabel([localized(isLoading ? "LOADING" : "NO REPLAYS YET")], at: .zero, to: content, isCentered: true)
         }
 
         if pageCount > 1 {
@@ -298,7 +307,17 @@ final class ReplayPanel: PixelPanel {
             to: content
         )
 
-        if !isPending, ReplayStore.shared.isVerified(replay.id) {
+        let isVerified = ReplayStore.shared.isVerified(replay.id)
+
+        if isVerified == nil, checking.insert(replay.id).inserted {
+            ReplayStore.shared.check(replay.id) { [weak self] isVerified in
+                if isVerified {
+                    self?.showContent()
+                }
+            }
+        }
+
+        if !isPending, isVerified == true {
             content.addVerifiedMark(
                 at: CGPoint(
                     x: Layout.labelX + PixelText.makeLabel([score]).size.width + 3,

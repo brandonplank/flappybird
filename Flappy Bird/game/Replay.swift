@@ -310,6 +310,15 @@ struct ReplayPlayer {
 
     var duration: TimeInterval { frames[frames.count - 1].time }
 
+    /// Back at the beginning, without reading the recording again.
+    var restarted: ReplayPlayer {
+        var player = self
+        player.frameIndex = 0
+        player.flapIndex = 0
+        player.pointIndex = 0
+        return player
+    }
+
     /// The bird at `time`, between the two nearest recorded frames. Time must
     /// not go backwards.
     mutating func frame(at time: TimeInterval) -> ReplayFrame {
@@ -361,14 +370,31 @@ final class ReplayStore {
 
     private static let fileExtension = "replay"
 
-    private let directory: URL
-    private let fileManager = FileManager.default
+    /// Files are only touched here, one after another, so that the game never waits
+    /// for them. Everything else in the store belongs to the main thread.
+    static let disk = DispatchQueue(label: "replays.disk", qos: .userInitiated)
+    /// Apart, because checking a long round takes a while.
+    static let checks = DispatchQueue(label: "replays.checks", qos: .utility)
 
-    /// Newest first.
-    private(set) lazy var summaries: [Replay.Summary] = loadSummaries()
+    private let directory: URL
+
+    /// Newest first. Nil until they are read.
+    private(set) var summaries: [Replay.Summary]?
+    private var waiting = [() -> Void]()
 
     init(directory: URL) {
         self.directory = directory
+
+        Self.disk.async {
+            let summaries = Self.loadSummaries(from: directory)
+
+            DispatchQueue.main.async {
+                self.summaries = summaries
+                let waiting = self.waiting
+                self.waiting = []
+                waiting.forEach { $0() }
+            }
+        }
     }
 
     static var baseDirectory: URL {
@@ -385,47 +411,63 @@ final class ReplayStore {
             .appendingPathComponent(Bundle.main.bundleIdentifier ?? "FlappyBird")
     }
 
-    func save(_ replay: Replay) {
-        // Load the list first, so the new file isn't counted twice.
-        var updated = summaries
-
-        guard write(replay) else {
-            return
+    /// Runs `action` once there are `summaries`, which is right away if there are.
+    func whenReady(_ action: @escaping () -> Void) {
+        if summaries == nil {
+            waiting.append(action)
+        } else {
+            action()
         }
+    }
 
-        updated.insert(replay.summary, at: 0)
-        summaries = updated
+    func save(_ replay: Replay) {
+        whenReady { [self] in
+            summaries?.insert(replay.summary, at: 0)
 
-        // If everything else is a favorite, that is the new replay itself.
-        while summaries.count > Self.limit,
-              let oldest = summaries.last(where: { !$0.isFavorite }) {
-            delete(oldest.id)
+            let url = url(for: replay.id)
+
+            Self.disk.async {
+                if !Self.write(replay, to: url) {
+                    DispatchQueue.main.async {
+                        self.summaries?.removeAll { $0.id == replay.id }
+                    }
+                }
+            }
+
+            // If everything else is a favorite, that is the new replay itself.
+            while let summaries, summaries.count > Self.limit,
+                  let oldest = summaries.last(where: { !$0.isFavorite }) {
+                delete(oldest.id)
+            }
         }
     }
 
     func setFavorite(_ id: UUID, _ isFavorite: Bool) {
-        guard var replay = load(id),
-              let index = summaries.firstIndex(where: { $0.id == id }) else {
+        guard let index = summaries?.firstIndex(where: { $0.id == id }) else {
             return
         }
 
-        replay.isFavorite = isFavorite
+        summaries?[index].isFavorite = isFavorite
+        let url = url(for: id)
 
-        if write(replay) {
-            summaries[index].isFavorite = isFavorite
+        Self.disk.async {
+            if var replay = Self.load(url) {
+                replay.isFavorite = isFavorite
+                _ = Self.write(replay, to: url)
+            }
         }
     }
 
-    private func write(_ replay: Replay) -> Bool {
+    static func write(_ replay: Replay, to url: URL) -> Bool {
         do {
-            try fileManager.createDirectory(
-                at: directory,
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
 
             let encoder = PropertyListEncoder()
             encoder.outputFormat = .binary
-            try encoder.encode(replay).write(to: url(for: replay.id), options: .atomic)
+            try encoder.encode(replay).write(to: url, options: .atomic)
             return true
         } catch {
             print("Could not save replay: \(error)")
@@ -435,24 +477,47 @@ final class ReplayStore {
 
     private var verified = [UUID: Bool]()
 
-    /// Whether the score was checked and is real.
-    func isVerified(_ id: UUID) -> Bool {
-        if let known = verified[id] {
-            return known
-        }
-
-        let isVerified = load(id)?.verdict == .verified
-        verified[id] = isVerified
-        return isVerified
+    /// Whether the score was checked and is real. Nil if that isn't known yet.
+    func isVerified(_ id: UUID) -> Bool? {
+        verified[id]
     }
 
-    func load(_ id: UUID) -> Replay? {
-        load(url(for: id))
+    /// Finds out, and then calls `show`.
+    func check(_ id: UUID, then show: @escaping (Bool) -> Void) {
+        let url = url(for: id)
+
+        Self.disk.async {
+            let replay = Self.load(url)
+
+            Self.checks.async {
+                let isVerified = replay?.verdict == .verified
+
+                DispatchQueue.main.async {
+                    self.verified[id] = isVerified
+                    show(isVerified)
+                }
+            }
+        }
+    }
+
+    /// Ready to play. Nil if it's damaged, or was cleared by the system.
+    func player(for id: UUID) async -> ReplayPlayer? {
+        let url = url(for: id)
+
+        return await withCheckedContinuation { continuation in
+            Self.disk.async {
+                continuation.resume(returning: Self.load(url).flatMap(ReplayPlayer.init))
+            }
+        }
     }
 
     func delete(_ id: UUID) {
-        try? fileManager.removeItem(at: url(for: id))
-        summaries.removeAll { $0.id == id }
+        summaries?.removeAll { $0.id == id }
+        let url = url(for: id)
+
+        Self.disk.async {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     private func url(for id: UUID) -> URL {
@@ -461,19 +526,19 @@ final class ReplayStore {
             .appendingPathExtension(Self.fileExtension)
     }
 
-    private func load(_ url: URL) -> Replay? {
+    static func load(_ url: URL) -> Replay? {
         guard let data = try? Data(contentsOf: url) else { return nil }
         return try? PropertyListDecoder().decode(Replay.self, from: data)
     }
 
-    private func loadSummaries() -> [Replay.Summary] {
-        let files = (try? fileManager.contentsOfDirectory(
+    private static func loadSummaries(from directory: URL) -> [Replay.Summary] {
+        let files = (try? FileManager.default.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: nil
         )) ?? []
 
         return files
-            .filter { $0.pathExtension == Self.fileExtension }
+            .filter { $0.pathExtension == fileExtension }
             .compactMap { load($0)?.summary }
             .sorted { $0.date > $1.date }
     }

@@ -314,37 +314,43 @@ enum BestRounds {
 
     static func save(_ replay: Replay, for key: String) {
         let url = url(key)
-        let encoder = PropertyListEncoder()
-        encoder.outputFormat = .binary
 
-        do {
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try encoder.encode(replay).write(to: url, options: .atomic)
-        } catch {
-            print("Could not save the best round: \(error)")
+        ReplayStore.disk.async {
+            _ = ReplayStore.write(replay, to: url)
         }
     }
 
-    /// Whether the saved round proves the score.
-    static func isVerified(
+    /// Finds out whether the saved round proves the score, and then calls `show`.
+    static func check(
         _ score: Int,
         for key: String,
         _ category: ScoreCategory,
-        _ difficulty: Difficulty
-    ) -> Bool {
-        guard score > 0,
-              let data = try? Data(contentsOf: url(key)),
-              let replay = try? PropertyListDecoder().decode(Replay.self, from: data) else {
-            return false
+        _ difficulty: Difficulty,
+        then show: @escaping (Bool) -> Void
+    ) {
+        guard score > 0 else {
+            show(false)
+            return
         }
 
-        return replay.score == score &&
-            replay.summary.category == category &&
-            replay.difficulty ?? .standard == difficulty &&
-            replay.isImported != true &&
-            replay.verdict == .verified
+        let url = url(key)
+
+        ReplayStore.disk.async {
+            let replay = ReplayStore.load(url)
+
+            ReplayStore.checks.async {
+                let isVerified = replay.map {
+                    $0.score == score &&
+                        $0.summary.category == category &&
+                        $0.difficulty ?? .standard == difficulty &&
+                        $0.isImported != true &&
+                        $0.verdict == .verified
+                } ?? false
+
+                DispatchQueue.main.async {
+                    show(isVerified)
+                }
+            }
+        }
     }
 }

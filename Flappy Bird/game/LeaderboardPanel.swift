@@ -78,6 +78,14 @@ final class LeaderboardPanel: PixelPanel {
 
     private var loading: Task<Void, Never>?
 
+    /// While a replay is on its way. Everything else keeps working.
+    private var isOpeningReplay = false
+
+    /// While the server is asked for a new name, for example.
+    var isChangingPlayer = false {
+        didSet { showContent() }
+    }
+
     private let content = SKNode()
     private(set) var buttons = [SKNode]()
 
@@ -102,6 +110,7 @@ final class LeaderboardPanel: PixelPanel {
     func reload() {
         page = 0
         isConfirmingDeletion = false
+        isOpeningReplay = false
         state = .loading
         showContent()
         loading?.cancel()
@@ -120,7 +129,12 @@ final class LeaderboardPanel: PixelPanel {
 
                     self?.boards = boards
                     self?.boardIndex = boards.firstIndex { $0.id == ownBoardID } ?? 0
-                    await leaderboard.updatePlayer()
+
+                    // The scores don't wait for it.
+                    Task { @MainActor in
+                        await leaderboard.updatePlayer()
+                        self?.showContent()
+                    }
                 }
 
                 guard let self, !Task.isCancelled else {
@@ -174,6 +188,25 @@ final class LeaderboardPanel: PixelPanel {
         showContent()
     }
 
+    func setOpeningReplay(_ isOpening: Bool) {
+        removeAction(forKey: "problem")
+        isOpeningReplay = isOpening
+        showContent()
+    }
+
+    /// Says for a moment why there's no replay, and goes back to the scores.
+    func showReplayProblem(_ error: Error) {
+        isOpeningReplay = false
+        showContent(problem: Self.text(for: error))
+        run(
+            .sequence([
+                .wait(forDuration: 2),
+                .run { [weak self] in self?.showContent() }
+            ]),
+            withKey: "problem"
+        )
+    }
+
     func askToDelete() {
         isConfirmingDeletion = true
         showContent()
@@ -224,7 +257,7 @@ final class LeaderboardPanel: PixelPanel {
         panelHeight / 2 - distance
     }
 
-    private func showContent() {
+    private func showContent(problem: String? = nil) {
         content.removeAllChildren()
         buttons = []
 
@@ -236,13 +269,19 @@ final class LeaderboardPanel: PixelPanel {
 
         addBoard()
 
-        switch state {
-        case .loading:
+        if let problem {
+            addMessage([problem])
+        } else if isOpeningReplay {
             addMessage([localized("LOADING")])
-        case .message(let lines):
-            addMessage(lines)
-        case .ranking(let ranking):
-            addEntries(ranking)
+        } else {
+            switch state {
+            case .loading:
+                addMessage([localized("LOADING")])
+            case .message(let lines):
+                addMessage(lines)
+            case .ranking(let ranking):
+                addEntries(ranking)
+            }
         }
 
         addFooter()
@@ -321,7 +360,9 @@ final class LeaderboardPanel: PixelPanel {
         let (player, ban) = Leaderboard.onMain { ($0.playerName, $0.ban) }
         let text: String
 
-        if isConfirmingDeletion {
+        if isChangingPlayer {
+            text = localized("LOADING")
+        } else if isConfirmingDeletion {
             text = localized("DELETE?")
         } else if ban != nil {
             text = localized("BANNED")

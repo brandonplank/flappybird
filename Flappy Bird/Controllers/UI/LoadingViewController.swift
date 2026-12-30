@@ -22,21 +22,18 @@ Brandon Plank (freehelpdesk), ThatcherDev
 
 See license for details.
 """
-        DispatchQueue.global(qos: .background).async {
-            sleep(1) // we just need to show the copyright notice for at least a second
-            DispatchQueue.main.async {
-                self.progressLabel.text = "Preloading sprites"
-                Assets.shared.preloadAssets()
-                self.progressLabel.text = "Done"
-            }
-            //sleep(2)
-            DispatchQueue.main.async {
-                let gameViewController = self.storyboard?.instantiateViewController(withIdentifier: "GameViewController") as! GameViewController
-                gameViewController.modalPresentationStyle = .fullScreen
-                gameViewController.modalTransitionStyle = .crossDissolve
-                        
-                self.present(gameViewController, animated: true, completion: nil)
-            }
+        progressLabel.text = "Preloading sprites"
+        Assets.shared.preloadAssets()
+        
+        // Only the copyright notice needs the time. Not on a background queue, which
+        // the system may hold back.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            self.progressLabel.text = "Done"
+            let gameViewController = self.storyboard?.instantiateViewController(withIdentifier: "GameViewController") as! GameViewController
+            gameViewController.modalPresentationStyle = .fullScreen
+            gameViewController.modalTransitionStyle = .crossDissolve
+            
+            self.present(gameViewController, animated: true, completion: nil)
         }
     }
 }

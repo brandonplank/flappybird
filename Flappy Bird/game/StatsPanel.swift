@@ -42,8 +42,9 @@ final class StatsPanel: PixelPanel {
     /// Everything that can be chosen with a remote or keyboard.
     var buttons: [SKNode] { touchBoxes }
 
-    /// - Parameter verified: The rows whose scores were checked.
-    init(stats: GameStats, bestScore: Int, bestMovingScore: Int, verified: Set<Int> = []) {
+    private let values: [String]
+
+    init(stats: GameStats, bestScore: Int, bestMovingScore: Int) {
         let rows = [
             (localized("BEST SCORE"), "\(bestScore)"),
             (localized("BEST MOVING"), "\(bestMovingScore)"),
@@ -53,6 +54,8 @@ final class StatsPanel: PixelPanel {
             (localized("FLAPS"), "\(stats.flaps)"),
             (localized("TIME"), stats.timeText)
         ]
+
+        values = rows.map(\.1)
 
         super.init(
             height: Layout.firstRowY +
@@ -65,16 +68,17 @@ final class StatsPanel: PixelPanel {
         for (index, row) in rows.enumerated() {
             addLabel(row.0, x: Layout.labelX, y: rowY(index))
             addLabel(row.1, x: Layout.valueX, y: rowY(index), anchorX: 1)
-
-            if verified.contains(index) {
-                let width = PixelText.makeLabel([row.1]).size.width
-                addVerifiedMark(at: CGPoint(x: Layout.valueX - width - 16, y: rowY(index)))
-            }
         }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// For a row whose score was checked. That can take a moment.
+    func showVerified(_ row: Int) {
+        let width = PixelText.makeLabel([values[row]]).size.width
+        addVerifiedMark(at: CGPoint(x: Layout.valueX - width - 16, y: rowY(row)))
     }
 
     /// For small screens, where the arrow itself is hard to hit.

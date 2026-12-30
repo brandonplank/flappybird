@@ -188,13 +188,18 @@ extension ResultBoard {
         return UserDefaults.standard.integer(forKey: key(category, difficulty))
     }
     
-    /// Whether the round behind the best score was checked and is real.
-    class func isBestVerified(_ category: ScoreCategory, _ difficulty: Difficulty = .standard) -> Bool {
-        BestRounds.isVerified(
+    /// Finds out whether the round behind the best score is real, and then calls `show`.
+    class func checkBest(
+        _ category: ScoreCategory,
+        _ difficulty: Difficulty = .standard,
+        then show: @escaping (Bool) -> Void
+    ) {
+        BestRounds.check(
             bestScore(category, difficulty),
             for: key(category, difficulty),
             category,
-            difficulty
+            difficulty,
+            then: show
         )
     }
     
