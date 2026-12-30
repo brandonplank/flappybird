@@ -75,6 +75,10 @@ struct Replay: Codable, Identifiable {
     /// The pipe it started with, if the developer menu skipped some.
     var startPipe: Int?
 
+    /// How the bird moved, for its wings. Nil in replays saved before there was
+    /// a choice.
+    var flightStyle: FlightStyle?
+
     /// From before `firstMovingPipe` was stored. Nil in newer replays.
     private(set) var hasMovingPipes: Bool?
 
@@ -121,6 +125,7 @@ struct ReplayRecorder {
     private let firstMovingPipe: Int?
     private let hasEndgame: Bool
     private let startPipe: Int
+    private let flightStyle: FlightStyle
 
     private var flaps = [TimeInterval]()
     private var points = [TimeInterval]()
@@ -136,7 +141,8 @@ struct ReplayRecorder {
         isAutopilot: Bool = false,
         firstMovingPipe: Int? = nil,
         hasEndgame: Bool = false,
-        startPipe: Int = 0
+        startPipe: Int = 0,
+        flightStyle: FlightStyle
     ) {
         self.seed = seed
         self.birdColor = birdColor
@@ -146,6 +152,7 @@ struct ReplayRecorder {
         self.firstMovingPipe = firstMovingPipe
         self.hasEndgame = hasEndgame
         self.startPipe = startPipe
+        self.flightStyle = flightStyle
     }
 
     mutating func addFlap(at time: TimeInterval) {
@@ -198,7 +205,8 @@ struct ReplayRecorder {
             isAutopilot: isAutopilot,
             firstMovingPipe: firstMovingPipe,
             hasEndgame: hasEndgame,
-            startPipe: startPipe
+            startPipe: startPipe,
+            flightStyle: flightStyle
         )
     }
 }

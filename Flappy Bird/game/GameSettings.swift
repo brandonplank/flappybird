@@ -18,7 +18,8 @@ enum GameSetting: String, CaseIterable {
     case haptics
     case scorePop
     case adaptiveBackground
-    case classicPhysics
+    /// The only one that isn't on or off. See `GameSettings.flightStyle`.
+    case physics = "flightStyle"
     case movingPipes
     case legacySprites
     case saveReplays
@@ -33,7 +34,7 @@ enum GameSetting: String, CaseIterable {
         case .haptics: return ["HAPTICS"]
         case .scorePop: return ["SCORE POP"]
         case .adaptiveBackground: return ["ADAPTIVE", "BACKGROUND"]
-        case .classicPhysics: return ["CLASSIC", "PHYSICS"]
+        case .physics: return ["PHYSICS"]
         case .movingPipes: return ["MOVING", "PIPES"]
         case .legacySprites: return ["LEGACY", "SPRITES"]
         case .saveReplays: return ["SAVE", "REPLAYS"]
@@ -63,9 +64,9 @@ enum GameSetting: String, CaseIterable {
             return "Day in light mode and night in dark mode. When off, " +
                 "it's random."
             #endif
-        case .classicPhysics:
-            return "The old way to fly. The bird tilts with its speed, and " +
-                "flaps are a little stronger."
+        case .physics:
+            return "Original flies like version 1.3 of the first game. Legacy " +
+                "and classic are how this app used to fly."
         case .movingPipes:
             return "From \(PipeMotion.stillPipes) points on, the pipes go up and " +
                 "down. Scores that get there have their own best."
@@ -84,7 +85,7 @@ enum GameSetting: String, CaseIterable {
         switch self {
         case .sounds, .newBirds, .haptics, .scorePop, .movingPipes, .saveReplays, .telemetry:
             return true
-        case .randomColors, .adaptiveBackground, .classicPhysics, .legacySprites:
+        case .randomColors, .adaptiveBackground, .physics, .legacySprites:
             return false
         }
     }
@@ -114,12 +115,42 @@ enum GameSetting: String, CaseIterable {
     }
 }
 
+/// The ways the bird can move.
+enum FlightStyle: String, CaseIterable, Codable {
+    /// Like version 1.3 of the original game. See `BirdFlight`.
+    case original
+    /// What this app did before that. The nose stays up for a moment after each
+    /// flap, and the wings never stop.
+    case legacy
+    /// Older still. The nose follows the speed, and flaps are a little stronger.
+    case classic
+
+    var label: String { rawValue.uppercased() }
+
+    var next: FlightStyle {
+        let all = Self.allCases
+        return all[(all.firstIndex(of: self)! + 1) % all.count]
+    }
+}
+
 /// Setting values, saved to UserDefaults and cached because the game reads
 /// some of them every frame.
 struct GameSettings {
     private var values = [GameSetting: Bool]()
 
+    var flightStyle: FlightStyle {
+        didSet {
+            UserDefaults.standard.set(flightStyle.rawValue, forKey: GameSetting.physics.rawValue)
+        }
+    }
+
     init() {
+        // There used to be a switch for classic physics.
+        flightStyle = UserDefaults.standard
+            .string(forKey: GameSetting.physics.rawValue)
+            .flatMap(FlightStyle.init) ??
+            (UserDefaults.standard.bool(forKey: "classicPhysics") ? .classic : .original)
+
         for setting in GameSetting.allCases {
             values[setting] = UserDefaults.standard
                 .object(forKey: setting.rawValue) as? Bool

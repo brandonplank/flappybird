@@ -97,14 +97,18 @@ final class GameScene: SKScene {
         static let pipeScale: CGFloat = 2
         static let birdScale: CGFloat = 1.25
 
-        static let idleFloatDistance: CGFloat = 35
-        static let idleFloatDuration: TimeInterval = 1
+        // For `FlightStyle.legacy`.
+        static let legacyFlapImpulse: CGFloat = 15
+        static let legacyDeathImpulse: CGFloat = 13
+        static let legacyFlapRotation: CGFloat = 0.45
+        static let legacyFlapRotationHold: TimeInterval = 0.65
 
-        static let flapImpulse: CGFloat = 15
-        static let deathImpulse: CGFloat = 13
-        static let flapRotation: CGFloat = 0.45
-        static let flapRotationHold: TimeInterval = 0.65
+        // For legacy and classic.
+        static let legacyWingFrameDuration: TimeInterval = 0.1
+        static let legacyFloatDistance: CGFloat = 35
+        static let legacyFloatDuration: TimeInterval = 1
 
+        // For `FlightStyle.classic`.
         // The bird used to be drawn at 1.5 scale, with impulses of 22 and 20.
         // A smaller bird weighs less, so these are scaled by its area to give
         // the same jump.
@@ -133,8 +137,6 @@ final class GameScene: SKScene {
 
         // After a hitch, slow down rather than jump ahead.
         static let longestFrame: TimeInterval = 0.1
-
-        static let animationFrameDuration: TimeInterval = 0.1
 
         static let uiAnimationDuration: TimeInterval = 0.1
 
@@ -332,7 +334,19 @@ final class GameScene: SKScene {
     }
 
     private var gameStartTime: TimeInterval = 0
+
     private var lastFlapTime: TimeInterval = 0
+
+    /// How the bird moves. A change in the settings during a round waits for the
+    /// next one.
+    private lazy var flightStyle = settings.flightStyle
+
+    /// Moves the bird in a round with the original style. The others leave it to
+    /// SpriteKit.
+    private var flight: BirdFlight?
+
+    /// Where the bird was before it started to float.
+    private var idleY: CGFloat = 0
 
     private var isWaitingToStart = false
     private var isGameOver = false
@@ -561,23 +575,41 @@ final class GameScene: SKScene {
 
     // MARK: Idle Animation
 
-    private lazy var idleAnimation: SKAction = {
-        let floatUp = SKAction.moveBy(
-            x: 0,
-            y: Constants.idleFloatDistance,
-            duration: Constants.idleFloatDuration
-        )
+    private var idleAnimation: SKAction {
+        flightStyle == .original ? originalIdleAnimation : legacyIdleAnimation
+    }
 
-        let floatDown = SKAction.moveBy(
-            x: 0,
-            y: -Constants.idleFloatDistance,
-            duration: Constants.idleFloatDuration
+    private lazy var legacyIdleAnimation = SKAction.repeatForever(
+        .sequence(
+            [1, -1].map {
+                .moveBy(
+                    x: 0,
+                    y: $0 * Constants.legacyFloatDistance,
+                    duration: Constants.legacyFloatDuration
+                )
+            }
         )
+    )
 
-        return SKAction.repeatForever(
-            SKAction.sequence([
-                floatUp,
-                floatDown
+    /// A sine wave.
+    private lazy var originalIdleAnimation: SKAction = {
+        func move(by distance: CGFloat, quarters: Double, timing: @escaping SKActionTimingFunction) -> SKAction {
+            SKAction.moveBy(
+                x: 0,
+                y: distance,
+                duration: BirdFlight.hoverDuration * quarters / 4
+            ).then {
+                $0.timingFunction = timing
+            }
+        }
+
+        let distance = BirdFlight.hoverDistance
+
+        return .repeatForever(
+            .sequence([
+                move(by: -distance, quarters: 1) { sin($0 * .pi / 2) },
+                move(by: 2 * distance, quarters: 2) { (1 - cos($0 * .pi)) / 2 },
+                move(by: -distance, quarters: 1) { 1 - cos($0 * .pi / 2) }
             ])
         )
     }()
@@ -1043,31 +1075,55 @@ final class GameScene: SKScene {
     private func paintBird(_ colors: BirdColors) {
         birdTextures = BirdArt.textures(colors)
 
-        // The animation doesn't run while the bird is stopped.
-        bird.texture = birdTextures[0]
-        applyBirdAnimation()
+        if isRoundRunning, flightStyle == .original {
+            bird.removeAction(forKey: "birdAnimation")
+            bird.texture = birdTextures[1]
+        } else {
+            // The animation doesn't run while the bird is stopped.
+            bird.texture = birdTextures[0]
+            applyBirdAnimation()
+        }
     }
 
+    /// Flaps until the round starts, or all the time in the older styles.
     private func applyBirdAnimation() {
-        let animation = SKAction.animate(
-            with: [
-                birdTextures[0],
-                birdTextures[1],
-                birdTextures[2],
-                birdTextures[1]
-            ],
-            timePerFrame: Constants.animationFrameDuration
+        runWingAnimation(
+            .repeatForever(
+                .animate(
+                    with: BirdFlight.wingBeat.map { birdTextures[$0] },
+                    timePerFrame: flightStyle == .original
+                        ? BirdFlight.idleFrameDuration
+                        : Constants.legacyWingFrameDuration
+                )
+            )
         )
+    }
 
+    /// Ends with the wings in the center, where they stay until the next flap.
+    private func playFlapAnimation() {
+        runWingAnimation(
+            .repeat(
+                .animate(
+                    with: BirdFlight.wingBeat.map { birdTextures[$0] },
+                    timePerFrame: BirdFlight.flapFrameDuration
+                ),
+                count: BirdFlight.beatsPerFlap
+            )
+        )
+    }
+
+    private func runWingAnimation(_ animation: SKAction) {
         bird.removeAction(forKey: "birdAnimation")
-
-        bird.run(
-            SKAction.repeatForever(animation),
-            withKey: "birdAnimation"
-        )
+        bird.run(animation, withKey: "birdAnimation")
     }
 
     private func startIdleAnimation() {
+        if bird.action(forKey: "idle") != nil {
+            bird.position.y = idleY
+        } else {
+            idleY = bird.position.y
+        }
+
         bird.removeAction(forKey: "idle")
 
         bird.run(
@@ -1093,33 +1149,77 @@ final class GameScene: SKScene {
             return
         }
 
-        lastFlapTime = CFAbsoluteTimeGetCurrent()
         recorder?.addFlap(at: roundTime)
         flapCount += 1
 
-        if !settings[.classicPhysics] {
-            bird.zRotation = Constants.flapRotation
+        lastFlapTime = CFAbsoluteTimeGetCurrent()
+
+        switch flightStyle {
+        case .original:
+            playFlapAnimation()
+            flight?.flap()
+        case .legacy:
+            bird.zRotation = Constants.legacyFlapRotation
+            jump(impulse: flapImpulse)
+        case .classic:
+            jump(impulse: flapImpulse)
         }
-
-        bird.physicsBody?.velocity = CGVector(
-            dx: 0,
-            dy: 0
-        )
-
-        bird.physicsBody?.applyImpulse(
-            CGVector(
-                dx: 0,
-                dy: settings[.classicPhysics]
-                    ? Constants.classicFlapImpulse
-                    : Constants.flapImpulse
-            )
-        )
 
         if settings[.sounds] {
             run(flapSound)
         }
     }
 
+    /// Not for the original style.
+    private var flapImpulse: CGFloat {
+        flightStyle == .classic
+            ? Constants.classicFlapImpulse
+            : Constants.legacyFlapImpulse
+    }
+
+    private func jump(impulse: CGFloat) {
+        bird.physicsBody?.velocity = .zero
+        bird.physicsBody?.applyImpulse(CGVector(dx: 0, dy: impulse))
+    }
+
+    private func startFlight() {
+        if flightStyle == .original {
+            flight = BirdFlight(
+                y: bird.position.y,
+                floor: groundTexture.height * 2 + bird.height / 2
+            )
+        }
+
+        // `BirdFlight` moves the bird by itself, so nothing else may.
+        if flight != nil {
+            bird.physicsBody?.affectedByGravity = false
+            bird.physicsBody?.collisionBitMask = birdCollisions
+        }
+
+        bird.physicsBody?.isDynamic = true
+
+        // It depends on how the bird moves.
+        autopilot = makeAutopilot()
+    }
+
+    private func advanceFlight() {
+        guard isRoundRunning, var flight else {
+            return
+        }
+
+        flight.advance(by: frameDuration)
+        self.flight = flight
+
+        bird.position.y = flight.drawnY
+        bird.zRotation = flight.drawnRotation
+        bird.physicsBody?.velocity = .zero
+
+        if flight.isOnGround, !devOptions[.invincible] || isShowingGameOver {
+            handleGroundCollision()
+        }
+    }
+
+    /// For the styles that use SpriteKit's physics.
     private func updateBirdRotation() {
         guard let physicsBody = bird.physicsBody,
               physicsBody.isDynamic else {
@@ -1139,7 +1239,7 @@ final class GameScene: SKScene {
 
         // Classic: the nose follows the velocity straight away, instead of
         // staying up for a moment after each flap.
-        if settings[.classicPhysics] {
+        if flightStyle == .classic {
             // No key: these are meant to overlap. Replacing the previous one
             // each frame would never let any of them progress.
             bird.run(
@@ -1155,8 +1255,8 @@ final class GameScene: SKScene {
         let timeSinceFlap =
             CFAbsoluteTimeGetCurrent() - lastFlapTime
 
-        if timeSinceFlap < Constants.flapRotationHold {
-            bird.zRotation = Constants.flapRotation
+        if timeSinceFlap < Constants.legacyFlapRotationHold {
+            bird.zRotation = Constants.legacyFlapRotation
             return
         }
 
@@ -1192,7 +1292,11 @@ final class GameScene: SKScene {
             return
         }
 
-        updateBirdRotation()
+        if flight != nil {
+            advanceFlight()
+        } else {
+            updateBirdRotation()
+        }
     }
 
     override func didSimulatePhysics() {
@@ -1408,7 +1512,6 @@ final class GameScene: SKScene {
         )
 
         isAutopilotRound = isAutopilotOn
-        autopilot = makeAutopilot()
         lastAutopilotFlap = 0
 
         isDevRound = devOptions.changesRound
@@ -1435,7 +1538,8 @@ final class GameScene: SKScene {
                 isAutopilot: isAutopilotRound,
                 firstMovingPipe: firstMovingPipe,
                 hasEndgame: hasEndgame,
-                startPipe: startPipe
+                startPipe: startPipe,
+                flightStyle: flightStyle
             )
             : nil
 
@@ -1447,7 +1551,7 @@ final class GameScene: SKScene {
             startPipe: startPipe
         )
 
-        bird.physicsBody?.isDynamic = true
+        startFlight()
 
         flapBird()
     }
@@ -2087,6 +2191,7 @@ final class GameScene: SKScene {
         addChild(controls)
         replayControls = controls
 
+        flightStyle = player.replay.flightStyle ?? .legacy
         useBird(
             player.replay.birdColor,
             colors: player.replay.customColors
@@ -2176,6 +2281,9 @@ final class GameScene: SKScene {
         replayPlayer = player
 
         if events.flaps > 0 {
+            if flightStyle == .original {
+                playFlapAnimation()
+            }
             playSound(flapSound)
         }
 
@@ -2255,8 +2363,13 @@ final class GameScene: SKScene {
     // MARK: Settings Toggles
 
     private func toggleSetting(_ setting: GameSetting) {
-        settings[setting].toggle()
-        settingsNode.setToggle(setting, isOn: settings[setting])
+        if setting == .physics {
+            settings.flightStyle = settings.flightStyle.next
+            settingsNode.setChoice(setting, to: settings.flightStyle.label)
+        } else {
+            settings[setting].toggle()
+            settingsNode.setToggle(setting, isOn: settings[setting])
+        }
 
         // After the change, so turning sound or haptics on demonstrates it.
         playSound(swooshSound)
@@ -2272,6 +2385,14 @@ final class GameScene: SKScene {
             updateSky()
         case .randomColors where !isPausedByUser:
             updateBirdTextures()
+        case .physics where !isPausedByUser:
+            flightStyle = settings.flightStyle
+
+            // On the home screen the bird is floating.
+            if bird.action(forKey: "idle") != nil {
+                applyBirdAnimation()
+                startIdleAnimation()
+            }
         case .legacySprites:
             updatePipeTextures()
         #if !os(watchOS)
@@ -2318,15 +2439,13 @@ final class GameScene: SKScene {
             return nil
         }
 
-        let impulse = settings[.classicPhysics]
-            ? Constants.classicFlapImpulse
-            : Constants.flapImpulse
-
         return Autopilot(
             birdRadius: bird.height / 2,
-            gravity: physicsWorld.gravity.dy * Constants.pointsPerMeter,
-            damping: body.linearDamping,
-            flapVelocity: impulse / body.mass,
+            movement: flightStyle == .original ? .original : .spriteKit(
+                gravity: physicsWorld.gravity.dy * Constants.pointsPerMeter,
+                damping: body.linearDamping,
+                flapVelocity: flapImpulse / body.mass
+            ),
             floor: groundTexture.height * 2,
             ceiling: visibleFrame.maxY
         )
@@ -2338,7 +2457,8 @@ final class GameScene: SKScene {
               replayPlayer == nil,
               !isShowingGameOver,
               let autopilot,
-              let velocity = bird.physicsBody?.velocity.dy else {
+              let velocity = flight.map({ CGFloat($0.velocity) }) ??
+                bird.physicsBody?.velocity.dy else {
             return
         }
 
@@ -2356,7 +2476,7 @@ final class GameScene: SKScene {
         }
 
         if autopilot.shouldFlap(
-            y: bird.position.y,
+            y: flight?.y ?? bird.position.y,
             velocity: velocity,
             timeSinceFlap: CGFloat(roundTime - lastAutopilotFlap),
             frameDuration: CGFloat(frameDuration),
@@ -2594,7 +2714,12 @@ final class GameScene: SKScene {
     }
 
     private var birdCollisions: UInt32 {
-        devOptions[.invincible]
+        // `BirdFlight` goes where it wants.
+        guard flight == nil else {
+            return 0
+        }
+
+        return devOptions[.invincible]
             ? PhysicsCategory.land
             : PhysicsCategory.land | PhysicsCategory.pipe
     }
@@ -3234,6 +3359,11 @@ final class GameScene: SKScene {
 
         showCrash()
 
+        // The original doesn't bounce. The bird just can't flap anymore.
+        guard flight == nil else {
+            return
+        }
+
         bird.physicsBody?.isDynamic = false
         bird.physicsBody?.collisionBitMask =
             PhysicsCategory.land
@@ -3243,9 +3373,9 @@ final class GameScene: SKScene {
         bird.physicsBody?.applyImpulse(
             CGVector(
                 dx: 0,
-                dy: settings[.classicPhysics]
+                dy: flightStyle == .classic
                     ? Constants.classicDeathImpulse
-                    : Constants.deathImpulse
+                    : Constants.legacyDeathImpulse
             )
         )
     }
@@ -3265,7 +3395,9 @@ final class GameScene: SKScene {
             fadeOutDuration: 0.25
         )
 
-        applyBirdAnimation()
+        if flightStyle != .original {
+            applyBirdAnimation()
+        }
 
         playSound(hitSound)
 
@@ -3399,6 +3531,7 @@ final class GameScene: SKScene {
         bird.speed = 1
 
         bird.removeAllActions()
+        flightStyle = settings.flightStyle
         applyBirdAnimation()
 
         bird.setScale(Constants.birdScale)
@@ -3417,7 +3550,9 @@ final class GameScene: SKScene {
         isShowingGameOver = false
         isWaitingToStart = false
 
+        flight = nil
         lastFlapTime = 0
+        bird.physicsBody?.affectedByGravity = true
         updateAutopilotLabel()
     }
 
@@ -3476,13 +3611,20 @@ final class GameScene: SKScene {
         }
 
         hasHitGround = true
-        bird.speed = 0.5
+
+        if flightStyle != .original {
+            bird.speed = 0.5
+        }
 
         if !isShowingGameOver {
             gameOver()
         }
 
         bird.physicsBody?.velocity = .zero
+
+        if let flight {
+            bird.run(.rotate(toAngle: -.pi / 2, duration: flight.timeUntilNoseDown))
+        }
 
         run(
             .sequence([
@@ -3511,16 +3653,9 @@ extension GameScene: SKPhysicsContactDelegate {
             return
         }
 
-        if !isShowingGameOver &&
-            bird.speed == 1 || bird.speed == 2 {
-
-            if isContact(
-                contact,
-                with: PhysicsCategory.score
-            ) {
-                handleScore()
-                return
-            }
+        if !isShowingGameOver, isContact(contact, with: PhysicsCategory.score) {
+            handleScore()
+            return
         }
 
         guard !devOptions[.invincible] || isShowingGameOver else {

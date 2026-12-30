@@ -83,6 +83,7 @@ final class SettingsPanel: PixelPanel {
             SettingRow(
                 setting: $0,
                 isOn: settings[$0],
+                choice: $0 == .physics ? settings.flightStyle.label : nil,
                 labelX: Layout.labelX,
                 toggleX: Layout.toggleX,
                 infoX: Layout.infoX,
@@ -192,6 +193,13 @@ final class SettingsPanel: PixelPanel {
             .compactMap { $0 as? SettingRow }
             .first { $0.setting == setting }?
             .animateToggle(isOn: isOn)
+    }
+
+    func setChoice(_ setting: GameSetting, to choice: String) {
+        rows.lazy
+            .compactMap { $0 as? SettingRow }
+            .first { $0.setting == setting }?
+            .showChoice(choice)
     }
 
     // MARK: Tooltips
@@ -370,7 +378,8 @@ private final class LinkRow: PanelRow {
     }
 }
 
-/// A label, an on/off toggle and a button that explains them.
+/// A label, an on/off toggle or the current choice, and a button that explains
+/// them.
 private final class SettingRow: PanelRow {
 
     let setting: GameSetting
@@ -379,10 +388,12 @@ private final class SettingRow: PanelRow {
     private let knob = SKSpriteNode.pixelArt("toggle")
     private let toggleX: CGFloat
     private let controlScale: CGFloat
+    private var choiceLabel: SKSpriteNode?
 
     init(
         setting: GameSetting,
         isOn: Bool,
+        choice: String?,
         labelX: CGFloat,
         toggleX: CGFloat,
         infoX: CGFloat,
@@ -398,7 +409,9 @@ private final class SettingRow: PanelRow {
         )
         super.init(
             lineCount: setting.label.count,
-            touchSize: CGSize(width: 45, height: 24) * controlScale,
+            touchSize: choice == nil
+                ? CGSize(width: 45, height: 24) * controlScale
+                : CGSize(width: 80, height: 24 * controlScale),
             touchX: toggleX,
             buttonName: setting.buttonName
         )
@@ -422,7 +435,13 @@ private final class SettingRow: PanelRow {
         infoTouchBox.position.x = infoX
         infoTouchBox.zPosition = 2
 
-        [label, track, knob, info, infoTouchBox].forEach(addChild)
+        [label, info, infoTouchBox].forEach(addChild)
+
+        if let choice {
+            showChoice(choice)
+        } else {
+            [track, knob].forEach(addChild)
+        }
     }
 
     override var buttons: [SKNode] { [touchBox, infoTouchBox] }
@@ -439,6 +458,15 @@ private final class SettingRow: PanelRow {
 
     private func knobX(isOn: Bool) -> CGFloat {
         toggleX + (isOn ? 11 : -11) * controlScale
+    }
+
+    func showChoice(_ choice: String) {
+        choiceLabel?.removeFromParent()
+        choiceLabel = PixelText.makeLabel([choice], style: .dark).then {
+            $0.anchorPoint.x = 0.5
+            $0.position.x = toggleX
+            addChild($0)
+        }
     }
 
     func animateToggle(isOn: Bool) {

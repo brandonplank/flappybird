@@ -30,16 +30,45 @@ struct Autopilot {
 
     // MARK: How the Game Moves
 
+    enum Movement {
+        /// See `BirdFlight`. Its velocities are the ones that it uses.
+        case original
+
+        /// - Parameters:
+        ///   - gravity: Negative, in scene units per second squared.
+        ///   - damping: How much speed is lost per second, as a fraction.
+        ///   - flapVelocity: The vertical speed right after a flap.
+        case spriteKit(gravity: CGFloat, damping: CGFloat, flapVelocity: CGFloat)
+
+        fileprivate var flapVelocity: CGFloat {
+            switch self {
+            case .original: return CGFloat(BirdFlight.flapVelocity)
+            case .spriteKit(_, _, let flapVelocity): return flapVelocity
+            }
+        }
+
+        /// The height and velocity one step later.
+        fileprivate func step(y: CGFloat, velocity: CGFloat) -> (y: CGFloat, velocity: CGFloat) {
+            switch self {
+            case .original:
+                let next = BirdFlight.step(velocity: Float(velocity))
+                return (y + next.rise, CGFloat(next.velocity))
+            case .spriteKit(let gravity, let damping, _):
+                var (y, velocity) = (y, velocity)
+
+                for _ in 0..<Autopilot.physicsStepsPerStep {
+                    velocity += gravity * Autopilot.physicsStep
+                    velocity *= 1 - damping * Autopilot.physicsStep
+                    y += velocity * Autopilot.physicsStep
+                }
+
+                return (y, velocity)
+            }
+        }
+    }
+
     let birdRadius: CGFloat
-
-    /// Negative, in scene units per second squared.
-    let gravity: CGFloat
-
-    /// How much speed is lost per second, as a fraction.
-    let damping: CGFloat
-
-    /// The vertical speed right after a flap.
-    let flapVelocity: CGFloat
+    let movement: Movement
 
     let floor: CGFloat
     let ceiling: CGFloat
@@ -231,14 +260,10 @@ struct Autopilot {
                     continue
                 }
 
-                var speed = flaps ? pilot.flapVelocity : velocity
-                var nextY = y
-
-                for _ in 0..<Autopilot.physicsStepsPerStep {
-                    speed += pilot.gravity * Autopilot.physicsStep
-                    speed *= 1 - pilot.damping * Autopilot.physicsStep
-                    nextY += speed * Autopilot.physicsStep
-                }
+                let (nextY, speed) = pilot.movement.step(
+                    y: y,
+                    velocity: flaps ? pilot.movement.flapVelocity : velocity
+                )
 
                 guard nextY >= lowest[index + 1], nextY <= highest[index + 1],
                       !blocked[index + 1].contains(where: { $0.contains(nextY) }) else {
