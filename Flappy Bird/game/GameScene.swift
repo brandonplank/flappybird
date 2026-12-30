@@ -1515,6 +1515,15 @@ final class GameScene: SKScene {
 
             settingsNode.showNextPage()
 
+        case SettingsPanel.previousPageButtonName:
+            playSound(swooshSound)
+
+            if settings[.haptics] {
+                feedback.impact()
+            }
+
+            settingsNode.showPreviousPage()
+
         default:
             handleGameTap()
         }
@@ -2663,6 +2672,8 @@ final class GameScene: SKScene {
                 applyBirdAnimation()
                 startIdleAnimation()
             }
+        case .scrollingBackground:
+            updateSkyScrolling()
         case .legacySprites:
             updatePipeTextures()
         #if !os(watchOS)
@@ -3109,6 +3120,11 @@ final class GameScene: SKScene {
 
         moving.addChild(row)
         skyRow = row
+        updateSkyScrolling()
+    }
+
+    private func updateSkyScrolling() {
+        skyRow?.speed = settings[.scrollingBackground] ? 1 : 0
     }
 
     // MARK: Pipes

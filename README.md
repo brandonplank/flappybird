@@ -55,7 +55,8 @@ checked, in builds with the same score key. Autopilot rounds are never verified.
 This makes cheating hard, not impossible. A key can be dug out of an app, and a program can play a real round.
 
 ### Challenge settings
-The arrow at the top of the settings leads to a page with options for harder, easier and faster rounds:
+The settings have four pages: General, Look, Gameplay and Challenge. The last one is for harder, easier and
+faster rounds:
 
 | Setting | Choices |
 | --- | --- |

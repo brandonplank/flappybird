@@ -12,26 +12,61 @@ import Foundation
 /// `settings[.yourCase]` in `GameScene`.
 enum GameSetting: String, CaseIterable {
     // Raw values are the UserDefaults keys. Don't rename them.
+    // Each section is a page of the panel, so keep them together.
+
+    // General
     case sounds = "playSounds"
+    case haptics
+    case telemetry
+
+    // Look
     case newBirds
     case randomColors
-    case haptics
-    case scorePop
     case adaptiveBackground
+    case scrollingBackground
+    case legacySprites
+
+    // Gameplay
     /// See `GameSettings.flightStyle`.
     case physics = "flightStyle"
     case movingPipes
-    case legacySprites
+    case scorePop
     case saveReplays
-    case telemetry
 
-    // The challenge page.
+    // Challenge
     case gameSpeed
     case speedUp
     case pipeGap
     case pipeSpacing
     case timer
     case quickRestart
+
+    enum Section {
+        case general, look, gameplay, challenge
+
+        var title: String {
+            switch self {
+            case .general: return localized("GENERAL")
+            case .look: return localized("LOOK")
+            case .gameplay: return localized("GAMEPLAY")
+            case .challenge: return localized("CHALLENGE")
+            }
+        }
+    }
+
+    var section: Section {
+        switch self {
+        case .sounds, .haptics, .telemetry:
+            return .general
+        case .newBirds, .randomColors, .adaptiveBackground, .scrollingBackground,
+             .legacySprites:
+            return .look
+        case .physics, .movingPipes, .scorePop, .saveReplays:
+            return .gameplay
+        case .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer, .quickRestart:
+            return .challenge
+        }
+    }
 
     /// One string per line, in the player's language. See `PixelText` for the
     /// characters available.
@@ -43,6 +78,7 @@ enum GameSetting: String, CaseIterable {
         case .haptics: return localizedLines("HAPTICS")
         case .scorePop: return localizedLines("SCORE POP")
         case .adaptiveBackground: return localizedLines("ADAPTIVE\nBACKGROUND")
+        case .scrollingBackground: return localizedLines("SCROLLING\nBACKGROUND")
         case .physics: return localizedLines("PHYSICS")
         case .movingPipes: return localizedLines("MOVING\nPIPES")
         case .legacySprites: return localizedLines("LEGACY\nSPRITES")
@@ -85,6 +121,8 @@ enum GameSetting: String, CaseIterable {
                     "it's random."
             )
             #endif
+        case .scrollingBackground:
+            return localized("Moves the sky and the city slowly past the bird.")
         case .physics:
             return localized(
                 "Original flies like version 1.3 of the first game. Legacy " +
@@ -139,20 +177,11 @@ enum GameSetting: String, CaseIterable {
 
     var defaultValue: Bool {
         switch self {
-        case .sounds, .newBirds, .haptics, .scorePop, .movingPipes, .saveReplays, .telemetry:
+        case .sounds, .newBirds, .haptics, .scrollingBackground, .scorePop, .movingPipes,
+             .saveReplays, .telemetry:
             return true
         case .randomColors, .adaptiveBackground, .physics, .legacySprites,
              .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer, .quickRestart:
-            return false
-        }
-    }
-
-    /// Whether it's on the challenge page.
-    var isChallenge: Bool {
-        switch self {
-        case .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer, .quickRestart:
-            return true
-        default:
             return false
         }
     }

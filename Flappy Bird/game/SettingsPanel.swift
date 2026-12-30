@@ -7,12 +7,13 @@
 //
 import SpriteKit
 
-/// The settings panel. It has a row for each setting and grows to fit them,
-/// up to `Layout.rowsPerPage`. Any more go on further pages, and the challenge
-/// settings always have their own.
+/// The settings panel. Each section has its own page, as long as its rows. A
+/// watch fills its few rows before going to the next page instead, and only
+/// starts a new one for the challenge settings.
 final class SettingsPanel: PixelPanel {
 
     static let backButtonName = "settingsBack"
+    static let previousPageButtonName = "settingsPreviousPage"
     static let nextPageButtonName = "settingsNextPage"
     static let replaysButtonName = "replays"
     static let statsButtonName = "stats"
@@ -41,16 +42,15 @@ final class SettingsPanel: PixelPanel {
         static let toggleX: CGFloat = 66
         static let infoX: CGFloat = 13
         static let infoScale: CGFloat = 1.5
-        static let versionX: CGFloat = 0
         #else
-        static let rowsPerPage = 11
+        static let rowsPerPage = 8
         static let controlScale: CGFloat = 1
 
         static let headerY: CGFloat = 25
-        static let firstRowY: CGFloat = 52
-        static let rowHeight: CGFloat = 24
+        static let firstRowY: CGFloat = 62
+        static let rowHeight: CGFloat = 32
         /// For labels with two lines. Accents need a bit more room.
-        static let tallRowHeight: CGFloat = Localization.language == "en" ? 34 : 38
+        static let tallRowHeight: CGFloat = Localization.language == "en" ? 40 : 43
         static let lastRowY: CGFloat = 35
 
         static let arrowX: CGFloat = 92
@@ -58,7 +58,13 @@ final class SettingsPanel: PixelPanel {
         static let toggleX: CGFloat = 57
         static let infoX: CGFloat = -92
         static let infoScale: CGFloat = 1
-        static let versionX: CGFloat = 57
+
+        static let titleX: CGFloat = -72
+        static let previousX: CGFloat = 33
+        static let pageX: CGFloat = 63
+        /// From the bottom of the first page, which is a bit longer for it.
+        static let versionY: CGFloat = 20
+        static let versionHeight: CGFloat = 16
         #endif
     }
 
@@ -115,15 +121,20 @@ final class SettingsPanel: PixelPanel {
         rowPages = pages
         pageHeights = (0...(pages.last ?? 0)).map { page in
             let lastOffset = pages.lastIndex(of: page).map { offsets[$0] } ?? 0
-            return Layout.firstRowY + lastOffset + Layout.lastRowY
+            let height = Layout.firstRowY + lastOffset + Layout.lastRowY
+            #if os(watchOS)
+            return height
+            #else
+            return page == 0 ? height + Layout.versionHeight : height
+            #endif
         }
 
         super.init(height: pageHeights.max() ?? 0)
 
         addChild(backButton)
         addChild(backButtonTouchBox)
+        addChild(header)
         addChild(versionLabel)
-        addChild(challengeTitle)
 
         for (row, offset) in zip(rows, offsets) {
             row.position.y = panelHeight / 2 - Layout.firstRowY - offset
@@ -134,6 +145,11 @@ final class SettingsPanel: PixelPanel {
         if pageCount > 1 {
             addChild(nextPageButton)
             addChild(nextPageTouchBox)
+
+            #if !os(watchOS)
+            addChild(previousPageButton)
+            addChild(previousPageTouchBox)
+            #endif
         }
 
         showPage(0)
@@ -148,7 +164,7 @@ final class SettingsPanel: PixelPanel {
         var rowsOnPage = 0
 
         for (index, row) in rows.enumerated() {
-            let isNewSection = index > 0 && rows[index - 1].isChallenge != row.isChallenge
+            let isNewSection = index > 0 && startsPage(row, after: rows[index - 1])
 
             if isNewSection || rowsOnPage == Layout.rowsPerPage {
                 pages.append(pages[index - 1] + 1)
@@ -160,6 +176,14 @@ final class SettingsPanel: PixelPanel {
         }
 
         return pages
+    }
+
+    private static func startsPage(_ row: PanelRow, after previous: PanelRow) -> Bool {
+        #if os(watchOS)
+        return (row.section == .challenge) != (previous.section == .challenge)
+        #else
+        return row.section != previous.section
+        #endif
     }
 
     /// How far each row is below the first one on its page.
@@ -191,7 +215,7 @@ final class SettingsPanel: PixelPanel {
         }
 
         return visibleRows.flatMap(\.buttons) +
-            [backButtonTouchBox, nextPageTouchBox].filter { $0.parent != nil }
+            [backButtonTouchBox, previousPageTouchBox, nextPageTouchBox].filter { $0.parent != nil }
     }
 
     func showFirstPage() {
@@ -203,6 +227,10 @@ final class SettingsPanel: PixelPanel {
         showPage((page + 1) % max(pageCount, 1))
     }
 
+    func showPreviousPage() {
+        showPage((page + pageCount - 1) % max(pageCount, 1))
+    }
+
     private func showPage(_ newPage: Int) {
         hideInfo()
         page = newPage
@@ -211,9 +239,7 @@ final class SettingsPanel: PixelPanel {
             row.isHidden = rowPage != page
         }
 
-        let isChallenge = visibleRows.first?.isChallenge ?? false
-        challengeTitle.isHidden = !isChallenge
-        versionLabel.isHidden = isChallenge
+        showHeader()
         setVisibleHeight(pageHeights[page])
     }
 
@@ -313,20 +339,67 @@ final class SettingsPanel: PixelPanel {
     ]).then {
         $0.name = "versionLabel"
         $0.anchorPoint.x = 0.5
-        $0.position = CGPoint(x: Layout.versionX, y: panelHeight / 2 - Layout.headerY)
+        #if os(watchOS)
+        $0.position.y = panelHeight / 2 - Layout.headerY
+        #else
+        $0.position.y = panelHeight / 2 - pageHeights[0] + Layout.versionY
+        #endif
         $0.zPosition = 1
     }
 
-    private lazy var challengeTitle = PixelText.makeLabel([localized("CHALLENGE")]).then {
-        $0.anchorPoint.x = 0.5
-        $0.position.y = panelHeight / 2 - Layout.headerY
-        $0.zPosition = 1
+    /// The title and number of the page.
+    private let header = SKNode()
+
+    private func showHeader() {
+        header.removeAllChildren()
+
+        let section = visibleRows.first?.section
+        let y = panelHeight / 2 - Layout.headerY
+
+        func add(_ text: String, x: CGFloat, anchorX: CGFloat) {
+            header.addChild(
+                PixelText.makeLabel([text]).then {
+                    $0.anchorPoint.x = anchorX
+                    $0.position = CGPoint(x: x, y: y)
+                    $0.zPosition = 1
+                }
+            )
+        }
+
+        #if os(watchOS)
+        // The other pages mix sections.
+        versionLabel.isHidden = section == .challenge
+
+        if section == .challenge {
+            add(GameSetting.Section.challenge.title, x: 0, anchorX: 0.5)
+        }
+        #else
+        versionLabel.isHidden = page != 0
+        section.map { add($0.title, x: Layout.titleX, anchorX: 0) }
+
+        if pageCount > 1 {
+            add("\(page + 1)/\(pageCount)", x: Layout.pageX, anchorX: 0.5)
+        }
+        #endif
     }
 
     private(set) lazy var backButton = makeArrow(
         at: CGPoint(x: -Layout.arrowX, y: panelHeight / 2 - Layout.headerY),
         scale: Layout.controlScale
     )
+
+    private lazy var previousPageButton = makeArrow(
+        at: CGPoint(x: previousPageX, y: panelHeight / 2 - Layout.headerY),
+        scale: Layout.controlScale
+    )
+
+    private var previousPageX: CGFloat {
+        #if os(watchOS)
+        return 0
+        #else
+        return Layout.previousX
+        #endif
+    }
 
     private lazy var nextPageButton = makeArrow(
         at: CGPoint(x: Layout.arrowX, y: panelHeight / 2 - Layout.headerY),
@@ -336,6 +409,10 @@ final class SettingsPanel: PixelPanel {
 
     private lazy var backButtonTouchBox =
         makeTouchBox(named: Self.backButtonName, over: backButton)
+
+    /// Not on a watch, which has no room for it.
+    private lazy var previousPageTouchBox =
+        makeTouchBox(named: Self.previousPageButtonName, over: previousPageButton)
 
     private lazy var nextPageTouchBox =
         makeTouchBox(named: Self.nextPageButtonName, over: nextPageButton)
@@ -381,7 +458,8 @@ private class PanelRow: SKNode {
 
     var buttons: [SKNode] { [touchBox] }
 
-    var isChallenge: Bool { false }
+    /// Nil for links.
+    var section: GameSetting.Section? { nil }
 
     /// What a tap on the row does, for small screens.
     func buttonName(atX x: CGFloat) -> String? {
@@ -483,7 +561,7 @@ private final class SettingRow: PanelRow {
 
     override var buttons: [SKNode] { [touchBox, infoTouchBox] }
 
-    override var isChallenge: Bool { setting.isChallenge }
+    override var section: GameSetting.Section? { setting.section }
 
     #if os(watchOS)
     override func buttonName(atX x: CGFloat) -> String? {

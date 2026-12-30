@@ -1,9 +1,30 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Flappy Bird"
+          }
+        }
+      }
+    },
+    "Flappy Bird Replay" : {
+
+    },
     "NSPhotoLibraryAddUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichert das Bild deiner Punktzahl."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22,28 +43,10 @@
             "value" : "Enregistre l'image de ton score."
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sichert das Bild deiner Punktzahl."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salva a imagem da sua pontuação."
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salva l'immagine del tuo punteggio."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохраняет картинку с вашим счётом."
           }
         },
         "ja" : {
@@ -56,6 +59,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "점수 사진을 저장합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva a imagem da sua pontuação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраняет картинку с вашим счётом."
           }
         },
         "zh-Hans" : {
