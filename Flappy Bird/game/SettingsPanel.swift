@@ -550,7 +550,7 @@ private struct Credit {
             switch self {
             case .developer: return localized("PRIMARY DEVS")
             case .contributor: return localized("CONTRIBUTORS")
-            case .tester: return localized("TESTER")
+            case .tester: return localized("TESTER + THEMED ICONS")
             }
         }
     }

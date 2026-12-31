@@ -6,6 +6,7 @@ mod auth;
 mod db;
 mod game;
 mod mode;
+mod names;
 mod plist;
 mod replay;
 #[cfg(test)]
@@ -31,6 +32,7 @@ pub struct Config {
     pub is_behind_proxy: bool,
     /// Better scores than this wait for someone to look at them.
     pub review_above: usize,
+    pub blocked_names: names::Blocked,
 }
 
 pub struct Shared {
@@ -200,6 +202,7 @@ const HELP: &str = "The leaderboard server of Flappy Bird.
   flappy-server build list
   flappy-server build disable ID           Shuts out a build. `enable` lets it back in.
   flappy-server staff add NAME ROLE        Prints the token of a new moderator, admin or owner.
+  flappy-server names check                Lists players whose names wouldn't be allowed now.
   flappy-server backup FILE                Copies the database, also while the server runs.
   flappy-server health                     Fails if the server doesn't answer.
 
@@ -207,7 +210,8 @@ Settings, as environment variables:
   FLAPPY_DB            The database (flappy.db)
   FLAPPY_BIND          Where to listen (127.0.0.1:8787)
   FLAPPY_BEHIND_PROXY  1 if a proxy adds X-Forwarded-For. Otherwise anyone could fake it.
-  FLAPPY_REVIEW_ABOVE  Better scores wait for approval (300)";
+  FLAPPY_REVIEW_ABOVE  Better scores wait for approval (300)
+  FLAPPY_BLOCKED_NAMES More words that names can't have, separated by commas";
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 
@@ -255,6 +259,22 @@ async fn run(arguments: &[&str]) -> Outcome {
             println!("Saved {file}. It has the keys of the builds, so keep it private.");
             Ok(())
         }
+        ["names", "check"] => open()?.with(|db| {
+            let blocked = blocked_names();
+            let mut statement =
+                db.prepare("SELECT id, name FROM players WHERE deleted IS NULL ORDER BY name")?;
+            let mut rows = statement.query([])?;
+
+            while let Some(row) = rows.next()? {
+                let name: String = row.get(1)?;
+
+                if blocked.has(&name) {
+                    println!("{}  {name}", row.get::<_, String>(0)?);
+                }
+            }
+
+            Ok(())
+        }),
         ["health"] => health(),
         ["build", "list"] => open()?.with(|db| {
             let mut statement = db.prepare("SELECT id, name, enabled FROM builds")?;
@@ -336,10 +356,15 @@ async fn asked_to_stop() {
     let _ = tokio::signal::ctrl_c().await;
 }
 
+fn blocked_names() -> names::Blocked {
+    names::Blocked::new(&setting("FLAPPY_BLOCKED_NAMES", ""))
+}
+
 async fn serve(db: Db) -> Outcome {
     let config = Config {
         is_behind_proxy: setting("FLAPPY_BEHIND_PROXY", "0") == "1",
         review_above: setting("FLAPPY_REVIEW_ABOVE", "300").parse()?,
+        blocked_names: blocked_names(),
     };
     let address = setting("FLAPPY_BIND", "127.0.0.1:8787");
     let listener = tokio::net::TcpListener::bind(&address).await?;

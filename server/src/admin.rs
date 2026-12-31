@@ -1,6 +1,7 @@
 //! What the staff can do. Everything that changes something is logged.
 
-use crate::api::{clean_name, name_taken, parse};
+use crate::api::{name_taken, parse};
+use crate::names::clean_name;
 use crate::auth::{Role, Staff, add_staff, token_hash};
 use crate::db::{self, now};
 use crate::{App, Failure, blocking};
@@ -200,7 +201,7 @@ pub async fn rename(
     Path(id): Path<String>,
     body: Bytes,
 ) -> Answer {
-    let name = clean_name(&parse::<NewName>(&body)?.name)?;
+    let name = clean_name(&parse::<NewName>(&body)?.name, &app.config.blocked_names)?;
 
     blocking(&app, move |db| {
         let old: String = db

@@ -8,6 +8,7 @@ services:
     environment:
       FLAPPY_BEHIND_PROXY: "1"
       FLAPPY_REVIEW_ABOVE: ${FLAPPY_REVIEW_ABOVE:-300}
+      FLAPPY_BLOCKED_NAMES: ${FLAPPY_BLOCKED_NAMES:-}
     ports:
       # Only for this computer, unless BIND says otherwise. It believes the
       # addresses that the proxy adds, so nobody may get around the proxy.

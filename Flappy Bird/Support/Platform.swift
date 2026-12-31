@@ -73,6 +73,44 @@ enum Platform {
         #endif
     }
 
+    /// Whether the app can pick its icon. See `setClassicIcon`.
+    ///
+    /// The classic icon is a flat picture in the asset catalog. For a second
+    /// `.icon` file, Xcode would add big pictures for versions before iOS 26.
+    static var canChangeIcon: Bool {
+        #if os(iOS)
+        guard #available(iOS 26, *) else {
+            return false
+        }
+
+        return UIApplication.shared.supportsAlternateIcons
+        #else
+        return false
+        #endif
+    }
+
+    #if os(iOS)
+    private static let classicIcon = "AppIconClassic"
+
+    /// iOS remembers this, so there's no need to save it.
+    static var hasClassicIcon: Bool {
+        UIApplication.shared.alternateIconName == classicIcon
+    }
+
+    /// Switches between `AppIcon`, which follows the look of the home screen, and
+    /// `AppIconClassic`, which looks the same in dark mode. iOS tells the player
+    /// about it, so the one that people start with has to be the main icon.
+    ///
+    /// - Parameter completion: Gets which one it is afterwards, on the main queue.
+    static func setClassicIcon(_ isClassic: Bool, completion: @escaping (Bool) -> Void) {
+        UIApplication.shared.setAlternateIconName(isClassic ? classicIcon : nil) { _ in
+            DispatchQueue.main.async {
+                completion(hasClassicIcon)
+            }
+        }
+    }
+    #endif
+
     static func open(_ url: URL) {
         #if os(iOS)
         UIApplication.shared.open(url)

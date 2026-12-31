@@ -136,6 +136,7 @@ The leaderboard is at http://127.0.0.1:8787, and the panel at http://127.0.0.1:8
 | `FLAPPY_BIND` | `127.0.0.1:8787` | Where to listen |
 | `FLAPPY_BEHIND_PROXY` | `0` | `1` if a proxy sets `X-Forwarded-For` |
 | `FLAPPY_REVIEW_ABOVE` | `300` | Better scores wait for approval |
+| `FLAPPY_BLOCKED_NAMES` | | More words that names can't have, separated by commas. Profanity is always refused. `flappy-server names check` lists players who already have such a name |
 
 On the internet, it needs a proxy for HTTPS, and `FLAPPY_BEHIND_PROXY=1`. Without
 that, everyone seems to have the address of the proxy, so they share limits and

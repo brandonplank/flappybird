@@ -1634,6 +1634,77 @@
         }
       }
     },
+    "CLASSIC\nICON" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLASSIC\nICON"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ICONO\nCLÁSICO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ICÔNE\nCLASSIQUE"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KLASSISCHES\nSYMBOL"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ÍCONE\nCLÁSSICO"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ICONA\nCLASSICA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "КЛАССИЧ.\nЗНАЧОК"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クラシックアイコン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클래식 아이콘"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经典图标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "經典圖示"
+          }
+        }
+      }
+    },
     "CLOSE" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4257,6 +4328,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入排行榜"
+          }
+        }
+      }
+    },
+    "Keeps the classic app icon in dark mode. Tinted and clear home screens still change its colors." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps the classic app icon in dark mode. Tinted and clear home screens still change its colors."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantiene el icono clásico en modo oscuro. Las pantallas de inicio tintadas o transparentes siguen cambiando sus colores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garde l'icône classique en mode sombre. Les écrans d'accueil teintés ou transparents changent quand même ses couleurs."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält im Dunkelmodus das klassische App-Symbol. Getönte und klare Home-Bildschirme ändern die Farben trotzdem."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantém o ícone clássico no modo escuro. Telas de início coloridas ou transparentes ainda mudam as cores."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantiene l'icona classica in modalità scura. Le schermate Home colorate o trasparenti ne cambiano comunque i colori."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставляет классический значок в тёмном режиме. Тонированный или прозрачный главный экран всё равно меняет его цвета."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダークモードでもクラシックアイコンのままにします。色合い調整やクリアのホーム画面では色が変わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다크 모드에서도 클래식 아이콘을 유지합니다. 색조나 투명 홈 화면에서는 색이 바뀝니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色模式下保持经典图标。色调和透明主屏幕仍会改变其颜色。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色模式下保持經典圖示。色調和透明主畫面仍會改變其顏色。"
           }
         }
       }
@@ -8947,73 +9089,73 @@
         }
       }
     },
-    "TESTER" : {
+    "TESTER + THEMED ICONS" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TESTER"
+            "value" : "TESTER + THEMED ICONS"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TESTER"
+            "value" : "TEST + ICONOS DE TEMA"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TESTEUR"
+            "value" : "TEST + ICÔNES À THÈME"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TESTER"
+            "value" : "TEST + THEMEN-SYMBOLE"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TESTER"
+            "value" : "TESTE + ÍCONE DE TEMA"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TESTER"
+            "value" : "TESTER + ICONE A TEMA"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ТЕСТЕР"
+            "value" : "ТЕСТ + ТЕМЫ ЗНАЧКОВ"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "テスター"
+            "value" : "テスター + テーマアイコン"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "테스터"
+            "value" : "테스터 + 테마 아이콘"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "测试"
+            "value" : "测试 + 主题图标"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "測試"
+            "value" : "測試 + 主題圖示"
           }
         }
       }
@@ -10860,6 +11002,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的名字"
+          }
+        }
+      }
+    },
+    "iOS can't change the app icon right now. Restart your device and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS can't change the app icon right now. Restart your device and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS no puede cambiar el icono ahora. Reinicia el dispositivo e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ne peut pas changer l'icône pour le moment. Redémarrez l'appareil et réessayez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS kann das App-Symbol gerade nicht ändern. Starte dein Gerät neu und versuche es noch einmal."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iOS não consegue mudar o ícone agora. Reinicie o aparelho e tente de novo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS non riesce a cambiare l'icona in questo momento. Riavvia il dispositivo e riprova."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS сейчас не может изменить значок. Перезагрузите устройство и попробуйте снова."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在iOSがアイコンを変更できません。デバイスを再起動してもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 iOS에서 아이콘을 변경할 수 없습니다. 기기를 재시동한 후 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS目前无法更改图标。请重新启动设备后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS目前無法更改圖示。請重新啟動裝置後再試。"
           }
         }
       }

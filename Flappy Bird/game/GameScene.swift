@@ -3252,7 +3252,56 @@ final class GameScene: SKScene {
 
     // MARK: Settings Toggles
 
+    #if os(iOS)
+    /// When the last change of the icon started, until iOS is done with it.
+    private var iconChangeStart: Date?
+
+    /// iOS shows a message about the new icon. A second change before that would
+    /// cancel one of them. Only for a moment, in case iOS never answers.
+    private var isChangingIcon: Bool {
+        iconChangeStart.map { Date().timeIntervalSince($0) < 3 } ?? false
+    }
+
+    private func changeIcon() {
+        let wanted = settings[.classicIcon]
+        iconChangeStart = Date()
+
+        Platform.setClassicIcon(wanted) { [weak self] isClassic in
+            guard let self else {
+                return
+            }
+
+            iconChangeStart = nil
+
+            guard isClassic != wanted else {
+                return
+            }
+
+            settings[.classicIcon] = isClassic
+            settingsNode.setToggle(.classicIcon, isOn: isClassic)
+
+            // When its message got stuck, iOS refuses all other changes until the
+            // device restarts. Restarting the app isn't enough.
+            if let view {
+                Dialogs.tell(
+                    title: localized("That didn't work"),
+                    message: localized(
+                        "iOS can't change the app icon right now. Restart your device and try again."
+                    ),
+                    from: view
+                )
+            }
+        }
+    }
+    #endif
+
     private func toggleSetting(_ setting: GameSetting) {
+        #if os(iOS)
+        guard setting != .classicIcon || !isChangingIcon else {
+            return
+        }
+        #endif
+
         settings.change(setting)
 
         if let choice = settings.choiceLabel(for: setting) {
@@ -3293,6 +3342,10 @@ final class GameScene: SKScene {
             if settings[.updateNotices] {
                 UpdateCheck.startOver()
             }
+        #if os(iOS)
+        case .classicIcon:
+            changeIcon()
+        #endif
         #if !os(watchOS)
         case .frameRate, .showFPS:
             updateFrameRate()

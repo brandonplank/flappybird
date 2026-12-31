@@ -40,7 +40,7 @@ impl Server {
     fn new(review_above: usize) -> Self {
         let db = Db::open(":memory:").unwrap();
         db.with(|db| db::add_build(db, "test", KEY)).unwrap();
-        let app = make_app(db, Config { is_behind_proxy: false, review_above }).unwrap();
+        let app = make_app(db, Config { is_behind_proxy: false, review_above, blocked_names: Default::default() }).unwrap();
         Self { router: router(app.clone()), app }
     }
 
@@ -395,7 +395,11 @@ async fn manages_staff() {
 #[tokio::test]
 async fn checks_names() {
     let server = Server::new(300);
-    server.join("Flappy  fan", 1).await;
+    let fan = server.join("Flappy  fan", 1).await;
+    let rename = |name: &str| json!({ "name": name }).to_string().into_bytes();
+    let answer = server.ask(&fan, "POST", "/v1/me/name", &rename("SH1T BIRD")).await;
+    assert_eq!(code(&answer), (400, "bad_name"));
+    assert_eq!(server.ask(&fan, "GET", "/v1/me", b"").await.1["name"], "FLAPPY FAN");
     let other = |number| Player {
         key: SigningKey::from_bytes(&[number; 32]),
         id: String::new(),
@@ -408,7 +412,7 @@ async fn checks_names() {
     assert_eq!(first.0, 200);
     assert_eq!(server.register(&other(20), "Twice").await, first);
 
-    for (number, name) in (3..).zip(["ab", "<b>hi</b>", "ＡＮＮ", "...", "MUCH TOO LONG NAME"]) {
+    for (number, name) in (3..).zip(["ab", "<b>hi</b>", "ＡＮＮ", "...", "MUCH TOO LONG NAME", "SH1T BIRD"]) {
         assert_eq!(code(&server.register(&other(number), name).await), (400, "bad_name"), "{name}");
     }
 }

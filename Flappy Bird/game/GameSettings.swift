@@ -32,6 +32,8 @@ enum GameSetting: String, CaseIterable {
     case adaptiveBackground
     case scrollingBackground
     case legacySprites
+    /// See `Platform.setClassicIcon`.
+    case classicIcon
 
     // Gameplay
     /// See `GameSettings.flightStyle`.
@@ -69,7 +71,7 @@ enum GameSetting: String, CaseIterable {
         case .sounds, .haptics, .onlinePlay, .frameRate, .showFPS, .updateNotices, .telemetry:
             return .general
         case .newBirds, .randomColors, .adaptiveBackground, .scrollingBackground,
-             .legacySprites:
+             .legacySprites, .classicIcon:
             return .look
         case .physics, .movingPipes, .scorePop, .saveReplays:
             return .gameplay
@@ -92,6 +94,7 @@ enum GameSetting: String, CaseIterable {
         case .physics: return localizedLines("PHYSICS")
         case .movingPipes: return localizedLines("MOVING\nPIPES")
         case .legacySprites: return localizedLines("LEGACY\nSPRITES")
+        case .classicIcon: return localizedLines("CLASSIC\nICON")
         case .saveReplays: return localizedLines("SAVE\nREPLAYS")
         case .onlinePlay: return localizedLines("ONLINE\nPLAY")
         case .frameRate: return localizedLines("FRAME\nRATE")
@@ -150,6 +153,11 @@ enum GameSetting: String, CaseIterable {
             )
         case .legacySprites:
             return localized("Pipes in the style of the original game.")
+        case .classicIcon:
+            return localized(
+                "Keeps the classic app icon in dark mode. Tinted and clear home " +
+                    "screens still change its colors."
+            )
         case .saveReplays:
             return localized(
                 "Keeps your last %d rounds to watch " +
@@ -212,7 +220,7 @@ enum GameSetting: String, CaseIterable {
              .saveReplays, .onlinePlay, .updateNotices, .telemetry:
             return true
         case .randomColors, .adaptiveBackground, .physics, .legacySprites,
-             .frameRate, .showFPS, .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer,
+             .classicIcon, .frameRate, .showFPS, .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer,
              .quickRestart:
             return false
         }
@@ -229,6 +237,8 @@ enum GameSetting: String, CaseIterable {
             #endif
         case .onlinePlay:
             return Leaderboard.isConfigured
+        case .classicIcon:
+            return Platform.canChangeIcon
         case .frameRate:
             return Platform.hasFastScreen
         case .showFPS, .updateNotices:
@@ -316,6 +326,11 @@ struct GameSettings {
             values[setting] = UserDefaults.standard
                 .object(forKey: setting.rawValue) as? Bool
         }
+
+        #if os(iOS)
+        // Whatever was saved, show what the icon really is.
+        values[.classicIcon] = Platform.hasClassicIcon
+        #endif
     }
 
     // MARK: Choices

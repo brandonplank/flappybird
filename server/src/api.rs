@@ -1,5 +1,6 @@
 //! What the app can do.
 
+use crate::names::clean_name;
 use crate::auth::{Caller, verify_signature};
 use crate::db::{self, Entry, now};
 use crate::mode::{self, Filter};
@@ -22,21 +23,6 @@ pub struct NewPlayer {
     name: String,
     /// Ed25519, in Base64.
     public_key: String,
-}
-
-/// Only what the pixel font has, in one case, so that names can't be mixed up.
-pub fn clean_name(name: &str) -> Result<String, Failure> {
-    let name = name.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_uppercase();
-    let is_fine = (3..=14).contains(&name.len())
-        && name.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b" -.".contains(&b))
-        && name.bytes().any(|b| b.is_ascii_alphanumeric())
-        && !name.starts_with("DELETED");
-
-    is_fine.then_some(name).ok_or(Failure::new(
-        400,
-        "bad_name",
-        "Names have 3 to 14 letters, digits, spaces, dots and dashes.",
-    ))
 }
 
 pub fn name_taken(error: rusqlite::Error) -> Failure {
@@ -63,7 +49,7 @@ pub async fn register(
     body: Bytes,
 ) -> Answer {
     let new: NewPlayer = parse(&body)?;
-    let name = clean_name(&new.name)?;
+    let name = clean_name(&new.name, &app.config.blocked_names)?;
 
     // Whoever sends a key has to own it.
     if !verify_signature(&new.public_key, &caller.signed, &caller.signature) {
@@ -126,7 +112,7 @@ pub async fn rename(
     body: Bytes,
 ) -> Answer {
     let player = caller.player()?.to_owned();
-    let name = clean_name(&parse::<NewName>(&body)?.name)?;
+    let name = clean_name(&parse::<NewName>(&body)?.name, &app.config.blocked_names)?;
     app.limits.check(&player, "rename", 3, 24 * 3600)?;
 
     blocking(&app, move |db| {
