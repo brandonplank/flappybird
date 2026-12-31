@@ -94,7 +94,12 @@ line in the menu. After changing Japanese, Korean or Chinese, run `scripts/make-
 characters the new text needs. It explains where to get the font.
 
 ## Installation
-The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/crypticplank/flappybird/releases).
+The '.ipa' and '.dmg' for FlappyBird can be found on the [release page](https://github.com/brandonplank/flappybird/releases).
+
+Except on Apple Watch, the game asks GitHub once a day whether there is a newer release, and tells you on the home
+screen. You can be reminded in 3 days, skip that version, or turn it off for good. **Update Notices** in the settings
+turns it off and on. For this, the tag of a release has to be its version, such as `0.4.10`. Drafts and pre-releases
+don't count.
 
 ## Changing the version
 Edit `Version.xcconfig`. Every app reads its version and build number from there.
@@ -157,7 +162,7 @@ digits, which works once, for 10 minutes. On the other one, tap **Join** (or you
 device already had a player, its scores move along. **Sign Out** leaves the player to the other devices. Only the
 leaderboard is shared: statistics, replays and the best score on the device stay there.
 
-To stay offline, turn off **Online Play** in the settings. That hides the button, and the game no longer contacts the
+To play without the leaderboard, turn off **Online Play** in the settings. That hides the button, and the game no longer contacts the
 server. It doesn't delete your player. Do that on the leaderboard first, if you want to.
 
 The button is only there in builds that have the address of a server and a [score key](#score-key), in

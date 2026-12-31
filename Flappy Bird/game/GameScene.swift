@@ -316,6 +316,7 @@ final class GameScene: SKScene {
     // MARK: Stats
 
     private var statsPanel: StatsPanel?
+    private var updatePanel: UpdatePanel?
     private var flapCount = 0
     private var crashTime: TimeInterval = 0
 
@@ -660,6 +661,7 @@ final class GameScene: SKScene {
     /// this itself instead of relying on `didMove(to:)`.
     func setUp() {
         configureScene()
+        checkForUpdate()
         configurePhysics()
         configureWorld()
 
@@ -1495,7 +1497,15 @@ final class GameScene: SKScene {
             return
         }
 
+        if let action = name.flatMap(UpdatePanel.action) {
+            handleUpdateAction(action)
+            return
+        }
+
         switch name {
+        case UpdatePanel.backButtonName:
+            handleUpdateAction(.later)
+
         case LeaderboardPanel.openButtonName:
             handleLeaderboardTap()
 
@@ -1891,6 +1901,7 @@ final class GameScene: SKScene {
         selectedButtonName = "play"
         showMenu()
         unlockButtons()
+        checkForUpdate()
     }
 
     private func handleResumeTap() {
@@ -2138,6 +2149,7 @@ final class GameScene: SKScene {
 
         settingsNode.removeFromParent()
         showMenu()
+        checkForUpdate()
     }
 
     /// Presses a menu button, then replaces the menu with a panel.
@@ -2235,6 +2247,67 @@ final class GameScene: SKScene {
 
         statsPanel.removeFromParent()
         self.statsPanel = nil
+        showMenu()
+    }
+
+    // MARK: Updates
+
+    /// Tells about a new version, but only on the home screen, where it isn't in
+    /// the way. Otherwise it waits for the next time.
+    private func checkForUpdate() {
+        Task { @MainActor [weak self] in
+            await UpdateCheck.refresh()
+
+            // Until the menu is there and has stopped moving.
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            self?.showUpdate()
+        }
+    }
+
+    private func showUpdate() {
+        guard isMenuShowing, !isGameOver, !isPausedByUser, !isAutopilotOn, replayPlayer == nil,
+              !Self.hitButton, let version = UpdateCheck.newVersion else {
+            return
+        }
+
+        Self.hitButton = true
+        hideMenu()
+
+        let panel = UpdatePanel(version: version)
+        panel.zPosition = settingsNode.zPosition
+        panel.position = panelPosition
+        updatePanel = panel
+        openPanel(panel)
+
+        // Longer than usual, because a tap may have been meant for the menu.
+        run(.wait(forDuration: 0.6)) {
+            Self.hitButton = false
+        }
+    }
+
+    private func handleUpdateAction(_ action: UpdatePanel.Action) {
+        guard let updatePanel, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+
+        switch action {
+        case .update:
+            // If they don't install it, it's back in a few days.
+            UpdateCheck.remindLater()
+            Platform.open(UpdateCheck.page)
+        case .later:
+            UpdateCheck.remindLater()
+        case .skip:
+            UpdateCheck.skip(updatePanel.version)
+        case .never:
+            settings.change(.updateNotices)
+            settingsNode.setToggle(.updateNotices, isOn: settings[.updateNotices])
+        }
+
+        updatePanel.removeFromParent()
+        self.updatePanel = nil
         showMenu()
     }
 
@@ -2886,6 +2959,8 @@ final class GameScene: SKScene {
             self.fadeThroughBlack { [weak self] in
                 self?.statsPanel?.removeFromParent()
                 self?.statsPanel = nil
+                self?.updatePanel?.removeFromParent()
+                self?.updatePanel = nil
                 self?.startReplay(player)
             }
         }
@@ -3211,6 +3286,10 @@ final class GameScene: SKScene {
             updatePipeTextures()
         case .onlinePlay:
             updateOnlinePlay()
+        case .updateNotices:
+            if settings[.updateNotices] {
+                UpdateCheck.startOver()
+            }
         #if !os(watchOS)
         case .frameRate, .showFPS:
             updateFrameRate()
@@ -3239,6 +3318,7 @@ final class GameScene: SKScene {
             let isMenuShown = playButton.parent != nil &&
                 settingsNode.parent == nil &&
                 statsPanel == nil &&
+                updatePanel == nil &&
                 !isLeaderboardOpen &&
                 replayPanel == nil
 
@@ -3396,6 +3476,7 @@ final class GameScene: SKScene {
         guard !Self.hitButton,
               devPanel == nil,
               statsPanel == nil,
+              updatePanel == nil,
               !isLeaderboardOpen,
               replayPanel == nil,
               replayPlayer == nil,
@@ -4633,6 +4714,10 @@ extension GameScene {
             return statsPanel.buttons
         }
 
+        if let updatePanel {
+            return updatePanel.buttons
+        }
+
         if isLeaderboardOpen, let leaderboardPanel {
             return leaderboardPanel.buttons
         }
@@ -4696,7 +4781,8 @@ extension GameScene {
             settingsNode.parent == nil &&
             replayPanel == nil &&
             !isLeaderboardOpen &&
-            statsPanel == nil
+            statsPanel == nil &&
+            updatePanel == nil
     }
 
     #if !os(watchOS)
@@ -4782,6 +4868,11 @@ extension GameScene {
 
         if statsPanel != nil {
             handleStatsBack()
+            return true
+        }
+
+        if updatePanel != nil {
+            handleUpdateAction(.later)
             return true
         }
 

@@ -22,6 +22,8 @@ enum GameSetting: String, CaseIterable {
     /// See `GameSettings.frameRate`.
     case frameRate
     case showFPS
+    /// See `UpdateCheck`.
+    case updateNotices
     case telemetry
 
     // Look
@@ -64,7 +66,7 @@ enum GameSetting: String, CaseIterable {
 
     var section: Section {
         switch self {
-        case .sounds, .haptics, .onlinePlay, .frameRate, .showFPS, .telemetry:
+        case .sounds, .haptics, .onlinePlay, .frameRate, .showFPS, .updateNotices, .telemetry:
             return .general
         case .newBirds, .randomColors, .adaptiveBackground, .scrollingBackground,
              .legacySprites:
@@ -94,6 +96,7 @@ enum GameSetting: String, CaseIterable {
         case .onlinePlay: return localizedLines("ONLINE\nPLAY")
         case .frameRate: return localizedLines("FRAME\nRATE")
         case .showFPS: return localizedLines("SHOW FPS")
+        case .updateNotices: return localizedLines("UPDATE\nNOTICES")
         case .telemetry: return localizedLines("TELEMETRY")
         case .gameSpeed: return localizedLines("GAME\nSPEED")
         case .speedUp: return localizedLines("SPEED UP")
@@ -165,6 +168,11 @@ enum GameSetting: String, CaseIterable {
             )
         case .showFPS:
             return localized("Shows the frame rate in the corner of the screen.")
+        case .updateNotices:
+            return localized(
+                "Tells you when there is a new version. Asks GitHub once a day. " +
+                    "Turn it on again to see a version you skipped."
+            )
         case .telemetry:
             return localized(
                 "Sends crash and performance reports to the developer, " +
@@ -201,7 +209,7 @@ enum GameSetting: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .sounds, .newBirds, .haptics, .scrollingBackground, .scorePop, .movingPipes,
-             .saveReplays, .onlinePlay, .telemetry:
+             .saveReplays, .onlinePlay, .updateNotices, .telemetry:
             return true
         case .randomColors, .adaptiveBackground, .physics, .legacySprites,
              .frameRate, .showFPS, .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer,
@@ -223,7 +231,8 @@ enum GameSetting: String, CaseIterable {
             return Leaderboard.isConfigured
         case .frameRate:
             return Platform.hasFastScreen
-        case .showFPS:
+        case .showFPS, .updateNotices:
+            // A watch gets its updates with the iPhone app.
             #if os(watchOS)
             return false
             #else
