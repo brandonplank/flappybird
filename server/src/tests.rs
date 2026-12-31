@@ -332,7 +332,7 @@ async fn bans_and_lifts() {
     // A banned player can't start over by deleting themselves.
     assert_eq!(server.ask(&ann, "DELETE", "/v1/me", b"").await.0, 200);
     let elsewhere = Player { id: String::new(), address: [10, 0, 0, 99], ..ann.clone() };
-    assert_eq!(code(&server.register(&elsewhere, "Ann3").await), (409, "taken"));
+    assert_eq!(code(&server.register(&elsewhere, "Ann3").await), (403, "banned"));
 }
 
 #[tokio::test]
@@ -448,4 +448,190 @@ async fn shows_the_leaderboard_to_anyone() {
         status = look("/public/scores".into()).await.0;
     }
     assert_eq!(status, 429);
+}
+
+async fn new_code(server: &Server, player: &Player) -> String {
+    let (status, answer) = server.ask(player, "POST", "/v1/me/code", b"").await;
+    assert_eq!(status, 200, "{answer}");
+    answer["code"].as_str().unwrap().into()
+}
+
+/// Like the app, it doesn't say who the player is, only what their key is.
+async fn add_device(server: &Server, device: &Player, code: &str) -> (u16, Value) {
+    let device = Player { id: String::new(), ..device.clone() };
+    let public_key = BASE64_STANDARD.encode(device.key.verifying_key());
+    let body = json!({ "code": code, "public_key": public_key }).to_string();
+    server.ask(&device, "POST", "/v1/devices", body.as_bytes()).await
+}
+
+fn device(number: u8) -> Player {
+    Player {
+        key: SigningKey::from_bytes(&[number; 32]),
+        id: String::new(),
+        address: [10, 0, 0, number],
+    }
+}
+
+#[tokio::test]
+async fn shares_a_player_between_devices() {
+    let server = Server::new(300);
+    let ann = server.join("Ann", 1).await;
+    server.submit(&ann, "original").await;
+
+    let old = new_code(&server, &ann).await;
+    let secret = new_code(&server, &ann).await;
+    assert!(secret.len() == 8 && secret.bytes().all(|b| b.is_ascii_digit()));
+
+    let mut phone = device(2);
+    if old != secret {
+        assert_eq!(code(&add_device(&server, &phone, &old).await), (404, "bad_code"));
+    }
+    let answer = add_device(&server, &phone, &secret).await;
+    assert_eq!((answer.0, &answer.1["name"]), (200, &json!("ANN")));
+    // The answer got lost.
+    assert_eq!(add_device(&server, &phone, &secret).await, answer);
+    // Someone else with the same code.
+    assert_eq!(code(&add_device(&server, &device(3), &secret).await), (404, "bad_code"));
+
+    phone.id = ann.id.clone();
+    for device in [&ann, &phone] {
+        let (status, me) = server.ask(device, "GET", "/v1/me", b"").await;
+        assert_eq!((status, &me["devices"]), (200, &json!(2)));
+        assert!(me["best"]["score"].as_i64().unwrap() > 0);
+    }
+
+    // The rounds of one device don't push out those of the other.
+    let round = server.ask(&ann, "POST", "/v1/rounds", b"").await.1["round_id"].clone();
+    for _ in 0..5 {
+        assert_eq!(server.ask(&phone, "POST", "/v1/rounds", b"").await.0, 200);
+    }
+    let is_open: bool = server
+        .app
+        .db
+        .with(|db| {
+            db.query_row(
+                "SELECT EXISTS (SELECT 1 FROM rounds WHERE id = ?)",
+                [round.as_str().unwrap()],
+                |row| row.get(0),
+            )
+        })
+        .unwrap();
+    assert!(is_open);
+
+    // Sign out. The last one can't.
+    assert_eq!(server.ask(&phone, "DELETE", "/v1/me/device", b"").await.0, 200);
+    assert_eq!(code(&server.ask(&phone, "GET", "/v1/me", b"").await), (401, "unknown_player"));
+    assert_eq!(code(&server.ask(&ann, "DELETE", "/v1/me/device", b"").await), (409, "last_device"));
+
+    // Too old.
+    let secret = new_code(&server, &ann).await;
+    server.app.db.with(|db| db.execute("UPDATE codes SET expires = 1", [])).unwrap();
+    assert_eq!(code(&add_device(&server, &device(4), &secret).await), (404, "bad_code"));
+}
+
+#[tokio::test]
+async fn moves_the_scores_of_a_device() {
+    let server = Server::new(300);
+    let (ann, mut bob) = (server.join("Ann", 1).await, server.join("Bob", 2).await);
+    server.submit(&bob, "original").await;
+    let replay = fixture("original");
+    let round = server.round(&bob, &replay, 600);
+
+    let secret = new_code(&server, &ann).await;
+    assert_eq!(add_device(&server, &bob, &secret).await.0, 200);
+    assert_eq!(server.ranking(&ann, "").await, ["ANN"]);
+
+    // Bob is gone, and a round that he started counts for Ann.
+    assert_eq!(code(&server.ask(&bob, "GET", "/v1/me", b"").await), (401, "unknown_player"));
+    bob.id = ann.id.clone();
+    let path = format!("/v1/rounds/{round}/score");
+    assert_eq!(server.ask(&bob, "POST", &path, &replay).await.1["status"], "not_better");
+    server.join("Bob", 3).await;
+
+    // Cat has two devices. When one leaves, the scores stay with the other.
+    let cat = server.join("Cat", 4).await;
+    let tablet = device(5);
+    let secret = new_code(&server, &cat).await;
+    assert_eq!(add_device(&server, &tablet, &secret).await.0, 200);
+    let secret = new_code(&server, &ann).await;
+    assert_eq!(add_device(&server, &tablet, &secret).await.0, 200);
+    assert_eq!(server.ask(&cat, "GET", "/v1/me", b"").await.1["devices"], 1);
+}
+
+#[tokio::test]
+async fn codes_dont_get_around_bans_and_limits() {
+    let server = Server::new(300);
+    let (ann, bob) = (server.join("Ann", 1).await, server.join("Bob", 2).await);
+    let moderator = server.hire("Mo", Role::Moderator);
+    let secret = new_code(&server, &ann).await;
+
+    let ban = json!({ "reason": "a bot", "days": 7, "network": false });
+    assert_eq!(server.staff(&moderator, "POST", &format!("players/{}/ban", bob.id), ban).await.0, 200);
+    assert_eq!(code(&add_device(&server, &bob, &secret).await), (403, "banned"));
+    assert_eq!(code(&server.ask(&bob, "POST", "/v1/me/code", b"").await), (403, "banned"));
+    assert_eq!(server.ask(&bob, "DELETE", "/v1/me", b"").await.0, 200);
+    assert_eq!(code(&add_device(&server, &bob, &secret).await), (403, "banned"));
+    assert_eq!(code(&server.register(&device(2), "Rob").await), (403, "banned"));
+
+    // Guessing.
+    let guesser = device(9);
+    for _ in 0..10 {
+        assert_eq!(add_device(&server, &guesser, "nothing").await.0, 404);
+    }
+    assert_eq!(code(&add_device(&server, &guesser, &secret).await), (429, "too_many"));
+
+    // Someone else's key.
+    let body = json!({
+        "code": secret, "public_key": BASE64_STANDARD.encode(ann.key.verifying_key())
+    });
+    let answer = server.ask(&device(8), "POST", "/v1/devices", body.to_string().as_bytes()).await;
+    assert_eq!(code(&answer), (401, "bad_signature"));
+
+    for number in 20..29 {
+        let secret = new_code(&server, &ann).await;
+        assert_eq!(add_device(&server, &device(number), &secret).await.0, 200);
+    }
+    let answer = server.ask(&ann, "POST", "/v1/me/code", b"").await;
+    assert_eq!(code(&answer), (409, "too_many_devices"));
+}
+
+#[test]
+fn updates_an_old_database() {
+    let path = std::env::temp_dir().join(format!("flappy-{}.db", db::random_hex(8)));
+    let path = path.to_str().unwrap();
+    let old = rusqlite::Connection::open(path).unwrap();
+    old.execute_batch(
+        "CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE,
+             public_key TEXT UNIQUE, created INTEGER NOT NULL, network TEXT NOT NULL,
+             deleted INTEGER) STRICT;
+         CREATE TABLE rounds (id TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(id),
+             seed INTEGER NOT NULL, issued INTEGER NOT NULL, expires INTEGER NOT NULL,
+             used INTEGER, body_hash TEXT, result TEXT) STRICT;
+         INSERT INTO players VALUES ('a', 'ANN', 'key', 5, '', NULL);
+         INSERT INTO rounds (id, player, seed, issued, expires) VALUES ('r', 'a', 1, 1, 1);",
+    )
+    .unwrap();
+    drop(old);
+
+    // The second time, a device that signed out must not come back.
+    for expected in [1, 0] {
+        let db = Db::open(path).unwrap();
+        let count: i64 = db
+            .with(|db| {
+                let count = db.query_row(
+                    "SELECT COUNT(*) FROM devices d, rounds r
+                     WHERE d.public_key = 'key' AND d.player = 'a' AND r.device = ''",
+                    [],
+                    |row| row.get(0),
+                );
+                db.execute("DELETE FROM devices", [])?;
+                count
+            })
+            .unwrap();
+        assert_eq!(count, expected);
+    }
+
+    for end in ["", "-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{path}{end}"));
+    }
 }

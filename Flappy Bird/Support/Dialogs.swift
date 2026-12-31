@@ -16,22 +16,14 @@ import UIKit
 
 enum Dialogs {
 
-    enum NameAnswer {
-        case name(String)
-        case delete
-    }
-
-    /// - Parameters:
-    ///   - confirm: The button that takes the name.
-    ///   - delete: The button that deletes the player. Nil to leave it out.
+    /// - Parameter confirm: The button that takes the name.
     static func askName(
         title: String,
         message: String,
         name: String,
         confirm: String,
-        delete: String?,
         from view: SKView,
-        then answer: @escaping (NameAnswer) -> Void
+        then answer: @escaping (String) -> Void
     ) {
         #if os(macOS)
         let field = NSTextField(string: name)
@@ -41,14 +33,8 @@ enum Dialogs {
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
 
-        if let delete {
-            alert.addButton(withTitle: delete).hasDestructiveAction = true
-        }
-
-        switch alert.runModal() {
-        case .alertFirstButtonReturn: answer(.name(field.stringValue))
-        case .alertThirdButtonReturn: answer(.delete)
-        default: break
+        if alert.runModal() == .alertFirstButtonReturn {
+            answer(field.stringValue)
         }
         #else
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
@@ -60,15 +46,8 @@ enum Dialogs {
             $0.returnKeyType = .done
         }
         alert.addAction(UIAlertAction(title: confirm, style: .default) { [weak alert] _ in
-            answer(.name(alert?.textFields?.first?.text ?? ""))
+            answer(alert?.textFields?.first?.text ?? "")
         })
-
-        if let delete {
-            alert.addAction(UIAlertAction(title: delete, style: .destructive) { _ in
-                answer(.delete)
-            })
-        }
-
         alert.addAction(UIAlertAction(title: localized("Cancel"), style: .cancel))
         present(alert, from: view)
         #endif

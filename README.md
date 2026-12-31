@@ -152,6 +152,11 @@ at that moment, the score is sent later. A round that starts without a connectio
 score has tags that show the physics and difficulty it was played with, and the filters leave only some of them. Tap a
 score to watch its replay, or your name to change it or delete your player.
 
+To be the same player on several devices, tap your name and **Add Device** on the first one. It shows a code of 8
+digits, which works once, for 10 minutes. On the other one, tap **Join** (or your name) and **Enter Code**. If that
+device already had a player, its scores move along. **Sign Out** leaves the player to the other devices. Only the
+leaderboard is shared: statistics, replays and the best score on the device stay there.
+
 To stay offline, turn off **Online Play** in the settings. That hides the button, and the game no longer contacts the
 server. It doesn't delete your player. Do that on the leaderboard first, if you want to.
 

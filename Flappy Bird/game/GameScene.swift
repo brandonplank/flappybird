@@ -1485,6 +1485,16 @@ final class GameScene: SKScene {
             return
         }
 
+        if let action = name.flatMap({ leaderboardPanel?.playerAction(buttonName: $0) }) {
+            handlePlayerAction(action)
+            return
+        }
+
+        if let key = name.flatMap({ leaderboardPanel?.key(buttonName: $0) }) {
+            pressCodeKey(key)
+            return
+        }
+
         switch name {
         case LeaderboardPanel.openButtonName:
             handleLeaderboardTap()
@@ -2326,13 +2336,13 @@ final class GameScene: SKScene {
             return
         }
 
-        guard leaderboardPanel?.isShowingFilters != true else {
-            changeLeaderboard { $0.hideFilters() }
+        pressFeedback()
+        stopOpeningReplay()
+
+        if leaderboardPanel?.goBack() == true {
             return
         }
 
-        pressFeedback()
-        stopOpeningReplay()
         leaderboardPanel?.removeFromParent()
         leaderboardPanel = nil
         showMenu()
@@ -2398,23 +2408,11 @@ final class GameScene: SKScene {
     // MARK: Leaderboard Player
 
     private func handlePlayerTap() {
-        guard isLeaderboardOpen, !Self.hitButton, !isChangingPlayer, let leaderboardPanel else {
+        guard isLeaderboardOpen, !Self.hitButton, !isChangingPlayer else {
             return
         }
 
-        pressFeedback()
-        stopOpeningReplay()
-
-        #if os(watchOS)
-        // Nowhere to type, so the name is a random one.
-        if Leaderboard.onMain({ $0.playerName }) == nil {
-            changePlayer { try await $0.join(as: Leaderboard.randomName()) }
-        } else if leaderboardPanel.isConfirmingDeletion {
-            changePlayer { try await $0.deletePlayer() }
-        } else {
-            leaderboardPanel.askToDelete()
-        }
-        #else
+        #if !os(watchOS)
         guard let view else {
             return
         }
@@ -2432,12 +2430,64 @@ final class GameScene: SKScene {
                 )
             }
 
+            pressFeedback()
+            stopOpeningReplay()
             Dialogs.tell(title: localized("You are banned"), message: message, from: view)
             return
         }
-
-        askPlayerName()
         #endif
+
+        changeLeaderboard { $0.showPlayer() }
+    }
+
+    private func handlePlayerAction(_ action: LeaderboardPanel.PlayerAction) {
+        guard isLeaderboardOpen, !Self.hitButton, !isChangingPlayer, let leaderboardPanel else {
+            return
+        }
+
+        pressFeedback()
+
+        switch action {
+        case .join, .rename:
+            #if os(watchOS)
+            // Nowhere to type, so the name is a random one.
+            changePlayer { try await $0.join(as: Leaderboard.randomName()) }
+            #else
+            askPlayerName()
+            #endif
+
+        case .addDevice:
+            leaderboardPanel.showCode()
+
+        case .enterCode:
+            leaderboardPanel.enterCode()
+
+        case .signOut:
+            if leaderboardPanel.confirm(.signOut) {
+                changePlayer { try await $0.signOut() }
+            }
+
+        case .delete:
+            #if os(watchOS)
+            if leaderboardPanel.confirm(.delete) {
+                changePlayer { try await $0.deletePlayer() }
+            }
+            #else
+            confirmPlayerDeletion()
+            #endif
+        }
+    }
+
+    private func pressCodeKey(_ key: LeaderboardPanel.Key) {
+        guard isLeaderboardOpen, !Self.hitButton, !isChangingPlayer, let leaderboardPanel else {
+            return
+        }
+
+        pressFeedback()
+
+        if let code = leaderboardPanel.press(key) {
+            changePlayer { try await $0.useCode(code) }
+        }
     }
 
     #if !os(watchOS)
@@ -2459,22 +2509,18 @@ final class GameScene: SKScene {
             ),
             name: last ?? current ?? Leaderboard.randomName(),
             confirm: localized(current == nil ? "Join" : "Save"),
-            delete: current == nil ? nil : localized("Delete Player"),
             from: view
-        ) { [weak self] answer in
-            switch answer {
-            case .name(let name) where name == current:
-                break
-            case .name(let name):
-                self?.changePlayer(name: name) {
-                    if current == nil {
-                        try await $0.join(as: name)
-                    } else {
-                        try await $0.rename(to: name)
-                    }
+        ) { [weak self] name in
+            guard name != current else {
+                return
+            }
+
+            self?.changePlayer(name: name) {
+                if current == nil {
+                    try await $0.join(as: name)
+                } else {
+                    try await $0.rename(to: name)
                 }
-            case .delete:
-                self?.confirmPlayerDeletion()
             }
         }
     }
@@ -2517,9 +2563,8 @@ final class GameScene: SKScene {
 
             switch result {
             case .success:
-                self?.leaderboardPanel?.reload()
+                self?.leaderboardPanel?.showNewPlayer()
             case .failure(let error):
-                self?.leaderboardPanel?.showPlayer()
                 self?.showPlayerProblem(error, name: name)
             }
         }
@@ -2528,8 +2573,16 @@ final class GameScene: SKScene {
     private func showPlayerProblem(_ error: Error, name: String?) {
         feedback.error()
 
-        #if !os(watchOS)
+        #if os(watchOS)
+        leaderboardPanel?.showPlayerProblem(error)
+        #else
         guard isLeaderboardOpen, let view else {
+            return
+        }
+
+        // The rest is about a name, which has a dialog.
+        guard leaderboardPanel?.isEnteringCode != true else {
+            leaderboardPanel?.showPlayerProblem(error)
             return
         }
 
@@ -4878,8 +4931,15 @@ extension GameScene {
         case Key.delete where devPanel != nil:
             pressDevKey(.delete)
 
+        case Key.delete where leaderboardPanel?.isEnteringCode == true:
+            pressCodeKey(.delete)
+
         default:
-            if devPanel != nil,
+            if leaderboardPanel?.isEnteringCode == true,
+               let digit = event.characters.flatMap({ Int($0) }),
+               (0...9).contains(digit) {
+                if !isRepeat { pressCodeKey(.digit(digit)) }
+            } else if devPanel != nil,
                let digit = event.characters.flatMap({ UInt64($0) }),
                digit < 10 {
                 pressDevKey(.digit(digit))

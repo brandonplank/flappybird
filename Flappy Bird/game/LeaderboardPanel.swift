@@ -16,6 +16,8 @@ final class LeaderboardPanel: PixelPanel {
     static let previousPageButtonName = "leaderboardPreviousPage"
     static let nextPageButtonName = "leaderboardNextPage"
     static let playerButtonName = "leaderboardPlayer"
+    private static let actionPrefix = "leaderboard.player."
+    private static let keyPrefix = "leaderboard.key."
     private static let entryPrefix = "leaderboard.watch."
     private static let optionPrefix = "leaderboard.filter."
 
@@ -33,6 +35,9 @@ final class LeaderboardPanel: PixelPanel {
         static let firstOptionY: CGFloat = 74
         static let optionHeight: CGFloat = 30
         static let footerY: CGFloat = 24
+        static let codeY: CGFloat = 70
+        static let firstKeyY: CGFloat = 112
+        static let keyHeight: CGFloat = 44
         static let height: CGFloat = 284
         #else
         static let rowsPerPage = 7
@@ -46,6 +51,9 @@ final class LeaderboardPanel: PixelPanel {
         static let firstOptionY: CGFloat = 76
         static let optionHeight: CGFloat = 36
         static let footerY: CGFloat = 25
+        static let codeY: CGFloat = 100
+        static let firstKeyY: CGFloat = 166
+        static let keyHeight: CGFloat = 56
         static let previousPageX: CGFloat = 24
         static let pageX: CGFloat = 58
         static let height: CGFloat = 398
@@ -54,6 +62,25 @@ final class LeaderboardPanel: PixelPanel {
         static let nextPageX = -backX
         static let rankX: CGFloat = -104
         static let scoreX: CGFloat = 104
+        static let keySpacing: CGFloat = 68
+    }
+
+    private enum Screen {
+        case scores, filters, player
+        /// The code of this player, for another device. Nil while it's loading.
+        case code(Leaderboard.Code?)
+        /// The keypad for the code of another device.
+        case codeEntry
+    }
+
+    /// What can be done with the player.
+    enum PlayerAction: String {
+        case join, rename, addDevice, enterCode, signOut, delete
+    }
+
+    enum Key: Equatable {
+        case digit(Int)
+        case delete
     }
 
     private enum State {
@@ -62,17 +89,22 @@ final class LeaderboardPanel: PixelPanel {
         case ranking(Leaderboard.Ranking)
     }
 
-    /// Whether the filters are there instead of the scores.
-    private(set) var isShowingFilters = false
+    private var screen = Screen.scores
     private var lastFilter = Leaderboard.Filter()
 
     private var page = 0
     private var state = State.loading
 
-    /// Whether the watch asks to tap again, to delete the player.
-    private(set) var isConfirmingDeletion = false
+    /// What has to be tapped again to do it.
+    private var confirming: PlayerAction?
+
+    private var enteredCode = ""
+
+    /// What went wrong with the player, or a code.
+    private var playerProblem: String?
 
     private var loading: Task<Void, Never>?
+    private var loadingCode: Task<Void, Never>?
 
     /// While a replay is on its way. Everything else keeps working.
     private var isOpeningReplay = false
@@ -103,13 +135,13 @@ final class LeaderboardPanel: PixelPanel {
 
     deinit {
         loading?.cancel()
+        loadingCode?.cancel()
     }
 
     // MARK: Actions
 
     func reload() {
         page = 0
-        isConfirmingDeletion = false
         isOpeningReplay = false
         state = .loading
         showContent()
@@ -140,6 +172,9 @@ final class LeaderboardPanel: PixelPanel {
         switch error as? Leaderboard.Failure {
         case .notOfficial: return localized("UPDATE THE GAME")
         case .offline: return localized("NO CONNECTION")
+        case .badCode: return localized("WRONG OR OLD CODE")
+        case .tooManyDevices: return localized("TOO MANY DEVICES")
+        case .banned: return localized("BANNED")
         default: return localized("TRY AGAIN LATER")
         }
     }
@@ -151,14 +186,32 @@ final class LeaderboardPanel: PixelPanel {
 
     func showFilters() {
         lastFilter = Leaderboard.onMain { $0.filter }
-        isConfirmingDeletion = false
-        isShowingFilters = true
+        show(.filters)
+    }
+
+    private func show(_ screen: Screen) {
+        self.screen = screen
+        confirming = nil
+        enteredCode = ""
+        playerProblem = nil
+        loadingCode?.cancel()
         showContent()
     }
 
-    /// Goes back to the scores.
-    func hideFilters() {
-        isShowingFilters = false
+    /// Goes to the screen before. Returns false if there is none.
+    func goBack() -> Bool {
+        switch screen {
+        case .scores: return false
+        case .filters: hideFilters()
+        case .player: show(.scores)
+        case .code, .codeEntry: show(.player)
+        }
+
+        return true
+    }
+
+    private func hideFilters() {
+        screen = .scores
 
         // Without a connection, it's a way to try again.
         if case .ranking = state, lastFilter == Leaderboard.onMain({ $0.filter }) {
@@ -210,16 +263,126 @@ final class LeaderboardPanel: PixelPanel {
         )
     }
 
-    func askToDelete() {
-        isConfirmingDeletion = true
+    // MARK: Player
+
+    func showPlayer() {
+        show(.player)
+    }
+
+    func playerAction(buttonName: String) -> PlayerAction? {
+        guard buttonName.hasPrefix(Self.actionPrefix) else {
+            return nil
+        }
+
+        return .init(rawValue: String(buttonName.dropFirst(Self.actionPrefix.count)))
+    }
+
+    /// Returns true the second time.
+    func confirm(_ action: PlayerAction) -> Bool {
+        defer {
+            confirming = confirming == action ? nil : action
+            showContent()
+        }
+
+        return confirming == action
+    }
+
+    /// After something changed about the player.
+    func showNewPlayer() {
+        show(.scores)
+        reload()
+    }
+
+    func showPlayerProblem(_ error: Error) {
+        confirming = nil
+        enteredCode = ""
+        playerProblem = Self.text(for: error)
         showContent()
     }
 
-    /// After the name changed.
-    func showPlayer() {
-        isConfirmingDeletion = false
-        showContent()
+    /// Gets a code for another device, and waits until it was used.
+    func showCode() {
+        show(.code(nil))
+
+        loadingCode = Task { @MainActor [weak self] in
+            do {
+                await Leaderboard.shared.updatePlayer()
+                let count = Leaderboard.shared.deviceCount
+                let code = try await Leaderboard.shared.makeCode()
+
+                guard !Task.isCancelled else {
+                    return
+                }
+
+                self?.screen = .code(code)
+                self?.showContent()
+
+                while code.expires.timeIntervalSinceNow > 0 {
+                    try await Task.sleep(nanoseconds: 4_000_000_000)
+                    await Leaderboard.shared.updatePlayer()
+
+                    guard !Task.isCancelled else {
+                        return
+                    }
+
+                    if Leaderboard.shared.deviceCount > count {
+                        self?.show(.player)
+                        self?.playerProblem = localized("DEVICE ADDED")
+                        self?.showContent()
+                        return
+                    }
+                }
+
+                self?.show(.player)
+            } catch {
+                guard !Task.isCancelled else {
+                    return
+                }
+
+                self?.show(.player)
+                self?.showPlayerProblem(error)
+            }
+        }
     }
+
+    func enterCode() {
+        show(.codeEntry)
+    }
+
+    var isEnteringCode: Bool {
+        if case .codeEntry = screen { return true }
+        return false
+    }
+
+    func key(buttonName: String) -> Key? {
+        guard buttonName.hasPrefix(Self.keyPrefix) else {
+            return nil
+        }
+
+        return Int(buttonName.dropFirst(Self.keyPrefix.count)).map(Key.digit) ?? .delete
+    }
+
+    /// Returns the code once it's complete.
+    func press(_ key: Key) -> String? {
+        guard isEnteringCode, !isChangingPlayer else {
+            return nil
+        }
+
+        switch key {
+        case .digit(let digit) where enteredCode.count < Leaderboard.codeLength:
+            enteredCode += "\(digit)"
+        case .digit:
+            break
+        case .delete:
+            enteredCode = String(enteredCode.dropLast())
+        }
+
+        playerProblem = nil
+        showContent()
+        return enteredCode.count == Leaderboard.codeLength ? enteredCode : nil
+    }
+
+    // MARK: Buttons
 
     /// The score whose row was tapped.
     func entry(buttonName: String) -> Leaderboard.Entry? {
@@ -268,18 +431,35 @@ final class LeaderboardPanel: PixelPanel {
 
         #if !os(watchOS)
         addText(
-            localized(isShowingFilters ? "FILTERS" : "LEADERBOARD"),
+            title,
             x: Layout.titleX,
             y: y(Layout.headerY),
             width: 170
         )
         #endif
 
-        guard !isShowingFilters else {
-            addOptions()
-            return
+        switch screen {
+        case .scores: addScores(problem: problem)
+        case .filters: addOptions()
+        case .player: addPlayerActions()
+        case .code(let code): addCode(code)
+        case .codeEntry: addKeypad()
         }
+    }
 
+    #if !os(watchOS)
+    private var title: String {
+        switch screen {
+        case .scores: return localized("LEADERBOARD")
+        case .filters: return localized("FILTERS")
+        case .player: return localized("PLAYER")
+        case .code: return localized("ADD DEVICE")
+        case .codeEntry: return localized("ENTER CODE")
+        }
+    }
+    #endif
+
+    private func addScores(problem: String?) {
         addFilterButtons()
 
         if let problem {
@@ -362,6 +542,133 @@ final class LeaderboardPanel: PixelPanel {
         }
     }
 
+    private func addPlayerActions() {
+        let (player, deviceCount) = Leaderboard.onMain { ($0.playerName, $0.deviceCount) }
+        var actions: [(PlayerAction, String)]
+
+        if let player {
+            actions = [
+                (.addDevice, localized("ADD DEVICE")),
+                (.enterCode, localized("ENTER CODE"))
+            ]
+
+            #if !os(watchOS)
+            // A watch has nowhere to type.
+            actions.insert((.rename, player), at: 0)
+            #endif
+
+            // Otherwise nobody could be the player any more.
+            if deviceCount > 1 {
+                actions.append((.signOut, localized(confirming == .signOut ? "SIGN OUT?" : "SIGN OUT")))
+            }
+
+            actions.append((.delete, localized(confirming == .delete ? "DELETE?" : "DELETE")))
+        } else {
+            actions = [(.join, localized("JOIN")), (.enterCode, localized("ENTER CODE"))]
+        }
+
+        for (index, (action, text)) in actions.enumerated() {
+            let y = y(Layout.firstOptionY + CGFloat(index) * Layout.optionHeight)
+
+            addText(
+                "> " + text,
+                x: Layout.rankX,
+                y: y,
+                width: Layout.scoreX - Layout.rankX,
+                style: confirming == action ? .dark : .panel
+            )
+            addTouchBox(
+                Self.actionPrefix + action.rawValue,
+                at: CGPoint(x: 0, y: y),
+                size: CGSize(width: Self.width - 12, height: Layout.optionHeight - 2)
+            )
+        }
+
+        if let text = isChangingPlayer ? localized("LOADING") : playerProblem {
+            let y = -panelHeight / 2 + Layout.footerY
+            addText(text, x: 0, y: y, anchorX: 0.5, width: 208, style: .dark)
+        }
+    }
+
+    private func addCode(_ code: Leaderboard.Code?) {
+        guard let code else {
+            addMessage([localized("LOADING")])
+            return
+        }
+
+        let middle = panelHeight / 2
+        addLines(localized("ENTER THIS CODE ON\nYOUR OTHER DEVICE"), y: y(middle - 56))
+        addDigits(code.text, y: y(middle))
+        addLines(localized("IT WORKS ONCE,\nFOR 10 MINUTES"), y: y(middle + 56))
+    }
+
+    private func addKeypad() {
+        let codeY = y(Layout.codeY)
+
+        if isChangingPlayer {
+            addLines(localized("LOADING"), y: codeY)
+        } else if let playerProblem {
+            addLines(playerProblem, y: codeY, style: .dark)
+        } else if enteredCode.isEmpty {
+            let hasPlayer = Leaderboard.onMain { $0.playerName } != nil
+            addLines(
+                hasPlayer
+                    ? localized("YOUR SCORES MOVE TO\nTHE OTHER PLAYER")
+                    : localized("TYPE THE CODE FROM\nYOUR OTHER DEVICE"),
+                y: codeY
+            )
+        } else {
+            addDigits(
+                enteredCode.padding(toLength: Leaderboard.codeLength, withPad: "_", startingAt: 0),
+                y: codeY
+            )
+        }
+
+        for index in 0..<12 where index != 9 {
+            let position = CGPoint(
+                x: CGFloat(index % 3 - 1) * Layout.keySpacing,
+                y: y(Layout.firstKeyY + CGFloat(index / 3) * Layout.keyHeight)
+            )
+            let image = SKSpriteNode.pixelArt("button-blank")
+            image.position = position
+            // Below the text.
+            image.zPosition = 0.5
+            content.addChild(image)
+
+            if index == 11 {
+                let arrow = makeArrow(at: position, scale: 1)
+                arrow.zPosition = 2
+                content.addChild(arrow)
+                addTouchBox(Self.keyPrefix + "delete", at: position, size: image.size)
+            } else {
+                let digit = (index + 1) % 11
+                addText("\(digit)", x: position.x, y: position.y, anchorX: 0.5)
+                addTouchBox(Self.keyPrefix + "\(digit)", at: position, size: image.size)
+            }
+        }
+    }
+
+    /// Big, in two halves.
+    private func addDigits(_ code: String, y: CGFloat) {
+        let half = Leaderboard.codeLength / 2
+        let label = PixelText.makeLabel(["\(code.prefix(half)) \(code.dropFirst(half))"], style: .dark)
+        label.anchorPoint.x = 0.5
+        label.position = CGPoint(x: 0, y: y)
+        label.zPosition = 1
+        label.setScale(min(2, 200 / label.size.width))
+        content.addChild(label)
+    }
+
+    /// Centered, with each line as wide as it needs to be.
+    private func addLines(_ text: String, y: CGFloat, style: PixelText.Style = .panel) {
+        let lines = text.components(separatedBy: "\n")
+
+        for (index, line) in lines.enumerated() {
+            let offset = (CGFloat(lines.count - 1) / 2 - CGFloat(index)) * 20
+            addText(line, x: 0, y: y + offset, anchorX: 0.5, width: 208, style: style)
+        }
+    }
+
     private func addMessage(_ lines: [String]) {
         let middle = Layout.firstRowY + CGFloat(Layout.rowsPerPage - 1) * Layout.rowHeight / 2
 
@@ -434,8 +741,6 @@ final class LeaderboardPanel: PixelPanel {
 
         if isChangingPlayer {
             text = localized("LOADING")
-        } else if isConfirmingDeletion {
-            text = localized("DELETE?")
         } else if ban != nil {
             text = localized("BANNED")
         } else {

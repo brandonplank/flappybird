@@ -33,14 +33,29 @@ CREATE TABLE IF NOT EXISTS builds (
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS players (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, public_key TEXT UNIQUE,
+    id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE,
+    public_key TEXT UNIQUE, -- Not used any more. See `devices`.
     created INTEGER NOT NULL, network TEXT NOT NULL, deleted INTEGER
+) STRICT;
+
+-- Each device of a player has its own key.
+CREATE TABLE IF NOT EXISTS devices (
+    public_key TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(id),
+    added INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS devices_player ON devices(player);
+
+-- For adding a device. `used_by` is the key of the device that took it.
+CREATE TABLE IF NOT EXISTS codes (
+    code TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(id),
+    expires INTEGER NOT NULL, used_by TEXT
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS rounds (
     id TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(id), seed INTEGER NOT NULL,
     issued INTEGER NOT NULL, expires INTEGER NOT NULL,
-    used INTEGER, body_hash TEXT, result TEXT
+    used INTEGER, body_hash TEXT, result TEXT,
+    device TEXT NOT NULL DEFAULT ''
 ) STRICT;
 CREATE INDEX IF NOT EXISTS rounds_player ON rounds(player, issued);
 
@@ -85,12 +100,13 @@ pub const IN_FORCE: &str = "(b.lifted IS NULL AND (b.expires IS NULL OR b.expire
 impl Db {
     pub fn open(path: &str) -> rusqlite::Result<Self> {
         make_private(path);
-        let connection = Connection::open(path)?;
+        let mut connection = Connection::open(path)?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.pragma_update(None, "synchronous", "FULL")?;
         connection.pragma_update(None, "foreign_keys", true)?;
         connection.busy_timeout(std::time::Duration::from_secs(5))?;
         connection.execute_batch(SCHEMA)?;
+        update(&mut connection)?;
         connection.execute(
             "INSERT OR IGNORE INTO meta VALUES ('network_salt', ?)",
             [random_hex(32)],
@@ -116,6 +132,29 @@ impl Db {
             db.query_row("SELECT value FROM meta WHERE name = 'network_salt'", [], |row| row.get(0))
         })
     }
+}
+
+/// Brings a database from before players could have several devices up to date.
+fn update(connection: &mut Connection) -> rusqlite::Result<()> {
+    let transaction = connection.transaction()?;
+    let has_device: bool = transaction.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('rounds') WHERE name = 'device')",
+        [],
+        |row| row.get(0),
+    )?;
+
+    if !has_device {
+        transaction.execute("ALTER TABLE rounds ADD COLUMN device TEXT NOT NULL DEFAULT ''", [])?;
+    }
+
+    transaction.execute(
+        "INSERT OR IGNORE INTO devices
+         SELECT public_key, id, created FROM players WHERE public_key IS NOT NULL",
+        [],
+    )?;
+    transaction
+        .execute("UPDATE players SET public_key = NULL WHERE public_key IS NOT NULL", [])?;
+    transaction.commit()
 }
 
 /// The keys of the builds are in there, so only this user may read it. SQLite

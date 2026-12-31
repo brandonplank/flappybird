@@ -14,7 +14,7 @@ mod tests;
 use auth::{Limits, Role};
 use axum::http::{HeaderName, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router, middleware};
 use db::Db;
 use rusqlite::Connection;
@@ -119,6 +119,9 @@ fn router(app: App) -> Router {
         .route("/v1/players", post(api::register))
         .route("/v1/me", get(api::me).delete(api::delete_me))
         .route("/v1/me/name", post(api::rename))
+        .route("/v1/me/code", post(api::new_code))
+        .route("/v1/me/device", delete(api::remove_device))
+        .route("/v1/devices", post(api::add_device))
         .route("/v1/scores", get(api::scores))
         .route("/v1/rounds", post(api::new_round))
         .route("/v1/rounds/{id}/score", post(api::submit))

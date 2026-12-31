@@ -124,10 +124,10 @@ network bans. The Docker setup does both. With it, `FLAPPY_REVIEW_ABOVE` goes in
 
 ## What a score has to pass
 
-1. The request comes from an official build, and is signed by the player's device.
+1. The request comes from an official build, and is signed by one of the player's devices.
 2. The player and their network aren't banned.
 3. It's for a round that the server gave to this player, on the level that the
-   server picked. Each round can be sent once, within 12 hours, and a player can
+   server picked. Each round can be sent once, within 12 hours, and a device can
    have 3 open.
 4. The flaps, flown again with the game's own math, take the bird where the
    recording says, through every pipe, with each point at the right time.
@@ -166,6 +166,15 @@ pipes, speed, gap and spacing: `legacy-moving-1.25up-narrow-close`
 With a filter, everyone is there with the best score that fits it. The rank after a
 round is the one without filters.
 
+## Players with several devices
+
+A device of the player asks for a code of 8 digits. It works once, for 10 minutes, and
+adds another device to the player. Each device keeps its own key, and there can be 10.
+
+If the new device already had a player, their scores move along and that player is
+deleted, unless they are on other devices too. A banned player can't do any of this.
+An address can try 10 codes an hour, and everyone together 500.
+
 ## Roles
 
 | | Moderator | Admin | Owner |
@@ -184,9 +193,9 @@ round is the one without filters.
 
 ## Privacy
 
-It stores a name, a public key, scores with their replays, and a keyed hash of the
-network address. `DELETE /v1/me` deletes the scores and the name. The key of a
-banned player is kept, so that they can't start over with it.
+It stores a name, the public key of each device, scores with their replays, and a
+keyed hash of the network address. `DELETE /v1/me` deletes the scores, the name and the
+keys. The keys of a banned player are kept, so that they can't start over with them.
 
 ## For the app
 
@@ -213,6 +222,9 @@ The key of the MAC is HMAC-SHA256 of `flappy leaderboard request v1` with the ke
 | `GET /v1/me` | Name, ban, and best score with its rank |
 | `POST /v1/me/name` | `{"name"}` |
 | `DELETE /v1/me` | |
+| `POST /v1/me/code` | → `{"code", "expires"}`, to add a device |
+| `POST /v1/devices` | `{"code", "public_key"}` → `{"player_id", "name"}` |
+| `DELETE /v1/me/device` | Signs this device out |
 | `GET /v1/scores?gap=narrow&window=week&offset=0&limit=50` | `entries`, and `you`. See [the filters](#modes-and-filters) |
 | `POST /v1/rounds` | → `{"round_id", "seed", "expires"}` |
 | `POST /v1/rounds/{id}/score` | The `.flappyreplay` file → `{"status", "mode", "score", "rank"}` |

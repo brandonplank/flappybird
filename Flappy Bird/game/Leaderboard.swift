@@ -77,6 +77,9 @@ final class Leaderboard {
         case notOfficial
         case nameTaken
         case badName
+        /// Also if it was already used, or is too old.
+        case badCode
+        case tooManyDevices
         case banned(Ban)
         case refused
         case notJoined
@@ -123,6 +126,9 @@ final class Leaderboard {
     var playerName: String? { player?.name }
 
     private(set) var ban: Ban?
+
+    /// How many devices the player is on, when the server was last asked.
+    private(set) var deviceCount = 1
 
     /// Kept for another try, in case only the answer got lost.
     private var newKey = Curve25519.Signing.PrivateKey()
@@ -177,6 +183,7 @@ final class Leaderboard {
         player = nil
         nextRound = nil
         ban = nil
+        deviceCount = 1
         try? FileManager.default.removeItem(at: Self.waitingFolder)
     }
 
@@ -185,6 +192,7 @@ final class Leaderboard {
         struct Answer: Decodable {
             let name: String
             let ban: Ban?
+            let devices: Int?
         }
 
         guard player != nil,
@@ -194,10 +202,78 @@ final class Leaderboard {
         }
 
         ban = answer.ban
+        deviceCount = answer.devices ?? 1
 
         if let name = player?.name, name != answer.name {
             player?.name = answer.name
         }
+    }
+
+    // MARK: Devices
+
+    nonisolated static let codeLength = 8
+
+    struct Code {
+        /// Digits, so that a watch and a TV can enter it too.
+        let text: String
+        let expires: Date
+    }
+
+    private struct CodeBody: Encodable {
+        let code: String
+        let public_key: String
+    }
+
+    /// Makes a code that adds one other device to the player.
+    func makeCode() async throws -> Code {
+        struct Answer: Decodable {
+            let code: String
+            let expires: Double
+        }
+
+        let answer: Answer = try decode(await send("POST", "/v1/me/code"))
+        return Code(
+            text: answer.code,
+            expires: Date(timeIntervalSince1970: answer.expires - clockOffset)
+        )
+    }
+
+    /// Makes this device one of the player that the code is from. The scores of the
+    /// player that it had move there, unless other devices still have that player.
+    func useCode(_ code: String) async throws {
+        struct Answer: Decodable {
+            let player_id: String
+            let name: String
+        }
+
+        // Scores on their way are from the player that this device has now.
+        await lastJob?.value
+
+        let key = try player.map { try Curve25519.Signing.PrivateKey(rawRepresentation: $0.key) }
+            ?? newKey
+        let publicKey = key.publicKey.rawRepresentation.base64EncodedString()
+
+        // The server knows the player that this device has by its key.
+        let data = try await send(
+            "POST",
+            "/v1/devices",
+            body: JSONEncoder().encode(CodeBody(code: code, public_key: publicKey)),
+            as: Player(id: "", name: "", key: key.rawRepresentation)
+        )
+        let answer: Answer = try decode(data)
+
+        player = Player(id: answer.player_id, name: answer.name, key: key.rawRepresentation)
+        newKey = Curve25519.Signing.PrivateKey()
+        ban = nil
+        prepareRound()
+        await updatePlayer()
+    }
+
+    /// Leaves the player to their other devices.
+    func signOut() async throws {
+        await lastJob?.value
+        _ = try await send("DELETE", "/v1/me/device")
+        forgetPlayer()
     }
 
     // MARK: Ranking
@@ -722,6 +798,8 @@ final class Leaderboard {
         case "not_official": throw Failure.notOfficial
         case "taken": throw Failure.nameTaken
         case "bad_name": throw Failure.badName
+        case "bad_code": throw Failure.badCode
+        case "too_many_devices": throw Failure.tooManyDevices
         case "refused", "round_gone": throw Failure.refused
         default: throw status == 429 || status >= 500 ? Failure.unavailable : Failure.other
         }

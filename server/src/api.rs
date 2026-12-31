@@ -75,28 +75,24 @@ pub async fn register(
     blocking(&app, move |db| {
         check_ban(db, None, &caller.network)?;
 
-        // The answer got lost the last time. The signature shows that it's them.
-        let known: Option<String> = db
-            .query_row(
-                "SELECT id FROM players WHERE public_key = ? AND deleted IS NULL",
-                [&new.public_key],
-                |row| row.get(0),
-            )
-            .optional()?;
-
-        if let Some(id) = known {
+        if let Some((id, is_deleted)) = owner_of(db, &new.public_key)? {
             check_ban(db, Some(&id), &caller.network)?;
-            db.execute("UPDATE players SET name = ? WHERE id = ?", [&name, &id])
-                .map_err(name_taken)?;
-            return Ok(Json(json!({ "player_id": id, "name": name })));
+
+            // The answer got lost the last time. The signature shows that it's them.
+            if !is_deleted {
+                db.execute("UPDATE players SET name = ? WHERE id = ?", [&name, &id])
+                    .map_err(name_taken)?;
+                return Ok(Json(json!({ "player_id": id, "name": name })));
+            }
         }
 
         let id = db::random_hex(16);
         db.execute(
-            "INSERT INTO players (id, name, public_key, created, network) VALUES (?, ?, ?, ?, ?)",
-            params![id, name, new.public_key, now(), caller.network],
+            "INSERT INTO players (id, name, created, network) VALUES (?, ?, ?, ?)",
+            params![id, name, now(), caller.network],
         )
         .map_err(name_taken)?;
+        put_device(db, &new.public_key, &id)?;
         Ok(Json(json!({ "player_id": id, "name": name })))
     })
     .await
@@ -110,8 +106,11 @@ pub async fn me(State(app): State<App>, Extension(caller): Extension<Caller>) ->
             db.query_row("SELECT name FROM players WHERE id = ?", [&player], |row| row.get(0))?;
         let ban = db::active_ban(db, Some(&player), &caller.network)?;
         let best = overall(db, &player)?;
+        let devices = count_devices(db, &player)?;
 
-        Ok(Json(json!({ "player_id": player, "name": name, "ban": ban, "best": best })))
+        Ok(Json(json!({
+            "player_id": player, "name": name, "ban": ban, "best": best, "devices": devices
+        })))
     })
     .await
 }
@@ -144,16 +143,198 @@ pub async fn delete_me(State(app): State<App>, Extension(caller): Extension<Call
     let player = caller.player()?.to_owned();
 
     blocking(&app, move |db| {
-        // The key stays only if it has to be kept out.
+        // The keys stay only if they have to be kept out.
         let is_banned = db::active_ban(db, Some(&player), "")?.is_some();
         db.execute("DELETE FROM scores WHERE player = ?", [&player])?;
         db.execute("DELETE FROM rounds WHERE player = ?", [&player])?;
-        db.execute(
-            "UPDATE players SET name = 'DELETED ' || id, deleted = ?, network = '',
-                 public_key = CASE WHEN ? THEN public_key END WHERE id = ?",
-            params![now(), is_banned, player],
-        )?;
+
+        if !is_banned {
+            db.execute("DELETE FROM devices WHERE player = ?", [&player])?;
+        }
+
+        mark_deleted(db, &player)?;
         Ok(Json(json!({ "deleted": true })))
+    })
+    .await
+}
+
+fn mark_deleted(db: &Connection, player: &str) -> rusqlite::Result<()> {
+    db.execute("DELETE FROM codes WHERE player = ?", [player])?;
+    db.execute(
+        "UPDATE players SET name = 'DELETED ' || id, deleted = ?, network = '' WHERE id = ?",
+        params![now(), player],
+    )?;
+    Ok(())
+}
+
+// MARK: Devices
+
+/// How long a code can be used, in seconds.
+const CODE_LIFE: i64 = 10 * 60;
+
+const MOST_DEVICES: i64 = 10;
+
+/// The player that a key belongs to, and whether they were deleted.
+fn owner_of(db: &Connection, public_key: &str) -> rusqlite::Result<Option<(String, bool)>> {
+    db.query_row(
+        "SELECT p.id, p.deleted IS NOT NULL FROM devices d JOIN players p ON p.id = d.player
+         WHERE d.public_key = ?",
+        [public_key],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )
+    .optional()
+}
+
+fn put_device(db: &Connection, public_key: &str, player: &str) -> rusqlite::Result<()> {
+    db.execute(
+        "INSERT INTO devices VALUES (?, ?, ?)
+         ON CONFLICT (public_key) DO UPDATE SET player = excluded.player, added = excluded.added",
+        params![public_key, player, now()],
+    )?;
+    Ok(())
+}
+
+fn count_devices(db: &Connection, player: &str) -> rusqlite::Result<i64> {
+    db.query_row("SELECT COUNT(*) FROM devices WHERE player = ?", [player], |row| row.get(0))
+}
+
+fn check_device_count(db: &Connection, player: &str) -> Result<(), Failure> {
+    if count_devices(db, player)? < MOST_DEVICES {
+        Ok(())
+    } else {
+        Err(Failure::new(409, "too_many_devices", "This player has too many devices."))
+    }
+}
+
+/// A code to add another device to the player. Only the newest one works.
+pub async fn new_code(State(app): State<App>, Extension(caller): Extension<Caller>) -> Answer {
+    let player = caller.player()?.to_owned();
+    app.limits.check(&player, "code", 20, 3600)?;
+
+    blocking(&app, move |db| {
+        check_ban(db, Some(&player), &caller.network)?;
+        check_device_count(db, &player)?;
+        db.execute("DELETE FROM codes WHERE player = ? OR expires < ?", params![player, now()])?;
+
+        let mut bytes = [0; 8];
+        getrandom::fill(&mut bytes)
+            .map_err(|_| Failure::new(500, "internal", "No random numbers."))?;
+        // Digits, because they can be entered on a watch and a TV.
+        let code = format!("{:08}", u64::from_le_bytes(bytes) % 100_000_000);
+        let expires = now() + CODE_LIFE;
+
+        // In the rare case that someone else has the same one, it's an error.
+        db.execute(
+            "INSERT INTO codes (code, player, expires) VALUES (?, ?, ?)",
+            params![code, player, expires],
+        )?;
+        Ok(Json(json!({ "code": code, "expires": expires })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub struct NewDevice {
+    code: String,
+    /// Ed25519, in Base64.
+    public_key: String,
+}
+
+/// Adds a device to the player that the code is from. If the device already has a
+/// player, it leaves them. Nobody else can be them then, so their scores move too.
+pub async fn add_device(
+    State(app): State<App>,
+    Extension(caller): Extension<Caller>,
+    body: Bytes,
+) -> Answer {
+    let new: NewDevice = parse(&body)?;
+
+    // Whoever sends a key has to own it.
+    if !verify_signature(&new.public_key, &caller.signed, &caller.signature) {
+        return Err(Failure::new(401, "bad_signature", "The request isn't signed with that key."));
+    }
+
+    // Codes are short, so nobody gets to try many. The second limit is for
+    // someone with many addresses.
+    app.limits.check(&caller.network, "device", 10, 3600)?;
+    app.limits.check(&"everyone", "device", 500, 3600)?;
+
+    blocking(&app, move |db| {
+        check_ban(db, None, &caller.network)?;
+
+        let (player, used_by): (String, Option<String>) = db
+            .query_row(
+                "SELECT player, used_by FROM codes WHERE code = ? AND expires >= ?",
+                params![new.code, now()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?
+            // The same device again: the answer got lost.
+            .filter(|(_, used_by): &(String, Option<String>)| {
+                used_by.as_ref().is_none_or(|key| *key == new.public_key)
+            })
+            .ok_or(Failure::new(404, "bad_code", "This code is wrong, used or too old."))?;
+        check_ban(db, Some(&player), &caller.network)?;
+
+        let owner = owner_of(db, &new.public_key)?;
+
+        if let Some((old, _)) = &owner {
+            // Nobody gets away from a ban like this.
+            check_ban(db, Some(old), &caller.network)?;
+        }
+
+        let is_there = owner.as_ref().is_some_and(|(old, _)| *old == player);
+
+        if !is_there {
+            if used_by.is_some() {
+                return Err(Failure::new(404, "bad_code", "This code was already used."));
+            }
+
+            check_device_count(db, &player)?;
+            put_device(db, &new.public_key, &player)?;
+
+            if let Some((old, false)) = owner {
+                leave(db, &old, &new.public_key, &player)?;
+            }
+        }
+
+        db.execute("UPDATE codes SET used_by = ? WHERE code = ?", [&new.public_key, &new.code])?;
+
+        let name: String =
+            db.query_row("SELECT name FROM players WHERE id = ?", [&player], |row| row.get(0))?;
+        Ok(Json(json!({ "player_id": player, "name": name })))
+    })
+    .await
+}
+
+/// After a device went from one player to another.
+fn leave(db: &Connection, old: &str, device: &str, new: &str) -> rusqlite::Result<()> {
+    // The device may still have scores to send.
+    db.execute("UPDATE rounds SET player = ? WHERE player = ? AND device = ?", [new, old, device])?;
+
+    if count_devices(db, old)? == 0 {
+        db.execute("UPDATE rounds SET player = ? WHERE player = ?", [new, old])?;
+        db.execute("UPDATE scores SET player = ? WHERE player = ?", [new, old])?;
+        mark_deleted(db, old)?;
+    }
+
+    Ok(())
+}
+
+/// Signs this device out. The last one can't, because nobody could be the player again.
+pub async fn remove_device(State(app): State<App>, Extension(caller): Extension<Caller>) -> Answer {
+    let player = caller.player()?.to_owned();
+
+    blocking(&app, move |db| {
+        // Or they could join again with a new key.
+        check_ban(db, Some(&player), &caller.network)?;
+
+        if count_devices(db, &player)? < 2 {
+            return Err(Failure::new(409, "last_device", "This is the only device of the player."));
+        }
+
+        db.execute("DELETE FROM devices WHERE public_key = ?", [&caller.device])?;
+        Ok(Json(json!({ "removed": true })))
     })
     .await
 }
@@ -238,7 +419,7 @@ fn overall(db: &Connection, player: &str) -> rusqlite::Result<Option<Entry>> {
 /// How long a round can be kept before it's played and sent.
 const ROUND_LIFE: i64 = 12 * 60 * 60;
 
-/// How many rounds can be open at once. Nobody gets to pick from many levels.
+/// How many rounds a device can have open at once. Nobody gets to pick from many levels.
 const OPEN_ROUNDS: i64 = 3;
 
 /// The server picks the level, right before it's played. So a round can't be
@@ -257,15 +438,16 @@ pub async fn new_round(State(app): State<App>, Extension(caller): Extension<Call
         let (id, expires) = (db::random_hex(16), now() + ROUND_LIFE);
 
         db.execute(
-            "INSERT INTO rounds (id, player, seed, issued, expires) VALUES (?, ?, ?, ?, ?)",
-            params![id, player, seed, now(), expires],
+            "INSERT INTO rounds (id, player, seed, issued, expires, device)
+             VALUES (?, ?, ?, ?, ?, ?)",
+            params![id, player, seed, now(), expires, caller.device],
         )?;
         // The oldest ones make room.
         db.execute(
-            "DELETE FROM rounds WHERE player = ?1 AND used IS NULL AND id NOT IN (
-                 SELECT id FROM rounds WHERE player = ?1 AND used IS NULL
-                 ORDER BY issued DESC, rowid DESC LIMIT ?2)",
-            params![player, OPEN_ROUNDS],
+            "DELETE FROM rounds WHERE player = ?1 AND device = ?2 AND used IS NULL AND id NOT IN (
+                 SELECT id FROM rounds WHERE player = ?1 AND device = ?2 AND used IS NULL
+                 ORDER BY issued DESC, rowid DESC LIMIT ?3)",
+            params![player, caller.device, OPEN_ROUNDS],
         )?;
         db.execute("DELETE FROM rounds WHERE expires < ?", [now() - 24 * 3600])?;
         db.execute("UPDATE players SET network = ? WHERE id = ?", [&caller.network, &player])?;
@@ -338,7 +520,12 @@ pub async fn submit(
 
     let review_above = app.config.review_above;
     blocking(&app, move |db| {
-        // They may have been banned in the meantime.
+        // The device may have gone to another player in the meantime, or they may
+        // have been deleted or banned.
+        let player: String = db
+            .query_row("SELECT player FROM rounds WHERE id = ?", [&round], |row| row.get(0))
+            .optional()?
+            .ok_or_else(refused)?;
         check_ban(db, Some(&player), &caller.network)?;
         let result = save(db, &player, &caller.build, &replay, &body, review_above)?;
         db.execute(

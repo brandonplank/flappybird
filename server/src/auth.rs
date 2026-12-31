@@ -4,6 +4,7 @@
 //! - It comes from an official build: it has a checksum made with a key derived
 //!   from the `SCORE_KEY` that the build was made with.
 //! - Who the player is: it is signed with a key that never leaves their device.
+//!   A player can have several devices, each with its own key.
 //!
 //! Both cover the whole request and a time and number that are only good once,
 //! so a request that someone recorded is worthless.
@@ -37,6 +38,8 @@ pub struct Caller {
     /// The `SCORE_KEY` of the build.
     pub score_key: String,
     pub player: Option<String>,
+    /// The public key of the player's device.
+    pub device: Option<String>,
     /// Where the request comes from, in a form that can't be turned back.
     pub network: String,
     /// What was signed, and the signature, for new players.
@@ -146,20 +149,23 @@ pub async fn app_only(
     let signature = BASE64_STANDARD.decode(signature).map_err(|_| denied())?;
     let player = (!player.is_empty()).then_some(player);
 
-    blocking(&app, {
+    let device = blocking(&app, {
         let (player, signed, signature) = (player.clone(), signed.clone(), signature.clone());
         move |db| {
-            if let Some(player) = player {
-                let key: Option<String> = db
-                    .query_row(
-                        "SELECT public_key FROM players WHERE id = ? AND deleted IS NULL",
-                        [&player],
-                        |row| row.get(0),
-                    )
-                    .optional()?
-                    .flatten();
+            let mut device = None;
 
-                if !key.is_some_and(|key| verify_signature(&key, &signed, &signature)) {
+            if let Some(player) = player {
+                let keys: Vec<String> = db
+                    .prepare_cached(
+                        "SELECT d.public_key FROM devices d JOIN players p ON p.id = d.player
+                         WHERE p.id = ? AND p.deleted IS NULL",
+                    )?
+                    .query_map([&player], |row| row.get(0))?
+                    .collect::<Result<_, _>>()?;
+
+                device = keys.into_iter().find(|key| verify_signature(key, &signed, &signature));
+
+                if device.is_none() {
                     return Err(Failure::new(401, "unknown_player", "This player doesn't exist."));
                 }
             }
@@ -171,7 +177,7 @@ pub async fn app_only(
                 params![nonce.to_ascii_lowercase(), sent + CLOCK_TOLERANCE + 1],
             )? == 1;
 
-            if is_new { Ok(()) } else { Err(denied()) }
+            if is_new { Ok(device) } else { Err(denied()) }
         }
     })
     .await?;
@@ -180,6 +186,7 @@ pub async fn app_only(
         build,
         score_key,
         player,
+        device,
         network: network(&app, &address),
         signed,
         signature,

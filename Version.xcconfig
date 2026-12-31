@@ -7,7 +7,7 @@
 MARKETING_VERSION = 0.4.9
 
 // The build number. Raise it for each upload of the same version.
-CURRENT_PROJECT_VERSION = 1
+CURRENT_PROJECT_VERSION = 2
 
 // Settings for official builds only. Ignored by git, and fine to leave out.
 #include? "Local.xcconfig"
