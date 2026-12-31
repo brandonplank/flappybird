@@ -84,13 +84,32 @@ The first one needs your `Local.xcconfig`. Delete it from there afterwards.
 | To | Run |
 | --- | --- |
 | See the log | `docker compose logs -f server` |
-| Update, after copying the new files | `docker compose up -d --build` |
+| Update | `./update.sh` |
 | Stop | `docker compose down` |
 
 Everything is in the volume `data`, which stays when you update or stop.
 **`docker compose down -v` deletes it, with all scores.**
 
+### Updating
+
+```sh
+./update.sh
+```
+
+It needs this folder to be in a clone of the repository. It pulls the new code, builds
+it and runs its tests, saves the database in `backups`, and only then switches to the
+new server, which takes a few seconds. If something goes wrong before that, the old one
+just keeps running. If the new one doesn't start, it shows how to go back.
+
+The newest 10 backups stay. `BACKUPS=~/somewhere KEEP=30 ./update.sh` changes that.
+Copy one to another computer now and then.
+
+If you copied the folder instead, copy the new files over it, make a backup, and run
+`docker compose up -d --build`.
+
 ### Backups
+
+To make one without updating:
 
 ```sh
 docker compose exec server flappy-server backup /data/backup.db
