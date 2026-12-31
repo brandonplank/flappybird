@@ -3208,48 +3208,73 @@ final class GameScene: SKScene {
               isRoundRunning,
               replayPlayer == nil,
               !isShowingGameOver,
-              let autopilot,
               let flight else {
             return
         }
 
-        let gaps = activePipes.map { pipe in
-            Autopilot.Gap(
-                x: { [unowned self, roundTime] in
-                    pipe.startX - travelled(at: roundTime + $0) - birdStartX
-                },
-                halfWidth: endgame?.halfWidth(ofPipe: pipe.index) ??
-                    pipeTexture.width * Constants.pipeScale / 2,
-                edges: { [unowned self, roundTime] in
-                    gapEdges(of: pipe, at: roundTime + $0)
-                }
-            )
-        }
+        // The pipes have moved in this frame already, but the bird hasn't.
+        let start = roundTime - frameDuration
 
-        if autopilot.shouldFlap(
+        if autopilot?.shouldFlap(
+            at: start,
             y: flight.y,
             velocity: flight.velocity,
             timeSinceFlap: CGFloat(roundTime - lastAutopilotFlap),
+            leftover: CGFloat(flight.leftover),
             frameDuration: CGFloat(frameDuration),
-            gaps: gaps,
-            hazards: projectileHazards()
-        ) {
+            gaps: autopilotGaps(from: start),
+            hazards: projectileHazards(from: start)
+        ) == true {
             lastAutopilotFlap = roundTime
             flapBird()
         }
     }
 
-    /// The projectiles in the air, and those about to be thrown.
-    private func projectileHazards() -> [Autopilot.Hazard] {
+    /// The next few pipes, including those that aren't on the screen yet.
+    private func autopilotGaps(from start: TimeInterval) -> [Autopilot.Gap] {
+        var pipes = activePipes
+            .filter { $0.node.position.x > birdStartX - pipeReach($0.index) }
+            .map { (index: $0.index, startX: $0.startX, gapBottom: $0.gapBottom) }
+
+        // A copy, so that the level stays the same.
+        var random = pipeRandom
+        var index = pipeCount
+
+        while pipes.count < Autopilot.pipesAhead {
+            let y = CGFloat(random.nextInt(in: Course.pipeYRange))
+            pipes.append((
+                index,
+                birdStartX + distance(toPipe: index),
+                Course.gapBottom(pipeY: y, difficulty)
+            ))
+            index += 1
+        }
+
+        return pipes.map { pipe in
+            Autopilot.Gap(
+                x: { [unowned self] in
+                    pipe.startX - travelled(at: start + $0) - birdStartX
+                },
+                halfWidth: endgame?.halfWidth(ofPipe: pipe.index) ??
+                    pipeTexture.width * Constants.pipeScale / 2,
+                edges: { [unowned self] in
+                    gapEdges(ofPipe: pipe.index, gapBottom: pipe.gapBottom, at: start + $0)
+                }
+            )
+        }
+    }
+
+    private func projectileHazards(from start: TimeInterval) -> [Autopilot.Hazard] {
         guard let endgame else {
             return []
         }
 
-        let soon = [0, 0.5, 1, 1.5].flatMap { endgame.projectiles(at: roundTime + $0) }
+        let soon = stride(from: 0, through: Autopilot.planDuration, by: 0.5)
+            .flatMap { endgame.projectiles(at: start + $0) }
 
         return Set(soon.map(\.id)).map { id in
-            Autopilot.Hazard(radius: Endgame.projectileRadius) { [roundTime] time in
-                endgame.projectilePosition(id, at: roundTime + time) ??
+            Autopilot.Hazard(radius: Endgame.projectileRadius) { time in
+                endgame.projectilePosition(id, at: start + time) ??
                     CGPoint(x: CGFloat.greatestFiniteMagnitude, y: 0)
             }
         }
@@ -3790,9 +3815,18 @@ final class GameScene: SKScene {
         of pipe: Pipe,
         at time: TimeInterval
     ) -> (bottom: CGFloat, top: CGFloat) {
-        endgame?.gap(ofPipe: pipe.index, at: time) ??
-            pipeMotion?.gap(ofPipe: pipe.index, height: pipe.gapBottom, at: time) ??
-            (pipe.gapBottom, pipe.gapBottom + difficulty.gap.height)
+        gapEdges(ofPipe: pipe.index, gapBottom: pipe.gapBottom, at: time)
+    }
+
+    /// - Parameter gapBottom: Where the gap starts if the pipe doesn't move.
+    private func gapEdges(
+        ofPipe index: Int,
+        gapBottom: CGFloat,
+        at time: TimeInterval
+    ) -> (bottom: CGFloat, top: CGFloat) {
+        endgame?.gap(ofPipe: index, at: time) ??
+            pipeMotion?.gap(ofPipe: index, height: gapBottom, at: time) ??
+            (gapBottom, gapBottom + difficulty.gap.height)
     }
 
     /// SpriteKit sometimes reports a crash a few frames late. The bird is deep

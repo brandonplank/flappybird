@@ -104,7 +104,8 @@ struct BirdFlight {
     private var spin: Float = 0
 
     private var previous: (y: CGFloat, angle: Float)
-    private var leftover: TimeInterval = 0
+    /// The time that hasn't moved it yet.
+    private(set) var leftover: TimeInterval = 0
 
     init(_ style: FlightStyle, y: CGFloat, floor: CGFloat) {
         self.style = style
