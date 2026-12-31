@@ -645,6 +645,14 @@ final class GameScene: SKScene {
     #if !os(watchOS)
     override func didMove(to view: SKView) {
         setUp()
+        updateFrameRate()
+    }
+
+    /// On an iPhone, more than 60 also takes `CADisableMinimumFrameDurationOnPhone`
+    /// in Info.plist.
+    private func updateFrameRate() {
+        view?.preferredFramesPerSecond = settings.frameRate.framesPerSecond
+        view?.showsFPS = settings[.showFPS] || devOptions[.performance]
     }
     #endif
 
@@ -3151,6 +3159,8 @@ final class GameScene: SKScene {
         case .onlinePlay:
             updateOnlinePlay()
         #if !os(watchOS)
+        case .frameRate, .showFPS:
+            updateFrameRate()
         case .telemetry:
             if settings[.telemetry] {
                 CrashReporting.start()
@@ -3439,7 +3449,7 @@ final class GameScene: SKScene {
         case .hitboxes, .performance:
             #if !os(watchOS)
             view?.showsPhysics = devOptions[.hitboxes]
-            view?.showsFPS = devOptions[.performance]
+            updateFrameRate()
             view?.showsNodeCount = devOptions[.performance]
             #endif
         }

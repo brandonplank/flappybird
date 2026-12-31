@@ -62,6 +62,17 @@ enum Platform {
         #endif
     }
 
+    /// Whether a screen can show more than 60 frames per second.
+    static var hasFastScreen: Bool {
+        #if os(iOS)
+        return UIScreen.main.maximumFramesPerSecond > 60
+        #elseif os(macOS)
+        return NSScreen.screens.contains { $0.maximumFramesPerSecond > 60 }
+        #else
+        return false
+        #endif
+    }
+
     static func open(_ url: URL) {
         #if os(iOS)
         UIApplication.shared.open(url)

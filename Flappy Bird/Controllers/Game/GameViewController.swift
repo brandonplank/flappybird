@@ -18,7 +18,6 @@ class GameViewController: UIViewController {
     override var shouldAutorotate: Bool { false }
     override var prefersStatusBarHidden: Bool { true }
     override var canBecomeFirstResponder: Bool { true }
-    var preferredFramesPerSecond: Int { 120 }
     
     // Wide enough to fill a landscape iPad or an unfolded iPhone Duo without
     // cropping the top and bottom. Narrower screens crop the sides.
@@ -35,7 +34,6 @@ class GameViewController: UIViewController {
     override func loadView() {
         view = SKView().then {
             $0.ignoresSiblingOrder = true
-            $0.showsFPS = false
             $0.showsNodeCount = false
         }
     }

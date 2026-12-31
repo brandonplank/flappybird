@@ -19,6 +19,9 @@ enum GameSetting: String, CaseIterable {
     case haptics
     /// Everything in `Leaderboard`.
     case onlinePlay
+    /// See `GameSettings.frameRate`.
+    case frameRate
+    case showFPS
     case telemetry
 
     // Look
@@ -61,7 +64,7 @@ enum GameSetting: String, CaseIterable {
 
     var section: Section {
         switch self {
-        case .sounds, .haptics, .onlinePlay, .telemetry:
+        case .sounds, .haptics, .onlinePlay, .frameRate, .showFPS, .telemetry:
             return .general
         case .newBirds, .randomColors, .adaptiveBackground, .scrollingBackground,
              .legacySprites:
@@ -89,6 +92,8 @@ enum GameSetting: String, CaseIterable {
         case .legacySprites: return localizedLines("LEGACY\nSPRITES")
         case .saveReplays: return localizedLines("SAVE\nREPLAYS")
         case .onlinePlay: return localizedLines("ONLINE\nPLAY")
+        case .frameRate: return localizedLines("FRAME\nRATE")
+        case .showFPS: return localizedLines("SHOW FPS")
         case .telemetry: return localizedLines("TELEMETRY")
         case .gameSpeed: return localizedLines("GAME\nSPEED")
         case .speedUp: return localizedLines("SPEED UP")
@@ -153,6 +158,13 @@ enum GameSetting: String, CaseIterable {
                 "Shows the leaderboard and sends your scores if you joined. " +
                     "When off, the game never contacts the leaderboard."
             )
+        case .frameRate:
+            return localized(
+                "How many pictures per second the game draws. 120 is smoother, " +
+                    "60 saves battery."
+            )
+        case .showFPS:
+            return localized("Shows the frame rate in the corner of the screen.")
         case .telemetry:
             return localized(
                 "Sends crash and performance reports to the developer, " +
@@ -192,7 +204,8 @@ enum GameSetting: String, CaseIterable {
              .saveReplays, .onlinePlay, .telemetry:
             return true
         case .randomColors, .adaptiveBackground, .physics, .legacySprites,
-             .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer, .quickRestart:
+             .frameRate, .showFPS, .gameSpeed, .speedUp, .pipeGap, .pipeSpacing, .timer,
+             .quickRestart:
             return false
         }
     }
@@ -208,6 +221,14 @@ enum GameSetting: String, CaseIterable {
             #endif
         case .onlinePlay:
             return Leaderboard.isConfigured
+        case .frameRate:
+            return Platform.hasFastScreen
+        case .showFPS:
+            #if os(watchOS)
+            return false
+            #else
+            return true
+            #endif
         case .telemetry:
             #if os(watchOS)
             return false
@@ -243,11 +264,21 @@ enum FlightStyle: String, SettingChoice, Codable {
     }
 }
 
+/// The most frames per second. The game plays the same with either.
+enum FrameRate: String, SettingChoice {
+    case fast = "120"
+    case normal = "60"
+
+    var framesPerSecond: Int { Int(rawValue)! }
+    var label: String { "\(rawValue) FPS" }
+}
+
 /// Setting values, saved to UserDefaults and cached because the game reads
 /// some of them every frame.
 struct GameSettings {
     private var values = [GameSetting: Bool]()
 
+    private(set) var frameRate: FrameRate
     private(set) var flightStyle: FlightStyle
     private var gameSpeed: GameSpeed
     private var pipeGap: PipeGap
@@ -267,6 +298,7 @@ struct GameSettings {
         // There used to be a switch for classic physics.
         flightStyle = Self.saved(.physics) ??
             (UserDefaults.standard.bool(forKey: "classicPhysics") ? .classic : .original)
+        frameRate = Self.saved(.frameRate) ?? .fast
         gameSpeed = Self.saved(.gameSpeed) ?? .normal
         pipeGap = Self.saved(.pipeGap) ?? .normal
         pipeSpacing = Self.saved(.pipeSpacing) ?? .normal
@@ -286,6 +318,7 @@ struct GameSettings {
     /// The current choice, or nil for settings that are on or off.
     func choiceLabel(for setting: GameSetting) -> String? {
         switch setting {
+        case .frameRate: return frameRate.label
         case .physics: return flightStyle.label
         case .gameSpeed: return gameSpeed.label
         case .pipeGap: return pipeGap.label
@@ -302,6 +335,7 @@ struct GameSettings {
         }
 
         switch setting {
+        case .frameRate: next(&frameRate)
         case .physics: next(&flightStyle)
         case .gameSpeed: next(&gameSpeed)
         case .pipeGap: next(&pipeGap)

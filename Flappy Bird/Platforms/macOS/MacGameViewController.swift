@@ -36,7 +36,6 @@ final class MacGameViewController: NSViewController {
 
     override func loadView() {
         skView.ignoresSiblingOrder = true
-        skView.preferredFramesPerSecond = 120
         view = skView
     }
 
