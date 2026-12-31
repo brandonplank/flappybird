@@ -76,7 +76,10 @@ final class Leaderboard {
         /// The build is too old, or not an official one.
         case notOfficial
         case nameTaken
+        /// Too short or long, or has letters that names can't have.
         case badName
+        /// Such as profanity, or what the staff don't want.
+        case nameNotAllowed
         /// Also if it was already used, or is too old.
         case badCode
         case tooManyDevices
@@ -137,6 +140,32 @@ final class Leaderboard {
         "BIRD \(Int.random(in: 10_000...99_999))"
     }
 
+    /// The same rules as `clean_name` in `server/src/names.rs`. Only the server knows which names
+    /// aren't allowed.
+    private static func cleanName(_ name: String) throws -> String {
+        let name = name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let isFine = (3...14).contains(name.utf8.count)
+            && name.utf8.allSatisfy { isLetterOrDigit($0) || " -.".utf8.contains($0) }
+            && name.utf8.contains(where: isLetterOrDigit)
+
+        guard isFine else {
+            throw Failure.badName
+        }
+
+        return name.uppercased()
+    }
+
+    private static func isLetterOrDigit(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "A")...UInt8(ascii: "Z"),
+             UInt8(ascii: "a")...UInt8(ascii: "z"),
+             UInt8(ascii: "0")...UInt8(ascii: "9"):
+            return true
+        default:
+            return false
+        }
+    }
+
     private struct NameBody: Codable {
         let name: String
         var public_key: String?
@@ -148,6 +177,7 @@ final class Leaderboard {
             let name: String
         }
 
+        let name = try Self.cleanName(name)
         let publicKey = newKey.publicKey.rawRepresentation.base64EncodedString()
         let data = try await send(
             "POST",
@@ -164,6 +194,7 @@ final class Leaderboard {
     }
 
     func rename(to name: String) async throws {
+        let name = try Self.cleanName(name)
         let data = try await send(
             "POST",
             "/v1/me/name",
@@ -797,7 +828,8 @@ final class Leaderboard {
             throw Failure.banned(Ban(reason: problem.message ?? "", expires: problem.expires))
         case "not_official": throw Failure.notOfficial
         case "taken": throw Failure.nameTaken
-        case "bad_name": throw Failure.badName
+        // `cleanName` found nothing wrong with how it's written.
+        case "bad_name": throw Failure.nameNotAllowed
         case "bad_code": throw Failure.badCode
         case "too_many_devices": throw Failure.tooManyDevices
         case "refused", "round_gone": throw Failure.refused

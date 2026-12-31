@@ -2665,6 +2665,8 @@ final class GameScene: SKScene {
         switch error as? Leaderboard.Failure {
         case .nameTaken:
             askPlayerName(name, problem: localized("That name is taken."))
+        case .nameNotAllowed:
+            askPlayerName(name, problem: localized("That name isn't allowed. Pick another one."))
         case .badName:
             askPlayerName(name, problem: localized("Names have 3 to 14 letters from A to Z, digits, spaces, dots and dashes."))
         case .banned(let ban):

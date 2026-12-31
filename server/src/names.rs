@@ -58,7 +58,8 @@ pub fn clean_name(name: &str, blocked: &Blocked) -> Result<String, Failure> {
         ));
     }
 
-    // The same code, because apps up to 0.5.1 don't know another one.
+    // The same code, because apps up to 0.5.1 don't know another one. Later ones check the rules
+    // above before they ask, so to them it always means this.
     if blocked.has(&name) {
         return Err(Failure::new(400, "bad_name", "That name isn't allowed. Pick another one."));
     }
