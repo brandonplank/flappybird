@@ -73,9 +73,23 @@ them at normal. Changes during a round wait for the next one, and replays keep w
 ### The endgame
 **Work in progress.** It is off unless switched on in the developer menu, so release builds don't have it. Its enemies are plain boxes for now.
 
-From 918 on, the pipes come in tight stairs, slanted rows and zigzags. Enemies come out of the last ones,
-and at 999 the final boss throws projectiles from the brown one. Hold out until it hides, then fly through
-it to reach 1000.
+It follows the legend of level 999. From 918 on, the pipes form a maze, and then come alive:
+
+| | |
+| --- | --- |
+| The Maze | Tight steps |
+| The Teeth | Rows that lean toward the bird from above and below |
+| It's Alive | Upright pipes, each going up and down on its own |
+| Crushers | Slam shut again and again, also right behind the bird |
+| Sliders | Move toward the bird and away from it |
+| Scissors | The upper half goes one way and the lower half the other |
+| The Jaws | The leaning rows again, moving up and down as one |
+| Mayhem | Two of these at once |
+| Pipe enemies | Come out of the pipes, and the later pipes move too |
+| Final boss | Throws projectiles from the brown pipe at 999. When it hides, the pipe lunges and slams three times. Then fly through it to reach 1000 |
+
+The slams are timed so that a pipe is always open when the bird gets there. Any change to `Endgame.swift` breaks
+earlier replays of the endgame.
 
 ### Developer menu
 Debug builds have a `DEV` button in the top right corner. It opens a menu with the autopilot, invincibility,
