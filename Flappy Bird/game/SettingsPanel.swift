@@ -557,7 +557,7 @@ private struct Credit {
 
     static let all = [
         Credit(name: "Brandon Plank", username: "freehelpdesk", role: .developer),
-        Credit(name: "ThatcherDev", role: .developer),
+        Credit(name: "Thatcher Clough", username: "thatcherclough", role: .developer),
         Credit(name: "Dino Budimilić", username: "budidino", role: .contributor),
         Credit(name: "Amelia", username: "elihwyma", role: .contributor),
         Credit(name: "Jannes", username: "thing_on_a_string", role: .tester)
