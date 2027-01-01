@@ -320,6 +320,9 @@ final class GameScene: SKScene {
 
     private var statsPanel: StatsPanel?
     private var updatePanel: UpdatePanel?
+    private var birdPanel: BirdPanel?
+    /// Where its back button goes.
+    private var opensBirdsFromSettings = false
     private var flapCount = 0
     private var crashTime: TimeInterval = 0
 
@@ -368,6 +371,7 @@ final class GameScene: SKScene {
 
     private var skyRow: SKNode?
     private var birdTextures = [SKTexture(), SKTexture(), SKTexture()]
+    private var birds = BirdCollection()
     private var birdColor = "yellow"
     private var customBirdColors: BirdColors?
     private var isNight = false
@@ -718,10 +722,13 @@ final class GameScene: SKScene {
 
     // MARK: Node Creation
 
+    private static let birdName = "bird"
+
     private func makeBird() -> SKSpriteNode {
         SKSpriteNode(
             texture: BirdArt.textures(.yellow)[0]
         ).then {
+            $0.name = Self.birdName
             $0.setScale(Constants.birdScale)
             $0.zPosition = GameZPosition.bird
             $0.position = CGPoint(
@@ -833,7 +840,11 @@ final class GameScene: SKScene {
     }
 
     private func makeSettingsNode() -> SettingsPanel {
-        SettingsPanel(settings: settings, showsLinks: !isPausedByUser).then {
+        SettingsPanel(
+            settings: settings,
+            bird: birds.colors(of: birds.choice),
+            showsLinks: !isPausedByUser
+        ).then {
             $0.setScale(Constants.settingsPanelScale)
             $0.zPosition = GameZPosition.resultText + 5
             $0.position = panelPosition
@@ -1082,6 +1093,17 @@ final class GameScene: SKScene {
 
     /// Picks a bird for the next round.
     private func updateBirdTextures() {
+        switch birds.choice {
+        case .random:
+            useRandomBird()
+        case .named(let name):
+            useBird(name)
+        case .custom:
+            useBird("custom", colors: birds.colors(of: birds.choice))
+        }
+    }
+
+    private func useRandomBird() {
         if settings[.randomColors] {
             useBird("custom", colors: .random())
             return
@@ -1505,7 +1527,23 @@ final class GameScene: SKScene {
             return
         }
 
+        if let name, BirdPanel.isButton(name) {
+            handleBirdButton(name)
+            return
+        }
+
         switch name {
+        case BirdPanel.openButtonName:
+            handleBirdsTap()
+
+        case Self.birdName:
+            // It's only a button on the home screen.
+            if isMenuShowing, !isGameOver, replayPlayer == nil {
+                handleBirdsTap()
+            } else {
+                handleGameTap()
+            }
+
         case UpdatePanel.backButtonName:
             handleUpdateAction(.later)
 
@@ -1920,6 +1958,7 @@ final class GameScene: SKScene {
 
         pauseMenu.removeFromParent()
         settingsNode.removeFromParent()
+        closeBirdPanel()
         closeDevPanel()
 
         pauseOverlay.run(
@@ -2251,6 +2290,82 @@ final class GameScene: SKScene {
         statsPanel.removeFromParent()
         self.statsPanel = nil
         showMenu()
+    }
+
+    // MARK: Birds
+
+    /// From the settings, also during a round, or from the home screen.
+    private func handleBirdsTap() {
+        guard !Self.hitButton, birdPanel == nil else {
+            return
+        }
+
+        pressFeedback()
+
+        opensBirdsFromSettings = settingsNode.parent != nil
+
+        if opensBirdsFromSettings {
+            settingsNode.removeFromParent()
+        } else {
+            hideMenu()
+        }
+
+        let panel = BirdPanel(birds: birds)
+        panel.zPosition = settingsNode.zPosition
+        panel.position = panelPosition
+        birdPanel = panel
+        openPanel(panel)
+    }
+
+    private func handleBirdButton(_ name: String) {
+        guard let birdPanel, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+
+        guard birdPanel.press(name) else {
+            leaveBirds()
+            return
+        }
+
+        let old = birds
+        birds = birdPanel.birds
+
+        // During a round, it waits for the next one. Its replay already has a bird.
+        if !isPausedByUser,
+           birds.choice != old.choice ||
+            birds.colors(of: birds.choice) != old.colors(of: old.choice) {
+            updateBirdTextures()
+        }
+    }
+
+    private func handleBirdsBack() {
+        guard let birdPanel, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+
+        if !birdPanel.goBack() {
+            leaveBirds()
+        }
+    }
+
+    private func leaveBirds() {
+        closeBirdPanel()
+
+        if opensBirdsFromSettings {
+            settingsNode.setBird(birds.colors(of: birds.choice))
+            openPanel(settingsNode)
+        } else {
+            showMenu()
+        }
+    }
+
+    private func closeBirdPanel() {
+        birdPanel?.removeFromParent()
+        birdPanel = nil
     }
 
     // MARK: Updates
@@ -3377,6 +3492,7 @@ final class GameScene: SKScene {
                 settingsNode.parent == nil &&
                 statsPanel == nil &&
                 updatePanel == nil &&
+                birdPanel == nil &&
                 !isLeaderboardOpen &&
                 replayPanel == nil
 
@@ -3545,6 +3661,7 @@ final class GameScene: SKScene {
               !isLeaderboardOpen,
               replayPanel == nil,
               replayPlayer == nil,
+              birdPanel == nil,
               settingsNode.parent == nil else {
             return
         }
@@ -4543,6 +4660,7 @@ final class GameScene: SKScene {
         stopCountdown()
         physicsWorld.speed = 1
         settingsNode.removeFromParent()
+        closeBirdPanel()
         closeDevPanel()
         showDevButton()
 
@@ -4821,6 +4939,10 @@ extension GameScene {
             return devPanel.buttons
         }
 
+        if let birdPanel {
+            return birdPanel.buttons
+        }
+
         if settingsNode.parent != nil {
             return settingsNode.buttons
         }
@@ -4907,7 +5029,8 @@ extension GameScene {
             replayPanel == nil &&
             !isLeaderboardOpen &&
             statsPanel == nil &&
-            updatePanel == nil
+            updatePanel == nil &&
+            birdPanel == nil
     }
 
     #if !os(watchOS)
@@ -4974,6 +5097,11 @@ extension GameScene {
     func backAction() -> Bool {
         if devPanel != nil {
             handleDevBack()
+            return true
+        }
+
+        if birdPanel != nil {
+            handleBirdsBack()
             return true
         }
 
@@ -5197,6 +5325,16 @@ extension GameScene {
             x: visibleFrame.minX + point.x * visibleFrame.width,
             y: visibleFrame.maxY - point.y * visibleFrame.height
         )
+
+        if let birdPanel {
+            if let name = birdPanel.controlName(
+                near: convert(location, to: birdPanel)
+            ) {
+                performAction(named: name)
+            }
+
+            return
+        }
 
         if settingsNode.parent != nil {
             let point = convert(location, to: settingsNode)

@@ -118,12 +118,12 @@ enum GameSetting: String, CaseIterable {
         case .newBirds:
             return localized(
                 "Adds green, peach and purple birds, and a rare one, " +
-                    "to the red, blue and yellow."
+                    "to the red, blue and yellow. Only when the bird is random."
             )
         case .randomColors:
             return localized(
                 "Paints a bird in brand new colors every round, " +
-                    "in place of the usual ones."
+                    "in place of the usual ones. Only when the bird is random."
             )
         case .haptics:
             return localized("Vibrates when you score, crash or press a button.")

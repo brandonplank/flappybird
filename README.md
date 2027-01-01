@@ -37,6 +37,12 @@ With **Moving Pipes** switched on in the settings, the pipes start going up and 
 that get that far are marked `MOVING` in the replays (`AUTO-M` for the autopilot) and have their own best
 score.
 
+### Birds
+Tap the bird on the home screen, or **Bird** on the Look page of the settings, to choose who flies. **Random** picks
+another bird each round, and is the only way to meet the rare one. **New Birds** and **Random Colors** only change
+what Random picks. The `+` adds a bird of your own, up to 24, to paint part by part. During a round, a new choice
+waits for the next one.
+
 ### Sharing
 On iPhone, iPad and Mac, the share button on the game over screen sends a picture of the scoreboard, and the one
 in the stats panel sends your best scores. The share button below a replay sends it as a `.flappyreplay` file.

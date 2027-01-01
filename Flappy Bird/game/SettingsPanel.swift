@@ -40,6 +40,7 @@ final class SettingsPanel: PixelPanel {
         static let arrowX: CGFloat = 88
         static let labelX: CGFloat = -98
         static let toggleX: CGFloat = 66
+        static let birdScale: CGFloat = 1.5
         static let infoX: CGFloat = 13
         static let infoScale: CGFloat = 1.5
         static let creditX: CGFloat = 98
@@ -57,6 +58,7 @@ final class SettingsPanel: PixelPanel {
         static let arrowX: CGFloat = 92
         static let labelX: CGFloat = -72
         static let toggleX: CGFloat = 57
+        static let birdScale: CGFloat = 1
         static let infoX: CGFloat = -92
         static let infoScale: CGFloat = 1
         static let creditX: CGFloat = 98
@@ -72,6 +74,7 @@ final class SettingsPanel: PixelPanel {
     }
 
     private let rows: [PanelRow]
+    private let birdRow: LinkRow
     /// The page that each row is on.
     private let rowPages: [Int]
     private let pageHeights: [CGFloat]
@@ -83,11 +86,14 @@ final class SettingsPanel: PixelPanel {
         rows.filter { !$0.isHidden }
     }
 
-    /// - Parameter showsLinks: Whether a watch gets the rows that lead to the
-    ///   replays and stats.
+    /// - Parameters:
+    ///   - bird: The colors of the chosen bird. Nil if it's random.
+    ///   - showsLinks: Whether a watch gets the rows that lead to the replays
+    ///     and stats.
     init(
         settings: GameSettings,
         showing options: [GameSetting] = GameSetting.available,
+        bird: BirdColors?,
         showsLinks: Bool = true
     ) {
         var rows: [PanelRow] = options.map {
@@ -102,6 +108,16 @@ final class SettingsPanel: PixelPanel {
                 controlScale: Layout.controlScale
             )
         }
+
+        birdRow = LinkRow(
+            label: localizedLines("BIRD"),
+            buttonName: BirdPanel.openButtonName,
+            labelX: Layout.labelX,
+            iconX: Layout.toggleX,
+            section: .look
+        )
+        birdRow.showBird(bird, scale: Layout.birdScale)
+        rows.insert(birdRow, at: rows.firstIndex { $0.section == .look } ?? rows.endIndex)
 
         // A watch has no room for these buttons outside of the panel.
         #if os(watchOS)
@@ -284,6 +300,11 @@ final class SettingsPanel: PixelPanel {
             .compactMap { $0 as? SettingRow }
             .first { $0.setting == setting }?
             .animateToggle(isOn: isOn)
+    }
+
+    /// - Parameter colors: Nil if it's random.
+    func setBird(_ colors: BirdColors?) {
+        birdRow.showBird(colors, scale: Layout.birdScale)
     }
 
     /// Fades the row that leads to the leaderboard, on a watch.
@@ -514,10 +535,27 @@ private class PanelRow: SKNode {
 /// A label and a button that opens something.
 private final class LinkRow: PanelRow {
 
-    init(label: [String], buttonName: String, labelX: CGFloat, iconX: CGFloat) {
+    private let icon = SKNode()
+    private let linkSection: GameSetting.Section?
+
+    override var section: GameSetting.Section? { linkSection }
+
+    init(
+        label: [String],
+        buttonName: String,
+        labelX: CGFloat,
+        iconX: CGFloat,
+        section: GameSetting.Section? = nil
+    ) {
+        linkSection = section
+        #if os(watchOS)
+        let touchSize = CGSize(width: 50, height: 50)
+        #else
+        let touchSize = CGSize(width: 80, height: 28)
+        #endif
         super.init(
             lineCount: label.count,
-            touchSize: CGSize(width: 50, height: 50),
+            touchSize: touchSize,
             touchX: iconX,
             buttonName: buttonName
         )
@@ -525,11 +563,22 @@ private final class LinkRow: PanelRow {
         let text = PixelText.makeLabel(label)
         text.position.x = labelX
 
-        let icon = PixelButton(.resume)
-        icon.setScale(2.5)
+        let button = PixelButton(.resume)
+        button.setScale(2.5)
+        icon.addChild(button)
         icon.position.x = iconX
 
         [text, icon].forEach(addChild)
+    }
+
+    /// A bird in place of the button.
+    func showBird(_ colors: BirdColors?, scale: CGFloat) {
+        let arrow = PixelText.makeLabel([">"], style: .dark)
+        arrow.position.x = 24 * scale
+
+        icon.removeAllChildren()
+        icon.addChild(BirdPanel.makeIcon(colors).then { $0.setScale(scale) })
+        icon.addChild(arrow)
     }
 
     required init?(coder aDecoder: NSCoder) {
