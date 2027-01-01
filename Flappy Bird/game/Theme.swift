@@ -243,6 +243,8 @@ final class Theme {
 
     private var textures = [TextureKey: SKTexture]()
 
+    /// - Parameter isSmooth: For sprites that scroll, or are drawn in odd sizes, where
+    ///   the edges of pixels would flicker. The pixels stay sharp anyway.
     static func texture(_ name: String, isSmooth: Bool = false) -> SKTexture {
         current.ownTexture(name, isSmooth: isSmooth)
             ?? classic.ownTexture(name, isSmooth: isSmooth)
@@ -265,7 +267,8 @@ final class Theme {
             parts = .normal
         }
 
-        let isSmooth = isSmooth || current.manifest.smooth == true
+        let isArtSmooth = current.manifest.smooth == true
+        let isSmooth = isSmooth || isArtSmooth
         let key = PipeKey(parts: parts, isSmooth: isSmooth)
 
         if let texture = current.pipeTextures[key] {
@@ -274,11 +277,14 @@ final class Theme {
 
         guard let head = current.picture(parts.head),
               let body = current.picture(parts.body),
-              let image = PipeArt.draw(head: head, body: body, isSmooth: isSmooth) else {
+              let image = PipeArt.draw(head: head, body: body, isSmooth: isArtSmooth) else {
             return SKTexture()
         }
 
-        let texture = makeTexture(image, size: PipeArt.size)
+        let texture = makeTexture(
+            isSmooth && !isArtSmooth ? enlarged(image, size: PipeArt.size) : image,
+            size: PipeArt.size
+        )
         texture.filteringMode = isSmooth ? .linear : .nearest
         current.pipeTextures[key] = texture
         return texture
@@ -298,7 +304,8 @@ final class Theme {
 
     /// Nil if the theme leaves it to the classic one.
     private func ownTexture(_ name: String, isSmooth: Bool) -> SKTexture? {
-        let isSmooth = isSmooth || manifest.smooth == true
+        let isArtSmooth = manifest.smooth == true
+        let isSmooth = isSmooth || isArtSmooth
         let key = TextureKey(name: name, isSmooth: isSmooth)
 
         if let texture = textures[key] {
@@ -309,10 +316,51 @@ final class Theme {
             return nil
         }
 
-        let texture = Self.makeTexture(image, size: Self.size(of: name) ?? .zero)
+        let size = Self.size(of: name) ?? .zero
+        let texture = Self.makeTexture(
+            isSmooth && !isArtSmooth ? Self.enlarged(image, size: size) : image,
+            size: size
+        )
         texture.filteringMode = isSmooth ? .linear : .nearest
         textures[key] = texture
         return texture
+    }
+
+    #if os(watchOS)
+    private static let sharpDetail: CGFloat = 2
+    #else
+    private static let sharpDetail: CGFloat = 4
+    #endif
+
+    /// Pixel art with larger pixels. Smoothing blends neighboring pixels, so this
+    /// way it only reaches their edges, and the rest stays sharp.
+    private static func enlarged(_ image: CGImage, size: CGSize) -> CGImage {
+        let detail = (size.width * sharpDetail / CGFloat(image.width)).rounded(.down)
+
+        guard detail > 1 else {
+            return image
+        }
+
+        let width = image.width * Int(detail)
+        let height = image.height * Int(detail)
+        let colors = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
+            ?? CGColorSpaceCreateDeviceRGB()
+
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colors,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return image
+        }
+
+        context.interpolationQuality = .none
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage() ?? image
     }
 
     /// A texture as large as the classic one, however many pixels it has. Much of
