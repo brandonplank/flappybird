@@ -169,7 +169,11 @@ final class Theme {
     }()
 
     static func birdColors(_ name: String) -> BirdColors {
-        current.birds[name] ?? current.birds["yellow"] ?? BirdColors(body: 0xF8B733, beak: 0xFC3800)
+        current.colors(ofBird: name)
+    }
+
+    func colors(ofBird name: String) -> BirdColors {
+        birds[name] ?? birds["yellow"] ?? BirdColors(body: 0xF8B733, beak: 0xFC3800)
     }
 
     private(set) lazy var birdShape: [[[Character]]] = {
@@ -268,8 +272,8 @@ final class Theme {
             return texture
         }
 
-        guard let head = pipePart(parts.head),
-              let body = pipePart(parts.body),
+        guard let head = current.picture(parts.head),
+              let body = current.picture(parts.body),
               let image = PipeArt.draw(head: head, body: body, isSmooth: isSmooth) else {
             return SKTexture()
         }
@@ -280,9 +284,13 @@ final class Theme {
         return texture
     }
 
-    private static func pipePart(_ name: String) -> CGImage? {
-        (try? current.image(name)) ?? (try? classic.image(name))
+    /// From the classic theme if this one doesn't have it.
+    func picture(_ name: String) -> CGImage? {
+        ownPicture(name) ?? Self.classic.ownPicture(name)
     }
+
+    /// Nil if the theme leaves it to the classic one.
+    func ownPicture(_ name: String) -> CGImage? { try? image(name) }
 
     private func hasAny(of parts: PipeParts) -> Bool {
         [parts.head, parts.body].contains { manifest.sprites?[$0] != nil }

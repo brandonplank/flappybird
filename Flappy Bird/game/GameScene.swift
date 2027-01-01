@@ -2446,8 +2446,23 @@ final class GameScene: SKScene {
 
         pressFeedback()
 
-        guard birdPanel.press(name) else {
-            leaveBirds()
+        switch name {
+        case BirdPanel.shareButtonName:
+            shareBird()
+        case BirdPanel.codeButtonName:
+            askBirdCode()
+        default:
+            if birdPanel.press(name) {
+                useChosenBird()
+            } else {
+                leaveBirds()
+            }
+        }
+    }
+
+    /// Takes over what changed in the panel.
+    private func useChosenBird() {
+        guard let birdPanel else {
             return
         }
 
@@ -2460,6 +2475,53 @@ final class GameScene: SKScene {
             birds.colors(of: birds.choice) != old.colors(of: old.choice) {
             updateBirdTextures()
         }
+    }
+
+    private func shareBird() {
+        #if !os(watchOS)
+        guard let code = birdPanel?.chosenCode, let view else {
+            return
+        }
+
+        #if os(tvOS)
+        // There's nothing to share with, but it can be read.
+        Dialogs.tell(
+            title: localized("Bird Code"),
+            message: code + "\n\n" + localized("Friends can add your bird with this code."),
+            from: view
+        )
+        #else
+        if let button = birdPanel?.buttons.first(where: { $0.name == BirdPanel.shareButtonName }) {
+            Sharing.share(text: code, from: view, source: viewFrame(of: button))
+        }
+        #endif
+        #endif
+    }
+
+    private func askBirdCode(_ last: String = "", problem: String? = nil) {
+        #if !os(watchOS)
+        guard let view else {
+            return
+        }
+
+        Dialogs.askName(
+            title: localized("Add a Bird"),
+            message: problem ?? localized("Type or paste the code of a friend's bird."),
+            name: last,
+            confirm: localized("Add"),
+            from: view
+        ) { [weak self] text in
+            if let colors = BirdCode.colors(from: text) {
+                self?.birdPanel?.add(colors)
+                self?.useChosenBird()
+            } else {
+                // After the last dialog is gone.
+                DispatchQueue.main.async {
+                    self?.askBirdCode(text, problem: localized("That isn't the code of a bird."))
+                }
+            }
+        }
+        #endif
     }
 
     private func handleBirdsBack() {

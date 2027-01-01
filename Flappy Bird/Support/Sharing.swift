@@ -33,6 +33,10 @@ enum Sharing {
         #endif
     }
 
+    static func share(text: String, from view: SKView, source: CGRect) {
+        show([text], from: view, source: source)
+    }
+
     static func share(file: URL, from view: SKView, source: CGRect) {
         show([file], from: view, source: source)
     }
@@ -95,13 +99,26 @@ enum Sharing {
         picker.show(relativeTo: source, of: view, preferredEdge: .minY)
     }
 
-    /// Adds a way to save files, which the share menu doesn't have.
+    /// Adds ways to copy text and save files, which the share menu doesn't have.
     private final class MenuDelegate: NSObject, NSSharingServicePickerDelegate {
         func sharingServicePicker(
             _ picker: NSSharingServicePicker,
             sharingServicesForItems items: [Any],
             proposedSharingServices proposed: [NSSharingService]
         ) -> [NSSharingService] {
+            if items.count == 1, let text = items.first as? String {
+                let copy = NSSharingService(
+                    title: localized("Copy"),
+                    image: NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil) ?? NSImage(),
+                    alternateImage: nil
+                ) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                }
+
+                return [copy] + proposed
+            }
+
             guard let file = items.first as? URL else {
                 return proposed
             }

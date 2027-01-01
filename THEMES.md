@@ -2,7 +2,8 @@
 
 A theme changes how the game looks and sounds: sprites, buttons, icons, birds, colors, lettering and sounds. The
 game's own look is a theme too, in [`Flappy Bird/theme`](Flappy%20Bird/theme), and the best place to copy from.
-[`themes/midnight`](themes/midnight) is a small one.
+[`themes/midnight`](themes/midnight) is a small one, [`themes/pocket`](themes/pocket) changes nearly everything, with
+its own pipes and sounds, and [`themes/holiday`](themes/holiday) has pictures of birds and a shape of its own.
 
 ## Files
 A theme is a folder with a `theme.json`. Only `name` is required. Whatever is missing comes from the classic theme.
@@ -124,6 +125,10 @@ be changed. `font` is a `.ttf` or `.otf` file for the small texts on top of the 
 
 ## Sounds
 `flap`, `point`, `hit`, `die` and `swoosh`, as `.wav`, `.caf`, `.mp3`, `.m4a` or `.aiff`, up to 10 seconds.
+
+## Preview
+The list of themes shows a small picture of each one. The game makes it from `day-sky`, `land`, `pipe-head`,
+`pipe-body` and the yellow bird, so there is nothing to add.
 
 ## Trying it out
 Add your address in the game. If something is wrong, it says which file, and what it should be. A file can have up to

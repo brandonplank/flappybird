@@ -7,6 +7,7 @@
 //  about the player is sent.
 //
 
+import CoreGraphics
 import CryptoKit
 import Foundation
 
@@ -440,6 +441,75 @@ final class ThemeStore {
         } catch {
             throw ThemeProblem.broken("theme.json isn't valid JSON.")
         }
+    }
+
+    // MARK: Previews
+
+    /// Kept until the app closes.
+    private var previews = [String: CGImage]()
+    /// Those on their way. They go on when the list changes meanwhile.
+    private var previewTasks = [String: Task<CGImage?, Never>]()
+
+    private func previewKey(_ entry: Entry) -> String {
+        let version = SHA256.hash(data: entry.data).map { String($0) }.joined(separator: " ")
+        return "\(entry.id) \(version) \(entry.hasUpdate)"
+    }
+
+    /// Nil if it has to be loaded first.
+    func preview(of entry: Entry) -> CGImage? { previews[previewKey(entry)] }
+
+    /// How the theme looks, or its new version. Gets only the sprites for that if it
+    /// isn't on this device.
+    func loadPreview(of entry: Entry) async -> CGImage? {
+        let key = previewKey(entry)
+
+        if let preview = previews[key] {
+            return preview
+        }
+
+        let task = previewTasks[key] ?? Task { await makePreview(of: entry) }
+        previewTasks[key] = task
+
+        let image = await task.value
+        previewTasks[key] = nil
+        previews[key] = image
+        return image
+    }
+
+    private func makePreview(of entry: Entry) async -> CGImage? {
+        if entry.folder == nil {
+            return ThemePreview.draw(.classic)
+        }
+
+        if entry.isInstalled, !entry.hasUpdate {
+            return Self.installedTheme(entry.id).flatMap(ThemePreview.draw)
+        }
+
+        return await downloadPreview(of: entry)
+    }
+
+    private func downloadPreview(of entry: Entry) async -> CGImage? {
+        let files = Theme.files(of: entry.manifest).filter {
+            $0.key.hasPrefix("sprite-") &&
+                ThemePreview.spriteNames.contains(String($0.key.dropFirst("sprite-".count)))
+        }
+
+        let manager = FileManager.default
+        let temporary = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? manager.removeItem(at: temporary) }
+
+        guard let folder = entry.folder,
+              let downloads = try? await Self.fetchAll(Set(files.values), from: folder),
+              (try? manager.createDirectory(at: temporary, withIntermediateDirectories: true)) != nil else {
+            return nil
+        }
+
+        for (key, path) in files {
+            try? downloads[path]?.data
+                .write(to: temporary.appendingPathComponent(Self.fileName(of: key, path: path)))
+        }
+
+        return ThemePreview.draw(Self.theme(entry.id, entry.manifest, in: temporary))
     }
 
     // MARK: Installing

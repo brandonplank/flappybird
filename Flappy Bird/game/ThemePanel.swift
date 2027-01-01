@@ -54,6 +54,9 @@ final class ThemePanel: PixelPanel {
         #endif
 
         static let sideX: CGFloat = 98
+        /// The names of themes, next to their pictures.
+        static let nameX: CGFloat = -38
+        static let nameWidth: CGFloat = 112
         static let markX: CGFloat = 90
     }
 
@@ -79,6 +82,10 @@ final class ThemePanel: PixelPanel {
     private let content = SKNode()
     private var work: Task<Void, Never>?
     private var refreshing: Task<Void, Never>?
+
+    /// The empty pictures on this page, by the themes that they are for.
+    private var emptyPreviews = [String: SKSpriteNode]()
+    private var previewing: Task<Void, Never>?
 
     /// Everything that can be chosen with a remote or keyboard.
     private(set) var buttons = [SKNode]()
@@ -115,6 +122,7 @@ final class ThemePanel: PixelPanel {
     deinit {
         work?.cancel()
         refreshing?.cancel()
+        previewing?.cancel()
     }
 
     @MainActor
@@ -287,6 +295,7 @@ final class ThemePanel: PixelPanel {
     private func showContent() {
         content.removeAllChildren()
         buttons = []
+        emptyPreviews = [:]
 
         addHeader()
 
@@ -305,6 +314,38 @@ final class ThemePanel: PixelPanel {
         #if !os(watchOS)
         addFooter()
         #endif
+
+        loadPreviews()
+    }
+
+    /// Only those on this page. They appear one after another.
+    private func loadPreviews() {
+        previewing?.cancel()
+
+        let missing = entries.filter { emptyPreviews[$0.id] != nil }
+
+        guard !missing.isEmpty else {
+            return
+        }
+
+        previewing = Task { @MainActor [weak self] in
+            await withTaskGroup(of: (String, CGImage?).self) { group in
+                for entry in missing {
+                    group.addTask { (entry.id, await ThemeStore.shared.loadPreview(of: entry)) }
+                }
+
+                for await (id, image) in group {
+                    guard !Task.isCancelled else {
+                        return
+                    }
+
+                    if let image {
+                        self?.emptyPreviews[id]?.texture = Self.texture(image)
+                        self?.emptyPreviews[id] = nil
+                    }
+                }
+            }
+        }
     }
 
     private func addHeader() {
@@ -352,15 +393,17 @@ final class ThemePanel: PixelPanel {
 
         addText(
             Self.short(entry.manifest.name),
-            x: -Layout.sideX,
+            x: Layout.nameX,
             y: details == nil ? y : y + 8,
-            width: 170,
+            width: Layout.nameWidth,
             style: .dark
         )
 
         if let details {
-            addText(Self.short(details), x: -Layout.sideX, y: y - 8, width: 170)
+            addText(Self.short(details), x: Layout.nameX, y: y - 8, width: Layout.nameWidth)
         }
+
+        addPreview(of: entry, y: y)
 
         if entry.hasUpdate || !entry.isInstalled {
             addIcon(.load, y: y)
@@ -431,6 +474,35 @@ final class ThemePanel: PixelPanel {
     #endif
 
     // MARK: Nodes
+
+    private func addPreview(of entry: ThemeStore.Entry, y: CGFloat) {
+        let position = CGPoint(x: ThemePreview.size.width / 2 - Layout.sideX, y: y)
+
+        content.addChild(
+            SKSpriteNode(
+                color: Theme.color(.panelOutline).color,
+                size: CGSize(width: ThemePreview.size.width + 2, height: ThemePreview.size.height + 2)
+            ).then {
+                $0.position = position
+                $0.zPosition = 0.5
+            }
+        )
+
+        let picture = SKSpriteNode(color: Theme.color(.panelDent).color, size: ThemePreview.size)
+        picture.position = position
+        picture.zPosition = 1
+        content.addChild(picture)
+
+        if let image = MainActor.assumeIsolated({ ThemeStore.shared.preview(of: entry) }) {
+            picture.texture = Self.texture(image)
+        } else {
+            emptyPreviews[entry.id] = picture
+        }
+    }
+
+    private static func texture(_ image: CGImage) -> SKTexture {
+        SKTexture(cgImage: image).then { $0.filteringMode = .linear }
+    }
 
     private func addIcon(_ icon: PixelButton.Icon, y: CGFloat) {
         content.addChild(

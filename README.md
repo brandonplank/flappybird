@@ -43,6 +43,9 @@ another bird each round, and is the only way to meet the rare one. **New Birds**
 what Random picks. The `+` adds a bird of your own, up to 24, to paint part by part. During a round, a new choice
 waits for the next one.
 
+**Share** in the editor sends a bird of yours as a code, such as `407R-PWSZ-RE00-ZBXF-N431`. To add a friend's bird, use
+the button next to the `+`. An Apple TV shows the code to read, and an Apple Watch can't share or add birds.
+
 ### Themes
 **Theme** on the Look page of the settings changes the sprites, icons, colors, lettering and sounds. Themes come from
 public GitHub repos and other websites: choose **Add** and type an address such as `name/repo`. On Apple Watch, there

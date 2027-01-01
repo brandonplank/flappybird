@@ -10,6 +10,10 @@ final class BirdPanel: PixelPanel {
 
     static let openButtonName = "birds"
 
+    /// The scene takes care of these, because they need the system's dialogs.
+    static let shareButtonName = prefix + "share"
+    static let codeButtonName = prefix + "code"
+
     private static let prefix = "bird."
     private static let choicePrefix = prefix + "choose."
     private static let colorPrefix = prefix + "color."
@@ -177,6 +181,22 @@ final class BirdPanel: PixelPanel {
         return true
     }
 
+    /// A bird from a friend.
+    func add(_ colors: BirdColors) {
+        birds.addBird(colors)
+        showChosenPage()
+        showContent()
+    }
+
+    /// To send to a friend. Nil if the bird isn't the player's.
+    var chosenCode: String? {
+        guard case .custom = birds.choice else {
+            return nil
+        }
+
+        return birds.colors(of: birds.choice).map(BirdCode.text)
+    }
+
     private func startEditing() {
         isEditing = true
         part = .body
@@ -200,8 +220,17 @@ final class BirdPanel: PixelPanel {
 
     // MARK: Content
 
-    /// The button for a new bird is the last tile.
-    private var tileCount: Int { birds.choices.count + (birds.isFull ? 0 : 1) }
+    /// The last tiles are buttons: for a new bird, and for one from a friend. A watch
+    /// has no way to type the code.
+    private var tileButtons: [String] {
+        #if os(watchOS)
+        birds.isFull ? [] : [Button.new]
+        #else
+        birds.isFull ? [] : [Button.new, Self.codeButtonName]
+        #endif
+    }
+
+    private var tileCount: Int { birds.choices.count + tileButtons.count }
 
     private var pageCount: Int {
         (tileCount + Layout.tilesPerPage - 1) / Layout.tilesPerPage
@@ -258,32 +287,51 @@ final class BirdPanel: PixelPanel {
                 y: y(Layout.firstTileY + CGFloat(row) * Layout.tileSize.height)
             )
 
-            addTile(index < choices.count ? choices[index] : nil, at: position)
+            if index < choices.count {
+                addTile(choices[index], at: position)
+            } else {
+                addTile(button: tileButtons[index - choices.count], at: position)
+            }
         }
 
         addFooter()
     }
 
-    /// - Parameter choice: Nil for the button that adds a bird.
-    private func addTile(_ choice: BirdChoice?, at position: CGPoint) {
-        if let choice {
-            if choice == birds.choice {
-                addFrame(at: position, size: Layout.tileSize, inset: 1)
-            }
+    private func addTile(_ choice: BirdChoice, at position: CGPoint) {
+        if choice == birds.choice {
+            addFrame(at: position, size: Layout.tileSize, inset: 1)
+        }
 
+        content.addChild(
+            Self.makeIcon(birds.textures(of: choice)).then {
+                $0.setScale(Layout.birdScale)
+                $0.position = position
+                $0.zPosition = 1
+            }
+        )
+
+        addTileTouchBox(Self.choicePrefix + choice.text, at: position)
+    }
+
+    private func addTile(button name: String, at position: CGPoint) {
+        if name == Button.new {
+            addText("+", x: position.x, y: position.y, anchorX: 0.5, width: 40, scale: 2, style: .dark)
+        } else {
             content.addChild(
-                Self.makeIcon(birds.textures(of: choice)).then {
-                    $0.setScale(Layout.birdScale)
+                PixelButton(.load).then {
+                    $0.setScale(1.5)
                     $0.position = position
                     $0.zPosition = 1
                 }
             )
-        } else {
-            addText("+", x: position.x, y: position.y, anchorX: 0.5, width: 40, scale: 2, style: .dark)
         }
 
+        addTileTouchBox(name, at: position)
+    }
+
+    private func addTileTouchBox(_ name: String, at position: CGPoint) {
         addTouchBox(
-            choice.map { Self.choicePrefix + $0.text } ?? Button.new,
+            name,
             at: position,
             size: CGSize(width: Layout.tileSize.width - 2, height: Layout.tileSize.height - 2)
         )
@@ -361,12 +409,17 @@ final class BirdPanel: PixelPanel {
 
         #if !os(watchOS)
         let y = -panelHeight / 2 + 24
-        let width = addText("> " + localized("RANDOM"), x: 0, y: y, anchorX: 0.5, width: 196)
-        addTouchBox(
-            Button.shuffle,
-            at: CGPoint(x: 0, y: y),
-            size: CGSize(width: width + 16, height: 24)
-        )
+        let links = [(Button.shuffle, "RANDOM", 0.0), (Self.shareButtonName, "SHARE", 1.0)]
+
+        for (name, text, anchorX) in links {
+            let x = anchorX == 0 ? -Layout.sideX : Layout.sideX
+            let width = addText("> " + localized(text), x: x, y: y, anchorX: anchorX, width: 94)
+            addTouchBox(
+                name,
+                at: CGPoint(x: x + width * (0.5 - anchorX), y: y),
+                size: CGSize(width: width + 12, height: 24)
+            )
+        }
         #endif
     }
 

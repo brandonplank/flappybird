@@ -171,9 +171,10 @@ enum BirdArt {
     /// One frame as RGBA bytes, starting with the bottom row, as textures do.
     static func pixels(
         frame: Int,
-        colors: BirdColors
+        colors: BirdColors,
+        shape: [[[Character]]] = Theme.current.birdShape
     ) -> (rgba: [UInt8], width: Int, height: Int) {
-        let rows = Theme.current.birdShape[frame]
+        let rows = shape[frame]
         let pixelSize = width / rows[0].count
         var rgba = [UInt8]()
 

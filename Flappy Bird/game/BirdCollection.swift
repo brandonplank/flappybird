@@ -104,13 +104,18 @@ struct BirdCollection {
         return colors(of: choice).map { BirdArt.textures($0) }
     }
 
-    /// Adds a bird to start from, and chooses it.
-    mutating func addBird() {
+    /// Adds a bird, and chooses it. Starts with random colors, or those of a friend's.
+    mutating func addBird(_ colors: BirdColors = .random()) {
+        if let bird = birds.first(where: { $0.colors == colors }) {
+            choice = .custom(bird.id)
+            return
+        }
+
         guard !isFull else {
             return
         }
 
-        let bird = CustomBird(id: UUID(), colors: .random())
+        let bird = CustomBird(id: UUID(), colors: colors)
         birds.append(bird)
         saveBirds()
         choice = .custom(bird.id)
