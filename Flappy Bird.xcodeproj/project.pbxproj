@@ -53,6 +53,7 @@
 		F1A93B40E9F9B599008AB565 /* MacAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9242534A170255E0F41D8 /* MacAppDelegate.swift */; };
 		F1A94396440F47BC9A4C8203 /* StatsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */; };
 		F1A9008D3218080B1C9D5A39 /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9D941A76EF1AD0890CF3F /* SoundPlayer.swift */; };
+		7EC9DD8793749F5785310650 /* PipeArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11D1622015C43DB6B1862899 /* PipeArt.swift */; };
 		F1A91394BEA9B0DCBD578281 /* ThemePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A967DA0419449A75E20E03 /* ThemePanel.swift */; };
 		F1A9DC11897DB4811F00D843 /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A91A73E1976DE992648D43 /* ThemeStore.swift */; };
 		F1A9060774CC1C2F87338C35 /* BirdPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9CCF1CC7EC86173685651 /* BirdPanel.swift */; };
@@ -85,6 +86,7 @@
 		F1A982E653EFB01A062F23DD /* Tooltip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A953E8920386C4FE8FC56B /* Tooltip.swift */; };
 		F1A943DBB3373C927FBFE358 /* StatsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */; };
 		F1A989C760041848EBA26718 /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9D941A76EF1AD0890CF3F /* SoundPlayer.swift */; };
+		6E50234F18683C7416427946 /* PipeArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11D1622015C43DB6B1862899 /* PipeArt.swift */; };
 		F1A9860788526EA42D72A526 /* ThemePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A967DA0419449A75E20E03 /* ThemePanel.swift */; };
 		F1A954995FCC3EEBC45B42C1 /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A91A73E1976DE992648D43 /* ThemeStore.swift */; };
 		F1A95A58FF8464EEC9E5C2F1 /* BirdPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9CCF1CC7EC86173685651 /* BirdPanel.swift */; };
@@ -120,6 +122,7 @@
 		F1A9483EC7DE661829050056 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
 		F1A94A31977B95A7ABF44DF1 /* StatsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */; };
 		F1A9241F5C05AD34F0118365 /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9D941A76EF1AD0890CF3F /* SoundPlayer.swift */; };
+		8682E93DB11A8F6DEACF7221 /* PipeArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11D1622015C43DB6B1862899 /* PipeArt.swift */; };
 		F1A9AC15079758035F822E6B /* ThemePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A967DA0419449A75E20E03 /* ThemePanel.swift */; };
 		F1A97071D97A354FF586B2C8 /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A91A73E1976DE992648D43 /* ThemeStore.swift */; };
 		F1A9B816C6E2A2DEC3EAE1B8 /* BirdPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9CCF1CC7EC86173685651 /* BirdPanel.swift */; };
@@ -172,6 +175,7 @@
 		F1A99A196BEED67785181AE3 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9B91C7063A5D4FB6B994C /* Platform.swift */; };
 		F1A99BAF48649DA6322B457A /* StatsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */; };
 		F1A910B652EC1D003AE1C570 /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9D941A76EF1AD0890CF3F /* SoundPlayer.swift */; };
+		614F86DEFA06F818466597BF /* PipeArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11D1622015C43DB6B1862899 /* PipeArt.swift */; };
 		F1A9BDF985AED8145F1BDB20 /* ThemePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A967DA0419449A75E20E03 /* ThemePanel.swift */; };
 		F1A9BAE38D34ECBCB551DB18 /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A91A73E1976DE992648D43 /* ThemeStore.swift */; };
 		F1A9EE503DCF5E491762F719 /* BirdPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9CCF1CC7EC86173685651 /* BirdPanel.swift */; };
@@ -309,6 +313,7 @@
 		F1A982A382574EFFDE9F2A7D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsPanel.swift; sourceTree = "<group>"; };
 		F1A9D941A76EF1AD0890CF3F /* SoundPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPlayer.swift; sourceTree = "<group>"; };
+		11D1622015C43DB6B1862899 /* PipeArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipeArt.swift; sourceTree = "<group>"; };
 		F1A967DA0419449A75E20E03 /* ThemePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePanel.swift; sourceTree = "<group>"; };
 		F1A91A73E1976DE992648D43 /* ThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeStore.swift; sourceTree = "<group>"; };
 		F1A9CCF1CC7EC86173685651 /* BirdPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BirdPanel.swift; sourceTree = "<group>"; };
@@ -504,6 +509,7 @@
 				F1A96DB03F95A67DE58895F1 /* GameStats.swift */,
 				F1A98A10C2C9459ABF8B28BC /* StatsPanel.swift */,
 				F1A9D941A76EF1AD0890CF3F /* SoundPlayer.swift */,
+				11D1622015C43DB6B1862899 /* PipeArt.swift */,
 				F1A967DA0419449A75E20E03 /* ThemePanel.swift */,
 				F1A91A73E1976DE992648D43 /* ThemeStore.swift */,
 				F1A9CCF1CC7EC86173685651 /* BirdPanel.swift */,
@@ -797,6 +803,7 @@
 				F1A9B9520427C47E8E5A3B40 /* GameStats.swift in Sources */,
 				F1A943DBB3373C927FBFE358 /* StatsPanel.swift in Sources */,
 				F1A989C760041848EBA26718 /* SoundPlayer.swift in Sources */,
+				6E50234F18683C7416427946 /* PipeArt.swift in Sources */,
 				F1A9860788526EA42D72A526 /* ThemePanel.swift in Sources */,
 				F1A954995FCC3EEBC45B42C1 /* ThemeStore.swift in Sources */,
 				F1A95A58FF8464EEC9E5C2F1 /* BirdPanel.swift in Sources */,
@@ -855,6 +862,7 @@
 				F1A9E4E5BC7B1CC99C9CA38B /* GameStats.swift in Sources */,
 				F1A94A31977B95A7ABF44DF1 /* StatsPanel.swift in Sources */,
 				F1A9241F5C05AD34F0118365 /* SoundPlayer.swift in Sources */,
+				8682E93DB11A8F6DEACF7221 /* PipeArt.swift in Sources */,
 				F1A9AC15079758035F822E6B /* ThemePanel.swift in Sources */,
 				F1A97071D97A354FF586B2C8 /* ThemeStore.swift in Sources */,
 				F1A9B816C6E2A2DEC3EAE1B8 /* BirdPanel.swift in Sources */,
@@ -911,6 +919,7 @@
 				F1A92CE4444A96438392FFF1 /* GameStats.swift in Sources */,
 				F1A99BAF48649DA6322B457A /* StatsPanel.swift in Sources */,
 				F1A910B652EC1D003AE1C570 /* SoundPlayer.swift in Sources */,
+				614F86DEFA06F818466597BF /* PipeArt.swift in Sources */,
 				F1A9BDF985AED8145F1BDB20 /* ThemePanel.swift in Sources */,
 				F1A9BAE38D34ECBCB551DB18 /* ThemeStore.swift in Sources */,
 				F1A9EE503DCF5E491762F719 /* BirdPanel.swift in Sources */,
@@ -965,6 +974,7 @@
 				F1A9F6CFAE143374CB6011A7 /* GameStats.swift in Sources */,
 				F1A94396440F47BC9A4C8203 /* StatsPanel.swift in Sources */,
 				F1A9008D3218080B1C9D5A39 /* SoundPlayer.swift in Sources */,
+				7EC9DD8793749F5785310650 /* PipeArt.swift in Sources */,
 				F1A91394BEA9B0DCBD578281 /* ThemePanel.swift in Sources */,
 				F1A9DC11897DB4811F00D843 /* ThemeStore.swift in Sources */,
 				F1A9060774CC1C2F87338C35 /* BirdPanel.swift in Sources */,

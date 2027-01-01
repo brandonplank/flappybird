@@ -2,7 +2,7 @@
   "format": 1,
   "name": "Midnight",
   "author": "Flappy Bird",
-  "version": "1",
+  "version": "2",
   "colors": {
     "panelOutline": "#15122B",
     "panelHighlight": "#5A4F8C",
@@ -29,9 +29,12 @@
     "purple": { "body": "#A97BFF", "beak": "#FFD166", "outline": "#15122B" }
   },
   "sprites": {
-    "pipe": "sprites/pipe.png",
-    "legacy-pipe": "sprites/legacy-pipe.png",
-    "brown-pipe": "sprites/brown-pipe.png",
+    "pipe-body": "sprites/pipe-body.png",
+    "pipe-head": "sprites/pipe-head.png",
+    "legacy-pipe-body": "sprites/legacy-pipe-body.png",
+    "legacy-pipe-head": "sprites/legacy-pipe-head.png",
+    "brown-pipe-body": "sprites/brown-pipe-body.png",
+    "brown-pipe-head": "sprites/brown-pipe-head.png",
     "land": "sprites/land.png",
     "day-sky": "sprites/day-sky.png",
     "night-sky": "sprites/night-sky.png",

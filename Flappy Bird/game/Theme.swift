@@ -240,12 +240,52 @@ final class Theme {
     private var textures = [TextureKey: SKTexture]()
 
     static func texture(_ name: String, isSmooth: Bool = false) -> SKTexture {
-        // A theme with its own pipe doesn't want the old one from another theme.
-        let names = name == "legacy-pipe" ? [name, "pipe"] : [name]
-
-        return names.lazy.compactMap { current.ownTexture($0, isSmooth: isSmooth) }.first
+        current.ownTexture(name, isSmooth: isSmooth)
             ?? classic.ownTexture(name, isSmooth: isSmooth)
             ?? SKTexture()
+    }
+
+    private struct PipeKey: Hashable {
+        let parts: PipeParts
+        let isSmooth: Bool
+    }
+
+    private var pipeTextures = [PipeKey: SKTexture]()
+
+    /// A whole pipe, with the head on top.
+    static func pipeTexture(_ parts: PipeParts, isSmooth: Bool = false) -> SKTexture {
+        var parts = parts
+
+        // A theme with its own pipe doesn't want the old one from another theme.
+        if parts == .legacy, !current.hasAny(of: .legacy), current.hasAny(of: .normal) {
+            parts = .normal
+        }
+
+        let isSmooth = isSmooth || current.manifest.smooth == true
+        let key = PipeKey(parts: parts, isSmooth: isSmooth)
+
+        if let texture = current.pipeTextures[key] {
+            return texture
+        }
+
+        guard let head = pipePart(parts.head),
+              let body = pipePart(parts.body),
+              let image = PipeArt.draw(head: head, body: body, isSmooth: isSmooth) else {
+            return SKTexture()
+        }
+
+        let texture = makeTexture(image, size: PipeArt.size)
+        texture.filteringMode = isSmooth ? .linear : .nearest
+        current.pipeTextures[key] = texture
+        return texture
+    }
+
+    private static func pipePart(_ name: String) -> CGImage? {
+        (try? current.image(name)) ?? (try? classic.image(name))
+    }
+
+    private func hasAny(of parts: PipeParts) -> Bool {
+        [parts.head, parts.body].contains { manifest.sprites?[$0] != nil }
     }
 
     /// Nil if the theme leaves it to the classic one.
@@ -351,6 +391,10 @@ final class Theme {
             return
         }
 
+        if PipeParts.names.contains(name) {
+            return try checkPipePart(size, path: path)
+        }
+
         guard let wanted = self.size(of: name) else {
             return
         }
@@ -361,6 +405,22 @@ final class Theme {
             throw ThemeProblem.broken(
                 "\(path) has \(Int(size.width)) x \(Int(size.height)) pixels. It needs " +
                     "\(Int(wanted.width)) x \(Int(wanted.height)), or a multiple of that."
+            )
+        }
+    }
+
+    /// Heads and bodies can have any height, as long as they fit on a pipe.
+    private static func checkPipePart(_ size: CGSize, path: String) throws {
+        let pipe = PipeArt.size
+        let detail = size.width / pipe.width
+
+        guard detail >= 1, detail == detail.rounded(),
+              pipe.height * detail <= largestSide,
+              size.height <= pipe.height * detail else {
+            throw ThemeProblem.broken(
+                "\(path) has \(Int(size.width)) x \(Int(size.height)) pixels. It needs to be " +
+                    "\(Int(pipe.width)) wide and up to \(Int(pipe.height)) high, or up to " +
+                    "\(Int(largestSide / pipe.height)) times that."
             )
         }
     }

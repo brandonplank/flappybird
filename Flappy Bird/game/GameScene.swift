@@ -394,13 +394,13 @@ final class GameScene: SKScene {
 
     // All pipes are the same size. The upper ones are drawn upside down.
     private let pipeTexture =
-        Theme.texture("pipe", isSmooth: true)
+        Theme.pipeTexture(.normal, isSmooth: true)
 
     /// In the style of the original game.
-    private let legacyPipeTexture = SKTexture.pixelArt("legacy-pipe")
+    private let legacyPipeTexture = Theme.pipeTexture(.legacy)
 
     /// For the last pipe of the endgame.
-    private let bossPipeTexture = SKTexture.pixelArt("brown-pipe")
+    private let bossPipeTexture = Theme.pipeTexture(.boss)
 
     private func pipeTexture(at index: Int) -> SKTexture {
         if endgame != nil, index == Endgame.bossPipe {

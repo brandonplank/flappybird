@@ -15,7 +15,7 @@ A theme is a folder with a `theme.json`. Only `name` is required. Whatever is mi
   "version": "1",
   "colors": { "panelFill": "#2F2952", "text": "#FFB86B" },
   "birds": { "yellow": { "body": "#FFD166", "beak": "#FF6B6B" } },
-  "sprites": { "pipe": "sprites/pipe.png" },
+  "sprites": { "pipe-head": "sprites/pipe-head.png" },
   "sounds": { "flap": "sounds/flap.wav" }
 }
 ```
@@ -54,7 +54,6 @@ large pixels, add `"smooth": true`.
 | --- | --- |
 | 288 x 512 | `day-sky`, `night-sky` |
 | 336 x 112 | `land` |
-| 30 x 512 | `brown-pipe`, `legacy-pipe`, `pipe` |
 | 114 x 98 | `taptap` |
 | 192 x 50 | `gameover` |
 | 184 x 50 | `get-ready` |
@@ -72,12 +71,28 @@ large pixels, add `"smooth": true`.
 | 16 x 16 | `button-blank-small`, `icon-close`, `icon-confirm`, `icon-dev`, `icon-load`, `icon-pause`, `icon-resume`, `icon-rewind`, `icon-send`, `icon-star`, `icon-trash` |
 | 10 x 20 | `score-1` |
 | 14 x 14 | `info`, `toggle` |
+| 30 wide, any height up to 512 | `pipe-head`, `pipe-body`, and the same for `legacy-pipe` and `brown-pipe` (see below) |
 | 34 x 24 | `bird-yellow-1`, `bird-yellow-2` and `bird-yellow-3`, and the same for the other birds (see below) |
 | Square, up to 1024 | `app-icon`, for the Dock on a Mac. Other devices don't let apps use downloaded icons |
 
 Icons go on top of `button-blank-small`, `button-blank` or `button-blank-large`, whichever has their size.
-`icon-star` is white, and gets its color from `starOn` and `starOff`. Without a `legacy-pipe`, the Legacy Sprites
-setting uses the theme's `pipe`.
+`icon-star` is white, and gets its color from `starOn` and `starOff`.
+
+## Pipes
+A pipe is put together from a head and a body. The head goes at the opening, and the body repeats from there to the
+end of the pipe, so a few rows are enough. For a pattern, draw one piece of it. For a pipe without repeats, make a
+body as long as the rest of the pipe. Draw both for the lower pipe, with the opening on top: the game turns them
+around for the upper one.
+
+| Names | |
+| --- | --- |
+| `pipe-head`, `pipe-body` | All the usual pipes |
+| `legacy-pipe-head`, `legacy-pipe-body` | With Legacy Sprites switched on. Without either, the theme's usual pipes are used |
+| `brown-pipe-head`, `brown-pipe-body` | The last pipe of the endgame |
+
+Any head goes with any body, and a theme can change only one of them. They can be up to 8 times as large, for more
+detail, and don't need to have the same detail. Every pipe is 30 x 512 in the game and is hit as a full rectangle, even
+where the picture is see-through.
 
 ## Birds
 The birds are `yellow`, `red`, `blue`, `green`, `peach`, `purple`, the rare `kup`, and `super` from 1000 points on.
