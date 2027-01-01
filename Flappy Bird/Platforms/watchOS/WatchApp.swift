@@ -9,6 +9,10 @@ import WatchKit
 
 @main
 struct WatchApp: App {
+    init() {
+        Theme.loadChosen()
+    }
+
     var body: some Scene {
         WindowGroup {
             WatchGameView()
@@ -43,6 +47,11 @@ struct WatchGameView: View {
                         .onEnded { _ in isTouching = false }
                 )
         }
+        // Makes a new view for a new scene.
+        .id(ObjectIdentifier(scene))
+        .onAppear {
+            GameScene.replaceScene = { scene = Self.makeScene() }
+        }
         .ignoresSafeArea()
         // Hides the clock. This has to be on from launch: watchOS ignores
         // later changes, so it can't be limited to rounds.
@@ -67,7 +76,6 @@ struct WatchGameView: View {
         )
         scene.scaleMode = .aspectFill
 
-        Assets.shared.preloadAssets()
         GameScene.hitButton = false
         scene.setUp()
         scene.zoomIn()

@@ -23,7 +23,7 @@ Brandon Plank (freehelpdesk), ThatcherDev
 See license for details.
 """
         progressLabel.text = "Preloading sprites"
-        Assets.shared.preloadAssets()
+        Theme.loadChosen()
         
         // Only the copyright notice needs the time. Not on a background queue, which
         // the system may hold back.

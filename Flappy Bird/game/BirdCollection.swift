@@ -5,7 +5,7 @@
 //  Which bird flies, and the birds that the player made.
 //
 
-import Foundation
+import SpriteKit
 
 /// The bird for the next rounds.
 enum BirdChoice: Equatable {
@@ -90,9 +90,18 @@ struct BirdCollection {
     func colors(of choice: BirdChoice) -> BirdColors? {
         switch choice {
         case .random: return nil
-        case .named(let name): return BirdColors(named: name)
+        case .named(let name): return Theme.birdColors(name)
         case .custom(let id): return birds.first { $0.id == id }?.colors
         }
+    }
+
+    /// Nil for a random bird.
+    func textures(of choice: BirdChoice) -> [SKTexture]? {
+        if case .named(let name) = choice {
+            return BirdArt.textures(named: name)
+        }
+
+        return colors(of: choice).map { BirdArt.textures($0) }
     }
 
     /// Adds a bird to start from, and chooses it.

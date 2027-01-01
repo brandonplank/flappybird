@@ -43,6 +43,12 @@ another bird each round, and is the only way to meet the rare one. **New Birds**
 what Random picks. The `+` adds a bird of your own, up to 24, to paint part by part. During a round, a new choice
 waits for the next one.
 
+### Themes
+**Theme** on the Look page of the settings changes the sprites, icons, colors, lettering and sounds. Themes come from
+public GitHub repos and other websites: choose **Add** and type an address such as `name/repo`. On Apple Watch, there
+are only the ones in [`themes`](themes), because there is nowhere to type. The game only contacts these places when
+the list of themes is open, and then shows `UPDATE` next to themes that have a new version. [THEMES.md](THEMES.md) explains how to make one.
+
 ### Sharing
 On iPhone, iPad and Mac, the share button on the game over screen sends a picture of the scoreboard, and the one
 in the stats panel sends your best scores. The share button below a replay sends it as a `.flappyreplay` file.

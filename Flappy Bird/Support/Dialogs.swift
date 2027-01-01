@@ -16,12 +16,15 @@ import UIKit
 
 enum Dialogs {
 
-    /// - Parameter confirm: The button that takes the name.
+    /// - Parameters:
+    ///   - confirm: The button that takes the name.
+    ///   - isAddress: For addresses of websites instead of names.
     static func askName(
         title: String,
         message: String,
         name: String,
         confirm: String,
+        isAddress: Bool = false,
         from view: SKView,
         then answer: @escaping (String) -> Void
     ) {
@@ -40,7 +43,8 @@ enum Dialogs {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addTextField {
             $0.text = name
-            $0.autocapitalizationType = .allCharacters
+            $0.autocapitalizationType = isAddress ? .none : .allCharacters
+            $0.keyboardType = isAddress ? .URL : .default
             $0.autocorrectionType = .no
             $0.clearButtonMode = .always
             $0.returnKeyType = .done

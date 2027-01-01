@@ -321,6 +321,7 @@ final class GameScene: SKScene {
     private var statsPanel: StatsPanel?
     private var updatePanel: UpdatePanel?
     private var birdPanel: BirdPanel?
+    private var themePanel: ThemePanel?
     /// Where its back button goes.
     private var opensBirdsFromSettings = false
     private var flapCount = 0
@@ -382,36 +383,18 @@ final class GameScene: SKScene {
 
     // MARK: Sounds
 
-    private let flapSound = SKAction.playSoundFileNamed(
-        "sounds/sfx_wing.caf",
-        waitForCompletion: false
-    )
+    /// The classic ones. A downloaded theme can have its own in `soundPlayer`.
+    private let sounds = Dictionary(uniqueKeysWithValues: ThemeSound.allCases.map {
+        ($0, SKAction.playSoundFileNamed(Theme.classicSoundName($0), waitForCompletion: false))
+    })
 
-    private let dieSound = SKAction.playSoundFileNamed(
-        "sounds/sfx_die.caf",
-        waitForCompletion: false
-    )
-
-    private let pointSound = SKAction.playSoundFileNamed(
-        "sounds/sfx_point.wav",
-        waitForCompletion: false
-    )
-
-    private let hitSound = SKAction.playSoundFileNamed(
-        "sounds/sfx_hit.caf",
-        waitForCompletion: false
-    )
-
-    private let swooshSound = SKAction.playSoundFileNamed(
-        "sounds/sfx_swooshing.caf",
-        waitForCompletion: false
-    )
+    private let soundPlayer = SoundPlayer()
 
     // MARK: Textures
 
     // All pipes are the same size. The upper ones are drawn upside down.
     private let pipeTexture =
-        Assets.shared.sprites.textureNamed("pipe")
+        Theme.texture("pipe", isSmooth: true)
 
     /// In the style of the original game.
     private let legacyPipeTexture = SKTexture.pixelArt("legacy-pipe")
@@ -428,25 +411,25 @@ final class GameScene: SKScene {
     }
 
     private let groundTexture =
-        Assets.shared.sprites.textureNamed("land")
+        Theme.texture("land", isSmooth: true)
 
     private let gameOverTexture =
-        Assets.shared.sprites.textureNamed("gameover")
+        Theme.texture("gameover")
 
     private let flappyBirdTexture =
-        Assets.shared.sprites.textureNamed("flappybird")
+        Theme.texture("flappybird")
 
     private let getReadyTexture =
-        Assets.shared.sprites.textureNamed("get-ready")
+        Theme.texture("get-ready")
 
     private let tapTapTexture =
-        Assets.shared.sprites.textureNamed("taptap")
+        Theme.texture("taptap")
 
     private let dayTexture =
-        Assets.shared.sprites.textureNamed("day-sky")
+        Theme.texture("day-sky", isSmooth: true)
 
     private let nightTexture =
-        Assets.shared.sprites.textureNamed("night-sky")
+        Theme.texture("night-sky", isSmooth: true)
 
     // MARK: Scene Nodes
 
@@ -503,7 +486,7 @@ final class GameScene: SKScene {
     #endif
 
     private lazy var selectionCursor = SKShapeNode().then {
-        $0.strokeColor = .white
+        $0.strokeColor = .theme(.selection)
         $0.fillColor = .clear
         $0.lineWidth = 4
         $0.zPosition = 200
@@ -587,7 +570,9 @@ final class GameScene: SKScene {
         #endif
     }
 
-    private static var settingsButton: PixelButton = {
+    private static var settingsButton = makeSettingsButton()
+
+    private static func makeSettingsButton() -> PixelButton {
         #if os(watchOS)
         // Side by side with the play button, so match its size.
         let size: CGSize? = PixelButton.Background.large.size
@@ -599,13 +584,35 @@ final class GameScene: SKScene {
             $0.name = "settings"
             $0.setScale(Constants.settingsButtonScale)
         }
-    }()
+    }
 
-    private static var githubButton =
+    private static var githubButton = makeGitHubButton()
+
+    private static func makeGitHubButton() -> PixelButton {
         PixelButton(.github).then {
             $0.name = "github"
             $0.setScale(Constants.settingsButtonScale)
         }
+    }
+
+    // MARK: Themes
+
+    /// Replaces the scene with a new one. Set by whoever shows it.
+    static var replaceScene: () -> Void = {}
+
+    /// Whether the next scene goes straight back to the themes.
+    private static var opensThemes = false
+
+    /// Uses a theme. Everything in a scene was drawn with the theme that it
+    /// started with.
+    private static func change(to theme: Theme) {
+        Theme.use(theme)
+        settingsButton = makeSettingsButton()
+        githubButton = makeGitHubButton()
+        opensThemes = true
+        hitButton = false
+        replaceScene()
+    }
 
     // MARK: Idle Animation
 
@@ -676,6 +683,12 @@ final class GameScene: SKScene {
         Leaderboard.onMain { $0.prepareRound() }
         // Starts reading the list of replays.
         _ = ReplayStore.shared
+
+        if Self.opensThemes {
+            Self.opensThemes = false
+            hideMenu()
+            showThemes()
+        }
     }
 
     private func configureScene() {
@@ -726,7 +739,7 @@ final class GameScene: SKScene {
 
     private func makeBird() -> SKSpriteNode {
         SKSpriteNode(
-            texture: BirdArt.textures(.yellow)[0]
+            texture: BirdArt.textures(named: "yellow")[0]
         ).then {
             $0.name = Self.birdName
             $0.setScale(Constants.birdScale)
@@ -774,9 +787,7 @@ final class GameScene: SKScene {
 
     private func makeFlappyBird() -> SKSpriteNode {
         SKSpriteNode(
-            texture: flappyBirdTexture.then {
-                $0.filteringMode = .nearest
-            }
+            texture: flappyBirdTexture
         ).then {
             $0.setScale(1.5)
             $0.position = CGPoint(
@@ -788,9 +799,7 @@ final class GameScene: SKScene {
 
     private func makeGetReady() -> SKSpriteNode {
         SKSpriteNode(
-            texture: getReadyTexture.then {
-                $0.filteringMode = .nearest
-            }
+            texture: getReadyTexture
         ).then {
             $0.setScale(1.2)
             $0.position = CGPoint(
@@ -802,9 +811,7 @@ final class GameScene: SKScene {
 
     private func makeTapTap() -> SKSpriteNode {
         SKSpriteNode(
-            texture: tapTapTexture.then {
-                $0.filteringMode = .nearest
-            }
+            texture: tapTapTexture
         ).then {
             $0.setScale(1.5)
             $0.position = CGPoint(
@@ -816,9 +823,7 @@ final class GameScene: SKScene {
 
     private func makeGameOverNode() -> SKSpriteNode {
         SKSpriteNode(
-            texture: gameOverTexture.then {
-                $0.filteringMode = .nearest
-            }
+            texture: gameOverTexture
         ).then {
             $0.setScale(1.5)
             $0.zPosition = GameZPosition.score
@@ -842,7 +847,7 @@ final class GameScene: SKScene {
     private func makeSettingsNode() -> SettingsPanel {
         SettingsPanel(
             settings: settings,
-            bird: birds.colors(of: birds.choice),
+            bird: birds.textures(of: birds.choice),
             showsLinks: !isPausedByUser
         ).then {
             $0.setScale(Constants.settingsPanelScale)
@@ -1049,7 +1054,7 @@ final class GameScene: SKScene {
         let shadowOffset = size / 8
 
         func makeText(_ color: SKColor) -> SKLabelNode {
-            SKLabelNode(fontNamed: "KongtextRegular").then {
+            SKLabelNode(fontNamed: Theme.fontName).then {
                 $0.text = text
                 $0.fontSize = size * detail
                 $0.fontColor = color
@@ -1059,10 +1064,10 @@ final class GameScene: SKScene {
             }
         }
 
-        let shadow = makeText(.black)
+        let shadow = makeText(.theme(.statusShadow))
         shadow.position = CGPoint(x: shadowOffset, y: -shadowOffset)
 
-        let label = makeText(.white)
+        let label = makeText(.theme(.statusText))
         label.zPosition = 1
 
         return SKNode().then {
@@ -1082,7 +1087,7 @@ final class GameScene: SKScene {
             )
         ).then {
             $0.name = "pauseOverlay"
-            $0.fillColor = .black
+            $0.fillColor = .theme(.pauseOverlay)
             $0.strokeColor = .clear
             $0.alpha = 0.55
             $0.zPosition = GameZPosition.resultText + 4
@@ -1147,11 +1152,11 @@ final class GameScene: SKScene {
     private func useBird(_ name: String, colors: BirdColors? = nil) {
         birdColor = name
         customBirdColors = colors
-        paintBird(colors ?? BirdColors(named: name))
+        paintBird(colors.map { BirdArt.textures($0) } ?? BirdArt.textures(named: name))
     }
 
-    private func paintBird(_ colors: BirdColors) {
-        birdTextures = BirdArt.textures(colors)
+    private func paintBird(_ textures: [SKTexture]) {
+        birdTextures = textures
 
         if isRoundRunning, flightStyle == .original {
             bird.removeAction(forKey: "birdAnimation")
@@ -1243,9 +1248,7 @@ final class GameScene: SKScene {
 
         flight?.flap()
 
-        if settings[.sounds] {
-            run(flapSound)
-        }
+        playSound(.flap)
     }
 
     private func startFlight() {
@@ -1527,12 +1530,20 @@ final class GameScene: SKScene {
             return
         }
 
+        if let name, ThemePanel.isButton(name) {
+            handleThemeButton(name)
+            return
+        }
+
         if let name, BirdPanel.isButton(name) {
             handleBirdButton(name)
             return
         }
 
         switch name {
+        case ThemePanel.openButtonName:
+            handleThemesTap()
+
         case BirdPanel.openButtonName:
             handleBirdsTap()
 
@@ -1656,7 +1667,7 @@ final class GameScene: SKScene {
             closeSettingInfo()
 
         case SettingsPanel.nextPageButtonName:
-            playSound(swooshSound)
+            playSound(.swoosh)
 
             if settings[.haptics] {
                 feedback.impact()
@@ -1665,7 +1676,7 @@ final class GameScene: SKScene {
             settingsNode.showNextPage()
 
         case SettingsPanel.previousPageButtonName:
-            playSound(swooshSound)
+            playSound(.swoosh)
 
             if settings[.haptics] {
                 feedback.impact()
@@ -1795,7 +1806,7 @@ final class GameScene: SKScene {
 
         Self.hitButton = true
 
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         playButton.setScale(
             Constants.playButtonScale * Constants.pressedScale
@@ -1842,7 +1853,7 @@ final class GameScene: SKScene {
         Self.hitButton = true
         isPausedByUser = true
 
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         if settings[.haptics] {
             feedback.impact()
@@ -1950,7 +1961,7 @@ final class GameScene: SKScene {
             return
         }
 
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         if settings[.haptics] {
             feedback.impact()
@@ -2067,7 +2078,7 @@ final class GameScene: SKScene {
 
         Self.hitButton = true
 
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         Self.settingsButton.setScale(
             Constants.settingsButtonScale * Constants.pressedScale
@@ -2158,7 +2169,7 @@ final class GameScene: SKScene {
     }
 
     private func handleSettingsBack() {
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         settingsNode.backButton.setScale(0.8)
 
@@ -2206,7 +2217,7 @@ final class GameScene: SKScene {
 
         Self.hitButton = true
 
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         button.setScale(scale * Constants.pressedScale)
 
@@ -2232,7 +2243,7 @@ final class GameScene: SKScene {
     }
 
     private func pressFeedback() {
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         if settings[.haptics] {
             feedback.impact()
@@ -2290,6 +2301,117 @@ final class GameScene: SKScene {
         statsPanel.removeFromParent()
         self.statsPanel = nil
         showMenu()
+    }
+
+    // MARK: Theme Panel
+
+    private func handleThemesTap() {
+        guard !Self.hitButton, !isPausedByUser, themePanel == nil else {
+            return
+        }
+
+        pressFeedback()
+        settingsNode.removeFromParent()
+        showThemes()
+    }
+
+    private func showThemes() {
+        let panel = ThemePanel()
+        panel.zPosition = settingsNode.zPosition
+        panel.position = panelPosition
+        panel.use = { Self.change(to: $0) }
+        panel.showProblem = { [weak self] in self?.showThemeProblem($0) }
+        themePanel = panel
+        openPanel(panel)
+    }
+
+    private func handleThemeButton(_ name: String) {
+        guard let themePanel, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+
+        switch themePanel.press(name) {
+        case .close: leaveThemes()
+        case .askAddress: askThemeAddress()
+        case nil: break
+        }
+    }
+
+    private func handleThemesBack() {
+        guard let themePanel, !Self.hitButton else {
+            return
+        }
+
+        pressFeedback()
+
+        if !themePanel.goBack() {
+            leaveThemes()
+        }
+    }
+
+    /// Always to the settings, where the panel is opened from.
+    private func leaveThemes() {
+        closeThemePanel()
+        settingsNode = makeSettingsNode()
+        settingsNode.showThemesPage()
+        openPanel(settingsNode)
+    }
+
+    private func closeThemePanel() {
+        themePanel?.removeFromParent()
+        themePanel = nil
+    }
+
+    private func askThemeAddress(_ last: String = "", problem: String? = nil) {
+        #if !os(watchOS)
+        guard let view else {
+            return
+        }
+
+        Dialogs.askName(
+            title: localized("Add Themes"),
+            message: problem ?? localized(
+                "Type name/repo for a repo on GitHub, or the address of any website with themes. " +
+                    "Only add sources you trust."
+            ),
+            name: last,
+            confirm: localized("Add"),
+            isAddress: true,
+            from: view
+        ) { [weak self] text in
+            if let source = ThemeSource(text) {
+                self?.themePanel?.add(source)
+            } else {
+                // After the last dialog is gone.
+                DispatchQueue.main.async {
+                    self?.askThemeAddress(text, problem: localized("That isn't an address."))
+                }
+            }
+        }
+        #endif
+    }
+
+    private func showThemeProblem(_ error: Error) {
+        feedback.error()
+
+        let message: String
+
+        switch error as? ThemeProblem {
+        case .offline: message = localized("Check your connection, or try again later.")
+        case .notFound: message = localized("There is no theme at this address.")
+        case .tooNew: message = localized("This theme needs a newer version of the game.")
+        case .broken(let details): message = localized("This theme has a mistake in it.") + "\n\n" + details
+        case nil: message = error.localizedDescription
+        }
+
+        // The panel shows it on a watch.
+        #if !os(watchOS)
+        if let view {
+            Dialogs.tell(title: localized("That didn't work"), message: message, from: view)
+        }
+        #endif
     }
 
     // MARK: Birds
@@ -2356,7 +2478,7 @@ final class GameScene: SKScene {
         closeBirdPanel()
 
         if opensBirdsFromSettings {
-            settingsNode.setBird(birds.colors(of: birds.choice))
+            settingsNode.setBird(birds.textures(of: birds.choice))
             openPanel(settingsNode)
         } else {
             showMenu()
@@ -3284,7 +3406,7 @@ final class GameScene: SKScene {
             if flightStyle == .original {
                 playFlapAnimation()
             }
-            playSound(flapSound)
+            playSound(.flap)
         }
 
         for _ in 0..<events.points {
@@ -3428,7 +3550,7 @@ final class GameScene: SKScene {
         }
 
         // After the change, so turning sound or haptics on demonstrates it.
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         if settings[.haptics] {
             feedback.impact()
@@ -3493,6 +3615,7 @@ final class GameScene: SKScene {
                 statsPanel == nil &&
                 updatePanel == nil &&
                 birdPanel == nil &&
+                themePanel == nil &&
                 !isLeaderboardOpen &&
                 replayPanel == nil
 
@@ -3662,6 +3785,7 @@ final class GameScene: SKScene {
               replayPanel == nil,
               replayPlayer == nil,
               birdPanel == nil,
+              themePanel == nil,
               settingsNode.parent == nil else {
             return
         }
@@ -3823,7 +3947,7 @@ final class GameScene: SKScene {
 
         Self.hitButton = true
 
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         Self.githubButton.setScale(
             Constants.settingsButtonScale * Constants.pressedScale
@@ -4256,7 +4380,7 @@ final class GameScene: SKScene {
             return
         }
 
-        playSound(swooshSound)
+        playSound(.swoosh)
 
         if settings[.haptics] {
             feedback.impact()
@@ -4557,13 +4681,13 @@ final class GameScene: SKScene {
             applyBirdAnimation()
         }
 
-        playSound(hitSound)
+        playSound(.hit)
 
         run(
             .sequence([
                 .wait(forDuration: 0.2),
                 .run { [weak self] in
-                    self?.playSound(self?.dieSound)
+                    self?.playSound(.die)
                 }
             ])
         )
@@ -4661,6 +4785,7 @@ final class GameScene: SKScene {
         physicsWorld.speed = 1
         settingsNode.removeFromParent()
         closeBirdPanel()
+        closeThemePanel()
         closeDevPanel()
         showDevButton()
 
@@ -4743,7 +4868,7 @@ final class GameScene: SKScene {
             feedback.impact()
         }
 
-        playSound(pointSound)
+        playSound(.point)
 
         guard settings[.scorePop] else {
             return
@@ -4759,7 +4884,7 @@ final class GameScene: SKScene {
     }
 
     private func enableSuperBird() {
-        paintBird(.superBird)
+        paintBird(BirdArt.textures(named: "super"))
     }
 
     private func handlePipeCollision() {
@@ -4810,7 +4935,7 @@ final class GameScene: SKScene {
                 .run { [weak self] in
                     guard let self else { return }
 
-                    self.playSound(self.swooshSound)
+                    self.playSound(.swoosh)
                     self.addResultsAndButtons()
                 }
             ])
@@ -4858,12 +4983,14 @@ extension GameScene: SKPhysicsContactDelegate {
 
 private extension GameScene {
 
-    func playSound(_ sound: SKAction?) {
-        guard settings[.sounds], let sound else {
+    func playSound(_ sound: ThemeSound) {
+        guard settings[.sounds] else {
             return
         }
 
-        run(sound)
+        if !soundPlayer.play(sound) {
+            sounds[sound].map(run)
+        }
     }
 
     func scaleTwice(
@@ -4941,6 +5068,10 @@ extension GameScene {
 
         if let birdPanel {
             return birdPanel.buttons
+        }
+
+        if let themePanel {
+            return themePanel.buttons
         }
 
         if settingsNode.parent != nil {
@@ -5030,7 +5161,8 @@ extension GameScene {
             !isLeaderboardOpen &&
             statsPanel == nil &&
             updatePanel == nil &&
-            birdPanel == nil
+            birdPanel == nil &&
+            themePanel == nil
     }
 
     #if !os(watchOS)
@@ -5102,6 +5234,11 @@ extension GameScene {
 
         if birdPanel != nil {
             handleBirdsBack()
+            return true
+        }
+
+        if themePanel != nil {
+            handleThemesBack()
             return true
         }
 
@@ -5325,6 +5462,16 @@ extension GameScene {
             x: visibleFrame.minX + point.x * visibleFrame.width,
             y: visibleFrame.maxY - point.y * visibleFrame.height
         )
+
+        if let themePanel {
+            if let name = themePanel.controlName(
+                near: convert(location, to: themePanel)
+            ) {
+                performAction(named: name)
+            }
+
+            return
+        }
 
         if let birdPanel {
             if let name = birdPanel.controlName(

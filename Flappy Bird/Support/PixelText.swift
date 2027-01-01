@@ -5,7 +5,7 @@
 //  Draws text in the pixel lettering of the original settings panel, so that
 //  labels don't need a sprite each.
 //
-//  Chinese, Japanese and Korean characters come from `PixelGlyphs`. They need
+//  The letters are in the theme. Chinese, Japanese and Korean characters come from `PixelGlyphs`. They need
 //  more detail to be readable, so their pixels are half the size.
 //
 
@@ -15,9 +15,10 @@ enum PixelText {
 
     private typealias RGBA = (UInt8, UInt8, UInt8, UInt8)
 
-    private static let textColor: RGBA = (0xFC, 0x78, 0x58, 0xFF)
-    private static let shadowColor: RGBA = (0xEF, 0xEA, 0xA9, 0xFF)
-    private static let darkColor: RGBA = (0x52, 0x3A, 0x47, 0xFF)
+    private static func rgba(_ name: ThemeColor) -> RGBA {
+        let color = Theme.color(name)
+        return (color.red, color.green, color.blue, 0xFF)
+    }
 
     enum Style {
         /// For the menu panels.
@@ -50,6 +51,11 @@ enum PixelText {
     }
 
     private static var glyphCache = [Character: Glyph]()
+
+    /// Each theme can have its own letters.
+    static func themeChanged() {
+        glyphCache = [:]
+    }
 
     /// Whether the status font, which only has Latin letters, can't show a text.
     static func needsPixelText(_ text: String) -> Bool {
@@ -99,10 +105,10 @@ enum PixelText {
         let colors: (text: RGBA, shadow: RGBA?)
 
         switch style {
-        case .panel: colors = (textColor, shadowColor)
-        case .dark: colors = (darkColor, nil)
-        case .tag: colors = ((0xFF, 0xFF, 0xFF, 0xFF), nil)
-        case .banner: colors = ((0xFF, 0xFF, 0xFF, 0xFF), (0, 0, 0, 0xFF))
+        case .panel: colors = (rgba(.text), rgba(.textShadow))
+        case .dark: colors = (rgba(.darkText), nil)
+        case .tag: colors = (rgba(.tagText), nil)
+        case .banner: colors = (rgba(.bannerText), rgba(.bannerShadow))
         }
 
         if let shadow = colors.shadow {
@@ -209,7 +215,7 @@ enum PixelText {
         let scalars = String(character).decomposedStringWithCanonicalMapping.unicodeScalars
         let base = scalars.first.map(Character.init) ?? character
 
-        guard let rows = letters[lookalikes[base] ?? base], let first = rows.first else {
+        guard let rows = Theme.current.letters[lookalikes[base] ?? base], let first = rows.first else {
             return Glyph(advance: spaceWidth + letterScale)
         }
 
@@ -267,80 +273,6 @@ enum PixelText {
             line.first.map { ($0, line.dropFirst()) }
         })
     }()
-
-    private static let letters: [Character: [String]] = [
-        "A": [".##.", "#..#", "####", "#..#", "#..#"],
-        "B": ["###.", "#..#", "###.", "#..#", "###."],
-        "C": [".##", "#..", "#..", "#..", ".##"],
-        "D": ["###.", "#..#", "#..#", "#..#", "###."],
-        "E": ["####", "#...", "###.", "#...", "####"],
-        "F": ["####", "#...", "###.", "#...", "#..."],
-        "G": [".##.", "#...", "#.##", "#..#", ".##."],
-        "H": ["#..#", "#..#", "####", "#..#", "#..#"],
-        "I": ["###", ".#.", ".#.", ".#.", "###"],
-        "J": ["..##", "...#", "...#", "#..#", ".##."],
-        "K": ["#..#", "#.#.", "##..", "#.#.", "#..#"],
-        "L": ["#...", "#...", "#...", "#...", "####"],
-        "M": ["#...#", "##.##", "#.#.#", "#...#", "#...#"],
-        "N": ["#..#", "##.#", "#.##", "#..#", "#..#"],
-        "O": [".##.", "#..#", "#..#", "#..#", ".##."],
-        "P": [".##.", "#..#", "#..#", "###.", "#..."],
-        "Q": [".##.", "#..#", "#..#", "#.#.", ".#.#"],
-        "R": ["###.", "#..#", "###.", "#..#", "#..#"],
-        "S": [".###", "#...", ".##.", "...#", "###."],
-        "T": ["###", ".#.", ".#.", ".#.", ".#."],
-        "U": ["#..#", "#..#", "#..#", "#..#", ".##."],
-        "V": ["#...#", "#...#", "#...#", ".#.#.", "..#.."],
-        "W": ["#...#", "#...#", "#.#.#", "#.#.#", ".#.#."],
-        "X": ["#..#", "#..#", ".##.", "#..#", "#..#"],
-        "Y": ["#.#", "#.#", ".#.", ".#.", ".#."],
-        "Z": ["####", "...#", ".##.", "#...", "####"],
-        "0": [".##.", "#..#", "#..#", "#..#", ".##."],
-        "1": [".#.", "##.", ".#.", ".#.", "###"],
-        "2": ["###.", "...#", ".##.", "#...", "####"],
-        "3": ["###.", "...#", ".##.", "...#", "###."],
-        "4": ["#..#", "#..#", "####", "...#", "...#"],
-        "5": ["####", "#...", "###.", "...#", "###."],
-        "6": [".##.", "#...", "###.", "#..#", ".##."],
-        "7": ["####", "...#", "..#.", ".#..", ".#.."],
-        "8": [".##.", "#..#", ".##.", "#..#", ".##."],
-        "9": [".##.", "#..#", ".###", "...#", ".##."],
-        "-": ["...", "...", "###", "...", "..."],
-        "_": ["...", "...", "...", "...", "###"],
-        "+": ["...", ".#.", "###", ".#.", "..."],
-        ".": [".", ".", ".", ".", "#"],
-        ":": [".", "#", ".", "#", "."],
-        ",": ["..", "..", "..", ".#", "#."],
-        "'": ["#", "#", ".", ".", "."],
-        "/": ["..#", "..#", ".#.", "#..", "#.."],
-        ">": ["#..", "##.", "###", "##.", "#.."],
-        "?": ["###.", "...#", ".##.", "....", ".#.."],
-        "!": ["#", "#", "#", ".", "#"],
-        "(": [".#", "#.", "#.", "#.", ".#"],
-        ")": ["#.", ".#", ".#", ".#", "#."],
-
-        // Russian. The missing letters look like English ones.
-        "Б": ["####", "#...", "###.", "#..#", "###."],
-        "Г": ["###", "#..", "#..", "#..", "#.."],
-        "Д": [".###.", ".#.#.", ".#.#.", "#####", "#...#"],
-        "Ж": ["#.#.#", ".###.", "..#..", ".###.", "#.#.#"],
-        "З": ["###.", "...#", ".##.", "...#", "###."],
-        "И": ["#..#", "#..#", "#.##", "##.#", "#..#"],
-        "Л": ["..##", ".#.#", ".#.#", ".#.#", "#..#"],
-        "П": ["####", "#..#", "#..#", "#..#", "#..#"],
-        "У": ["#..#", "#..#", ".###", "...#", ".##."],
-        "Ф": [".###.", "#.#.#", "#.#.#", ".###.", "..#.."],
-        "Ц": ["#..#.", "#..#.", "#..#.", "#####", "....#"],
-        "Ч": ["#..#", "#..#", ".###", "...#", "...#"],
-        "Ш": ["#.#.#", "#.#.#", "#.#.#", "#.#.#", "#####"],
-        "Щ": ["#.#.#.", "#.#.#.", "#.#.#.", "######", ".....#"],
-        "Ъ": ["##...", ".#...", ".###.", ".#..#", ".###."],
-        "Ы": ["#....#", "#....#", "###..#", "#..#.#", "###..#"],
-        "Ь": ["#...", "#...", "###.", "#..#", "###."],
-        "Э": ["###.", "...#", ".###", "...#", "###."],
-        "Ю": ["#..#.", "#.#.#", "###.#", "#.#.#", "#..#."],
-        "Я": [".###", "#..#", ".###", "#..#", "#..#"]
-    ]
 
     private static let lookalikes: [Character: Character] = [
         "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H",

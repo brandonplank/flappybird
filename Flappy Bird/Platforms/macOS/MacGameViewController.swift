@@ -13,20 +13,22 @@ final class MacGameViewController: NSViewController {
     /// The scene is as wide as the widest screen needs, and `.aspectFill`
     /// crops its sides. A narrow window plays like an iPhone, and widening it
     /// shows more of the world.
-    private lazy var scene: GameScene = {
+    private lazy var scene = Self.makeScene()
+
+    private static func makeScene() -> GameScene {
         let widestAspect = NSScreen.screens
             .map { $0.frame.width / $0.frame.height }
             .max() ?? 0
 
         let scene = GameScene(
             size: CGSize(
-                width: (Self.sceneHeight * max(widestAspect, 16 / 9)).rounded(.up),
-                height: Self.sceneHeight
+                width: (sceneHeight * max(widestAspect, 16 / 9)).rounded(.up),
+                height: sceneHeight
             )
         )
         scene.scaleMode = .aspectFill
         return scene
-    }()
+    }
 
     private let skView = SKView(
         frame: NSRect(x: 0, y: 0, width: 432, height: 768)
@@ -42,11 +44,20 @@ final class MacGameViewController: NSViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        Assets.shared.preloadAssets()
+        Theme.loadChosen()
         GameScene.hitButton = false
+        showScene()
+        GameScene.replaceScene = { [weak self] in
+            self?.scene = Self.makeScene()
+            self?.showScene()
+        }
+        ReplayInbox.open = { [weak self] in self?.scene.importReplay(from: $0) }
+    }
+
+    private func showScene() {
         skView.presentScene(scene)
         controllerInput = scene.makeControllerInput()
-        ReplayInbox.open = { [weak self] in self?.scene.importReplay(from: $0) }
+        scene.viewDidResize()
     }
 
     override func viewDidAppear() {

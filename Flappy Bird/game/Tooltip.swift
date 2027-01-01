@@ -15,13 +15,6 @@ final class Tooltip: SKNode {
         static let pointerHeight: CGFloat = 8
     }
 
-    private static let outlineColor = SKColor(
-        red: 0x52 / 255, green: 0x3A / 255, blue: 0x47 / 255, alpha: 1
-    )
-    private static let fillColor = SKColor(
-        red: 0xFA / 255, green: 0xFA / 255, blue: 0xFA / 255, alpha: 1
-    )
-
     /// Covers the bubble, for choosing it with a remote or keyboard.
     let touchBox: SKSpriteNode
 
@@ -75,7 +68,7 @@ final class Tooltip: SKNode {
     private func addBubble(size: CGSize, center: CGPoint) {
         let pixel = Layout.pixel
 
-        for (inset, color) in [(0, Self.outlineColor), (pixel, Self.fillColor)] {
+        for (inset, color) in [(0, ThemeColor.bubbleOutline), (pixel, .bubbleFill)] {
             let width = size.width - inset * 2
             let height = size.height - inset * 2
 
@@ -97,7 +90,7 @@ final class Tooltip: SKNode {
             // The last step only opens the bubble's outline.
             if step < steps {
                 addBox(
-                    Self.outlineColor,
+                    .bubbleOutline,
                     CGSize(width: width, height: pixel),
                     at: position
                 )
@@ -105,7 +98,7 @@ final class Tooltip: SKNode {
 
             if step > 0 {
                 addBox(
-                    Self.fillColor,
+                    .bubbleFill,
                     CGSize(width: width - pixel * 2, height: pixel),
                     at: position,
                     zPosition: 1
@@ -115,15 +108,15 @@ final class Tooltip: SKNode {
     }
 
     private func addBox(
-        _ color: SKColor,
+        _ color: ThemeColor,
         _ size: CGSize,
         at position: CGPoint,
         zPosition: CGFloat = 0
     ) {
         addChild(
-            SKSpriteNode(color: color, size: size).then {
+            SKSpriteNode(color: .theme(color), size: size).then {
                 $0.position = position
-                $0.zPosition = zPosition + (color == Self.fillColor ? 0.5 : 0)
+                $0.zPosition = zPosition + (color == .bubbleFill ? 0.5 : 0)
             }
         )
     }

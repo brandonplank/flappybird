@@ -25,7 +25,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         CrashReporting.start()
 
         IQKeyboardManager.shared.enable = true
-        // Assets.shared.preloadAssets()
 
         // Allow background audio playback
         try? AVAudioSession.sharedInstance().setCategory(.ambient)

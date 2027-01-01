@@ -21,7 +21,7 @@ public class ResultBoard: SKSpriteNode {
     }
     
     convenience init(score: Int) {
-        let image = PanelArt.scoreboard
+        let image = PanelArt.makeScoreboard()
         self.init(texture: image.texture, color: SKColor.clear, size: image.size)
         
         bestScore.value = ResultBoard.bestScore(category)
@@ -63,7 +63,7 @@ public class ResultBoard: SKSpriteNode {
         $0.position = CGPoint(x: frame.midX - 64, y: frame.midY - 6)
     }
     
-    private lazy var new = SKSpriteNode(texture: Assets.shared.sprites.textureNamed("new")).then {
+    private lazy var new = SKSpriteNode.pixelArt("new").then {
         $0.zPosition = GamezPosition.resultText
         $0.position = CGPoint(x: frame.midX + 35, y: frame.midY - 6)
         $0.setScale(0)
@@ -76,7 +76,7 @@ public class ResultBoard: SKSpriteNode {
         $0.isHidden = true
     }
     
-    private lazy var sparkle = SKSpriteNode(texture: Assets.shared.sprites.textureNamed("sparkle")).then {
+    private lazy var sparkle = SKSpriteNode.pixelArt("sparkle").then {
         $0.setScale(0)
         $0.zPosition = GamezPosition.resultText+1
     }
@@ -116,7 +116,7 @@ public class ResultBoard: SKSpriteNode {
                 
                 countUp(previousBest: previousBest)
                 
-                let medalTexture = score == 0 ? SKTexture() : (score < (previousBest / 2) ? (Assets.shared.sprites.textureNamed("copper-medal")) : (score < previousBest ?(SKTexture(imageNamed: "silver-medal")) : (score < (previousBest * 2) ? (Assets.shared.sprites.textureNamed("gold-medal")) : (Assets.shared.sprites.textureNamed("platinum-medal")))))
+                let medalTexture = score == 0 ? SKTexture() : (score < (previousBest / 2) ? (Theme.texture("copper-medal")) : (score < previousBest ?(Theme.texture("silver-medal")) : (score < (previousBest * 2) ? (Theme.texture("gold-medal")) : (Theme.texture("platinum-medal")))))
                 medal.run(SKAction.setTexture(medalTexture, resize: true))
                 
                 sparkle.setScale(0)

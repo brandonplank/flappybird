@@ -23,9 +23,13 @@ class GameViewController: UIViewController {
     // cropping the top and bottom. Narrower screens crop the sides.
     private static let sceneSize = CGSize(width: 1152, height: 768)
 
-    lazy var scene = GameScene(fileNamed: "GameScene")?.then {
-        $0.size = Self.sceneSize
-        $0.scaleMode = .aspectFill
+    lazy var scene = Self.makeScene()
+
+    private static func makeScene() -> GameScene? {
+        GameScene(fileNamed: "GameScene")?.then {
+            $0.size = sceneSize
+            $0.scaleMode = .aspectFill
+        }
     }
 
     private var lastViewSize = CGSize.zero
@@ -42,12 +46,14 @@ class GameViewController: UIViewController {
         super.viewDidLoad()
         
         GameScene.hitButton = false
-        guard let scene = scene, let skView = self.view as? SKView else { return }
-        skView.presentScene(scene)
+        showScene()
         becomeFirstResponder()
-        addAutopilotGesture(to: skView)
-        controllerInput = scene.makeControllerInput()
-        ReplayInbox.open = { [weak scene] in scene?.importReplay(from: $0) }
+        addAutopilotGesture(to: view)
+        ReplayInbox.open = { [weak self] in self?.scene?.importReplay(from: $0) }
+        GameScene.replaceScene = { [weak self] in
+            self?.scene = Self.makeScene()
+            self?.showScene()
+        }
 
         NotificationCenter.default.addObserver(
             self,
@@ -55,6 +61,12 @@ class GameViewController: UIViewController {
             name: UIApplication.willResignActiveNotification,
             object: nil
         )
+    }
+
+    private func showScene() {
+        (view as? SKView)?.presentScene(scene)
+        controllerInput = scene?.makeControllerInput()
+        scene?.viewDidResize()
     }
 
     /// Holding three fingers switches the autopilot on and off.

@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "name": "Midnight",
+  "author": "Flappy Bird",
+  "version": "1",
+  "colors": {
+    "panelOutline": "#15122B",
+    "panelHighlight": "#5A4F8C",
+    "panelFill": "#2F2952",
+    "panelShade": "#241F40",
+    "panelDent": "#3B3466",
+    "scoreboardText": "#FFB86B",
+    "text": "#FFB86B",
+    "textShadow": "#1B1733",
+    "darkText": "#F1ECFF",
+    "bubbleOutline": "#8D7BE0",
+    "bubbleFill": "#443B78",
+    "tag": "#8D5BC4",
+    "optionTag": "#5A4F8C",
+    "starOff": "#5A4F8C",
+    "iconShadow": "#15122B"
+  },
+  "birds": {
+    "yellow": { "body": "#FFD166", "beak": "#FF6B6B", "outline": "#15122B" },
+    "red": { "body": "#FF5C7A", "beak": "#FFD166", "outline": "#15122B" },
+    "blue": { "body": "#5CC8FF", "beak": "#FF9F5C", "outline": "#15122B" },
+    "green": { "body": "#5CF0A8", "beak": "#FFD166", "outline": "#15122B" },
+    "peach": { "body": "#FFC2A8", "beak": "#FF8FB1", "outline": "#15122B" },
+    "purple": { "body": "#A97BFF", "beak": "#FFD166", "outline": "#15122B" }
+  },
+  "sprites": {
+    "pipe": "sprites/pipe.png",
+    "legacy-pipe": "sprites/legacy-pipe.png",
+    "brown-pipe": "sprites/brown-pipe.png",
+    "land": "sprites/land.png",
+    "day-sky": "sprites/day-sky.png",
+    "night-sky": "sprites/night-sky.png",
+    "button-blank": "sprites/button-blank.png",
+    "button-blank-small": "sprites/button-blank-small.png",
+    "button-blank-large": "sprites/button-blank-large.png"
+  }
+}

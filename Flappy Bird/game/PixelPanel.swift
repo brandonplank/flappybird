@@ -55,6 +55,21 @@ class PixelPanel: SKNode {
         }
     }
 
+    /// The name of the button nearest to a point, for small screens where the
+    /// controls themselves are hard to hit.
+    static func controlName(near point: CGPoint, in buttons: [SKNode]) -> String? {
+        func distance(_ button: SKNode) -> CGFloat {
+            hypot(
+                max(abs(point.x - button.position.x) - button.frame.width / 2, 0),
+                max(abs(point.y - button.position.y) - button.frame.height / 2, 0)
+            )
+        }
+
+        return buttons
+            .min { distance($0) < distance($1) }
+            .flatMap { distance($0) < 15 ? $0.name : nil }
+    }
+
     /// An invisible button, usually a little bigger than what it covers.
     func makeTouchBox(
         named name: String,
@@ -77,9 +92,7 @@ extension SKSpriteNode {
 
 extension SKTexture {
     static func pixelArt(_ name: String) -> SKTexture {
-        Assets.shared.sprites.textureNamed(name).then {
-            $0.filteringMode = .nearest
-        }
+        Theme.texture(name)
     }
 }
 

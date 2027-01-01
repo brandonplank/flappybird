@@ -336,7 +336,7 @@ final class ReplayPanel: PixelPanel {
 
             addIcon(
                 .star,
-                tint: replay.isFavorite ? PixelButton.starOnColor : PixelButton.starOffColor,
+                tint: .theme(replay.isFavorite ? .starOn : .starOff),
                 x: Layout.favoriteX,
                 y: y
             )

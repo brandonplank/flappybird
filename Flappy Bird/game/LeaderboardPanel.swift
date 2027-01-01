@@ -397,16 +397,7 @@ final class LeaderboardPanel: PixelPanel {
     /// The name of the control nearest to a point, for small screens where the
     /// controls themselves are hard to hit.
     func controlName(near point: CGPoint) -> String? {
-        func distance(_ button: SKNode) -> CGFloat {
-            hypot(
-                max(abs(point.x - button.position.x) - button.frame.width / 2, 0),
-                max(abs(point.y - button.position.y) - button.frame.height / 2, 0)
-            )
-        }
-
-        return buttons
-            .min { distance($0) < distance($1) }
-            .flatMap { distance($0) < 15 ? $0.name : nil }
+        Self.controlName(near: point, in: buttons)
     }
 
     // MARK: Content
@@ -787,7 +778,7 @@ final class LeaderboardPanel: PixelPanel {
         for (index, tag) in tags.enumerated() {
             let label = PixelText.makeLabel([tag], style: .tag)
             let box = SKSpriteNode(
-                color: index == 0 ? Self.tagColor : Self.optionTagColor,
+                color: .theme(index == 0 ? .tag : .optionTag),
                 size: CGSize(width: label.size.width + 8, height: 16)
             )
             box.anchorPoint.x = 0
@@ -800,9 +791,6 @@ final class LeaderboardPanel: PixelPanel {
 
         return (node, max(end - 4, 0))
     }
-
-    private static let tagColor = SKColor(red: 0.66, green: 0.49, blue: 0.37, alpha: 1)
-    private static let optionTagColor = SKColor(red: 0.32, green: 0.23, blue: 0.28, alpha: 1)
 
     /// With an arrow in front, like everything that changes when it's tapped.
     private func addTextButton(

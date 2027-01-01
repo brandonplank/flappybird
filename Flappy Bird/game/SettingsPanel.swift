@@ -87,13 +87,13 @@ final class SettingsPanel: PixelPanel {
     }
 
     /// - Parameters:
-    ///   - bird: The colors of the chosen bird. Nil if it's random.
-    ///   - showsLinks: Whether a watch gets the rows that lead to the replays
-    ///     and stats.
+    ///   - bird: The pictures of the chosen bird. Nil if it's random.
+    ///   - showsLinks: Whether to show the rows that lead to the themes, and on a
+    ///     watch to the replays and stats. Not during a round.
     init(
         settings: GameSettings,
         showing options: [GameSetting] = GameSetting.available,
-        bird: BirdColors?,
+        bird: [SKTexture]?,
         showsLinks: Bool = true
     ) {
         var rows: [PanelRow] = options.map {
@@ -118,6 +118,19 @@ final class SettingsPanel: PixelPanel {
         )
         birdRow.showBird(bird, scale: Layout.birdScale)
         rows.insert(birdRow, at: rows.firstIndex { $0.section == .look } ?? rows.endIndex)
+
+        // Another theme starts the game over, which a round can't survive.
+        if showsLinks {
+            let themeRow = LinkRow(
+                label: localizedLines("THEME"),
+                buttonName: ThemePanel.openButtonName,
+                labelX: Layout.labelX,
+                iconX: Layout.toggleX,
+                section: .look
+            )
+            themeRow.showText(Theme.current.manifest.name)
+            rows.insert(themeRow, at: rows.firstIndex { $0.section == .look } ?? rows.endIndex)
+        }
 
         // A watch has no room for these buttons outside of the panel.
         #if os(watchOS)
@@ -270,6 +283,12 @@ final class SettingsPanel: PixelPanel {
             [backButtonTouchBox, previousPageTouchBox, nextPageTouchBox].filter { $0.parent != nil }
     }
 
+    /// Goes to the page with the themes.
+    func showThemesPage() {
+        rows.firstIndex { $0.buttonName(atX: 0) == ThemePanel.openButtonName }
+            .map { showPage(rowPages[$0]) }
+    }
+
     func showFirstPage() {
         showPage(0)
     }
@@ -302,9 +321,9 @@ final class SettingsPanel: PixelPanel {
             .animateToggle(isOn: isOn)
     }
 
-    /// - Parameter colors: Nil if it's random.
-    func setBird(_ colors: BirdColors?) {
-        birdRow.showBird(colors, scale: Layout.birdScale)
+    /// - Parameter textures: Nil if it's random.
+    func setBird(_ textures: [SKTexture]?) {
+        birdRow.showBird(textures, scale: Layout.birdScale)
     }
 
     /// Fades the row that leads to the leaderboard, on a watch.
@@ -571,13 +590,23 @@ private final class LinkRow: PanelRow {
         [text, icon].forEach(addChild)
     }
 
+    /// Text in place of the button. Shrinks to fit.
+    func showText(_ text: String) {
+        let label = PixelText.makeLabel(["> " + text.prefix(30)], style: .dark)
+        label.anchorPoint.x = 0.5
+        label.setScale(min(1, 84 / label.size.width))
+
+        icon.removeAllChildren()
+        icon.addChild(label)
+    }
+
     /// A bird in place of the button.
-    func showBird(_ colors: BirdColors?, scale: CGFloat) {
+    func showBird(_ textures: [SKTexture]?, scale: CGFloat) {
         let arrow = PixelText.makeLabel([">"], style: .dark)
         arrow.position.x = 24 * scale
 
         icon.removeAllChildren()
-        icon.addChild(BirdPanel.makeIcon(colors).then { $0.setScale(scale) })
+        icon.addChild(BirdPanel.makeIcon(textures).then { $0.setScale(scale) })
         icon.addChild(arrow)
     }
 

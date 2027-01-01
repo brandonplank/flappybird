@@ -8,10 +8,12 @@ import UIKit
 
 final class TVGameViewController: UIViewController {
 
-    private let scene = GameScene(
-        size: CGSize(width: 1366, height: 768)
-    ).then {
-        $0.scaleMode = .aspectFill
+    private lazy var scene = Self.makeScene()
+
+    private static func makeScene() -> GameScene {
+        GameScene(size: CGSize(width: 1366, height: 768)).then {
+            $0.scaleMode = .aspectFill
+        }
     }
 
     private var controllerInput: ControllerInput?
@@ -26,9 +28,15 @@ final class TVGameViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        Assets.shared.preloadAssets()
+        Theme.loadChosen()
         GameScene.hitButton = false
         (view as? SKView)?.presentScene(scene)
+        GameScene.replaceScene = { [weak self] in
+            guard let self else { return }
+            scene = Self.makeScene()
+            (view as? SKView)?.presentScene(scene)
+            scene.viewDidResize()
+        }
 
         controllerInput = ControllerInput(
             perform: { [weak self] action in

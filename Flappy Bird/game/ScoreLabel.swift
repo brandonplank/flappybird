@@ -31,9 +31,7 @@ final class ScoreLabel: SKNode {
     init(pixelSize: CGFloat, isSmooth: Bool = false) {
         self.pixelSize = pixelSize
         textures = (0...9).map {
-            Assets.shared.sprites.textureNamed("score-\($0)").then {
-                $0.filteringMode = isSmooth ? .linear : .nearest
-            }
+            Theme.texture("score-\($0)", isSmooth: isSmooth)
         }
         super.init()
         layOutDigits()

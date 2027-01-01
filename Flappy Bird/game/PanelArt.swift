@@ -13,12 +13,12 @@ enum PanelArt {
     /// Size of one drawn pixel, in units of the scene.
     static let pixelSize: CGFloat = 2
 
-    private static let outline: PixelColor = 0x543847
-    private static let highlight: PixelColor = 0xF0EAA1
-    private static let fill: PixelColor = 0xDED895
-    private static let shade: PixelColor = 0xC7C286
-    private static let dent: PixelColor = 0xD3CE8E
-    private static let text: PixelColor = 0xFC7858
+    private static var outline: PixelColor { Theme.color(.panelOutline) }
+    private static var highlight: PixelColor { Theme.color(.panelHighlight) }
+    private static var fill: PixelColor { Theme.color(.panelFill) }
+    private static var shade: PixelColor { Theme.color(.panelShade) }
+    private static var dent: PixelColor { Theme.color(.panelDent) }
+    private static var text: PixelColor { Theme.color(.scoreboardText) }
 
     /// A corner, from the edge inward: `#` is the outline and `+` the trim,
     /// which is light at the top and dark at the bottom. The last row and
@@ -61,7 +61,7 @@ enum PanelArt {
     private static let hasDrawnWords = Localization.language == "en"
 
     /// Everything on the scoreboard that doesn't change.
-    static let scoreboard: (texture: SKTexture, size: CGSize) = {
+    static func makeScoreboard() -> (texture: SKTexture, size: CGSize) {
         var image = box(width: 113, height: 59)
 
         image.drawDent(x: 13, y: 21, diameter: 22)
@@ -73,7 +73,7 @@ enum PanelArt {
         }
 
         return (image.texture, image.size)
-    }()
+    }
 
     /// The words on the scoreboard, in the same places as the drawn ones.
     static func makeScoreboardLabels() -> [SKNode] {
@@ -123,6 +123,7 @@ enum PanelArt {
     private static func box(width: Int, height: Int) -> Canvas {
         var canvas = Canvas(width: width, height: height)
         let bodyHeight = height - shadowHeight
+        let (outline, highlight, shade, fill) = (outline, highlight, shade, fill)
 
         for y in 0..<height {
             let fromBottom = bodyHeight - 1 - y

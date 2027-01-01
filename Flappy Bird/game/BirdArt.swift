@@ -3,7 +3,7 @@
 //  Flappy Bird
 //
 //  Paints birds in any colors. They all share one drawing, and a bird is just
-//  a list of colors to fill it with.
+//  a list of colors to fill it with. Both come from the theme.
 //
 
 import SpriteKit
@@ -120,201 +120,18 @@ extension BirdColors {
     }
 }
 
-// MARK: - The Game's Birds
-
-extension BirdColors {
-    static let yellow = BirdColors(
-        outline: 0x533846,
-        highlight: 0xFAD78C,
-        body: 0xF8B733,
-        face: 0xF8B733,
-        belly: 0xE0802C,
-        throat: 0xE0802C,
-        wing: 0xFAFAFA,
-        wingShade: 0xFAD78C,
-        eye: 0xFAFAFA,
-        eyeShade: 0xD7E6CC,
-        pupil: 0x533846,
-        beak: 0xFC3800
-    )
-
-    static let red = BirdColors(
-        outline: 0x533846,
-        highlight: 0xFC730F,
-        body: 0xFC3800,
-        face: 0xFC3800,
-        belly: 0xD32F00,
-        throat: 0xD32F00,
-        wing: 0xFAFAFA,
-        wingShade: 0xD7E6CC,
-        eye: 0xFAFAFA,
-        eyeShade: 0xD7E6CC,
-        pupil: 0x533846,
-        beak: 0xF8B733
-    )
-
-    static let blue = BirdColors(
-        outline: 0x533846,
-        highlight: 0x54D1FF,
-        body: 0x4BC1F8,
-        face: 0x4BC1F8,
-        belly: 0x40A4D2,
-        throat: 0x40A4D2,
-        wing: 0xFAFAFA,
-        wingShade: 0xD7E6CC,
-        eye: 0xFAFAFA,
-        eyeShade: 0xD7E6CC,
-        pupil: 0x533846,
-        beak: 0xE46018
-    )
-
-    static let green = BirdColors(
-        outline: 0x533846,
-        highlight: 0x89D187,
-        body: 0x50D34D,
-        face: 0x50D34D,
-        belly: 0x30BD41,
-        throat: 0x30BD41,
-        wing: 0xFAFAFA,
-        wingShade: 0xD7E6CC,
-        eye: 0xFAFAFA,
-        eyeShade: 0xD7E6CC,
-        pupil: 0x533846,
-        beak: 0xF8B733
-    )
-
-    static let peach = BirdColors(
-        outline: 0x533846,
-        highlight: 0xEDC7AE,
-        body: 0xE9B695,
-        face: 0xE9B695,
-        belly: 0xEE9E80,
-        throat: 0xEE9E80,
-        wing: 0xFAFAFA,
-        wingShade: 0xEEE0D7,
-        eye: 0xFAFAFA,
-        eyeShade: 0xEEE0D7,
-        pupil: 0x533846,
-        beak: 0xEFA3B1
-    )
-
-    static let purple = BirdColors(
-        outline: 0x533846,
-        highlight: 0xBA54FF,
-        body: 0xB24BF8,
-        face: 0xB24BF8,
-        belly: 0x9740D2,
-        throat: 0x9740D2,
-        wing: 0xFAFAFA,
-        wingShade: 0xD7E6CC,
-        eye: 0xFAFAFA,
-        eyeShade: 0xD7E6CC,
-        pupil: 0x533846,
-        beak: 0xF8B733
-    )
-
-    static let kup = BirdColors(
-        outline: 0x533846,
-        highlight: 0xE2E2E2,
-        body: 0xE2E2E2,
-        face: 0x5A5757,
-        belly: 0xE2E2E2,
-        throat: 0x5A5757,
-        wing: 0xFAFAFA,
-        wingShade: 0xC8C8C8,
-        eye: 0xFAFAFA,
-        eyeShade: 0xC8C8C8,
-        pupil: 0x533846,
-        beak: 0xEFA3B1
-    )
-
-    static let superBird = BirdColors(
-        outline: 0x543100,
-        highlight: 0xFFEAAE,
-        body: 0xF6CD90,
-        face: 0xF6CD90,
-        belly: 0xC79D5D,
-        throat: 0xC79D5D,
-        wing: 0xFFFFD5,
-        wingShade: 0xFFEAAE,
-        eye: 0xFFFFD5,
-        eyeShade: 0xFFF3B7,
-        pupil: 0x543100,
-        beak: 0x825A1E
-    )
-
-    /// The birds chosen by name. Replays store the names, so don't change them.
-    private static let named = [
-        "yellow": yellow,
-        "red": red,
-        "blue": blue,
-        "green": green,
-        "peach": peach,
-        "purple": purple,
-        "kup": kup
-    ]
-
-    init(named name: String) {
-        self = Self.named[name] ?? .yellow
-    }
-}
-
 // MARK: - Painting
 
 enum BirdArt {
 
     static let frameCount = 3
 
-    /// How many texture pixels wide each pixel of the drawing is.
-    private static let pixelSize = 2
+    /// The width of the texture. Themes can draw the bird in pixels of half the
+    /// usual size.
+    private static let width = 34
 
-    /// The three wing positions of a flap. The letters are the parts in
-    /// `color(for:in:)`.
-    private static let frames = [
-        [
-            "......OOOOOO.....",
-            "....OOHHHOEEO....",
-            "...OHHBBOEEEEO...",
-            ".OOOOBBFOeEEPEO..",
-            "OWWWWOBFOeEEPEO..",
-            "OWWWWWOFFOeEEEO..",
-            "OwWWWwOFFFOOOOOO.",
-            ".OwwwOBFFOKKKKKKO",
-            "..OOOLMMOKOOOOOO.",
-            "..OLLLMMMOKKKKKO.",
-            "...OOMMMMMOOOOO..",
-            ".....OOOOO......."
-        ],
-        [
-            "......OOOOOO.....",
-            "....OOHHHOEEO....",
-            "...OHHBBOEEEEO...",
-            "..OHBBBFOeEEPEO..",
-            ".OBBBBBFOeEEPEO..",
-            ".OOOOOBFFOeEEEO..",
-            "OWWWWWOFFFOOOOOO.",
-            "OwWWWwOFFOKKKKKKO",
-            ".OOOOOMMOKOOOOOO.",
-            "..OLLLMMMOKKKKKO.",
-            "...OOMMMMMOOOOO..",
-            ".....OOOOO......."
-        ],
-        [
-            "......OOOOOO.....",
-            "....OOHHHOEEO....",
-            "...OHHBBOEEEEO...",
-            "..OHBBBFOeEEPEO..",
-            ".OBBBBBFOeEEPEO..",
-            ".OBBBBBFFOeEEEO..",
-            ".OOOOOBFFFOOOOOO.",
-            "OwWWWwOFFOKKKKKKO",
-            "OWWWWOMMOKOOOOOO.",
-            "OWWwOLMMMOKKKKKO.",
-            ".OOOOMMMMMOOOOO..",
-            ".....OOOOO......."
-        ]
-    ]
-
+    /// The letters in `birdShape` of a theme, which has the three wing positions
+    /// of a flap.
     private static func color(for part: Character, in colors: BirdColors) -> PixelColor? {
         switch part {
         case "O": return colors.outline
@@ -331,6 +148,11 @@ enum BirdArt {
         case "K": return colors.beak
         default: return nil
         }
+    }
+
+    /// One of the game's birds. Replays store the names, so don't change them.
+    static func textures(named name: String) -> [SKTexture] {
+        Theme.birdPictures(name) ?? textures(Theme.birdColors(name))
     }
 
     static func textures(_ colors: BirdColors) -> [SKTexture] {
@@ -351,7 +173,8 @@ enum BirdArt {
         frame: Int,
         colors: BirdColors
     ) -> (rgba: [UInt8], width: Int, height: Int) {
-        let rows = frames[frame]
+        let rows = Theme.current.birdShape[frame]
+        let pixelSize = width / rows[0].count
         var rgba = [UInt8]()
 
         for row in rows.reversed() {

@@ -69,7 +69,7 @@ final class PixelButton: SKSpriteNode {
 
             addChild(
                 SKSpriteNode(texture: icon.texture, size: size).then {
-                    $0.color = Self.shadowColor
+                    $0.color = .theme(.iconShadow)
                     $0.colorBlendFactor = 1
                     $0.position.y = -1
                     $0.zPosition = 0.05
@@ -81,10 +81,6 @@ final class PixelButton: SKSpriteNode {
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-
-    static let starOnColor = SKColor(red: 1, green: 181 / 255, blue: 0, alpha: 1)
-    static let starOffColor = SKColor(white: 214 / 255, alpha: 1)
-    private static let shadowColor = SKColor(white: 188 / 255, alpha: 1)
 
     /// A tap finds the icon, not the button below it.
     override var name: String? {

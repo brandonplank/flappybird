@@ -195,16 +195,7 @@ final class BirdPanel: PixelPanel {
     /// The name of the control nearest to a point, for small screens where the
     /// controls themselves are hard to hit.
     func controlName(near point: CGPoint) -> String? {
-        func distance(_ button: SKNode) -> CGFloat {
-            hypot(
-                max(abs(point.x - button.position.x) - button.frame.width / 2, 0),
-                max(abs(point.y - button.position.y) - button.frame.height / 2, 0)
-            )
-        }
-
-        return buttons
-            .min { distance($0) < distance($1) }
-            .flatMap { distance($0) < 15 ? $0.name : nil }
+        Self.controlName(near: point, in: buttons)
     }
 
     // MARK: Content
@@ -277,12 +268,11 @@ final class BirdPanel: PixelPanel {
     private func addTile(_ choice: BirdChoice?, at position: CGPoint) {
         if let choice {
             if choice == birds.choice {
-                addBox(.outline, at: position, size: Layout.tileSize, inset: 1)
-                addBox(.light, at: position, size: Layout.tileSize, inset: 3)
+                addFrame(at: position, size: Layout.tileSize, inset: 1)
             }
 
             content.addChild(
-                Self.makeIcon(birds.colors(of: choice)).then {
+                Self.makeIcon(birds.textures(of: choice)).then {
                     $0.setScale(Layout.birdScale)
                     $0.position = position
                     $0.zPosition = 1
@@ -356,7 +346,7 @@ final class BirdPanel: PixelPanel {
         addTouchBox(Button.delete, at: trash.position, size: CGSize(width: 34, height: 34))
 
         content.addChild(
-            Self.makeIcon(colors, isFlapping: true).then {
+            Self.makeIcon(BirdArt.textures(colors), isFlapping: true).then {
                 $0.setScale(Layout.previewScale)
                 $0.position = CGPoint(x: 0, y: y(Layout.previewY))
                 $0.zPosition = 1
@@ -392,8 +382,7 @@ final class BirdPanel: PixelPanel {
                 let isChosen = color == chosen
 
                 if isChosen {
-                    addBox(.outline, at: position, size: Layout.colorSize, inset: -1)
-                    addBox(.light, at: position, size: Layout.colorSize, inset: 1)
+                    addFrame(at: position, size: Layout.colorSize, inset: -1)
                 }
 
                 addBox(color, at: position, size: Layout.colorSize, inset: isChosen ? 4 : 2, zPosition: 1)
@@ -405,9 +394,9 @@ final class BirdPanel: PixelPanel {
 
     // MARK: Nodes
 
-    /// - Parameter colors: Nil for the outline of a bird with a question mark.
-    static func makeIcon(_ colors: BirdColors?, isFlapping: Bool = false) -> SKSpriteNode {
-        guard let colors else {
+    /// - Parameter textures: Nil for the outline of a bird with a question mark.
+    static func makeIcon(_ textures: [SKTexture]?, isFlapping: Bool = false) -> SKSpriteNode {
+        guard let textures else {
             return SKSpriteNode(texture: BirdArt.textures(.silhouette)[1]).then {
                 let mark = PixelText.makeLabel(["?"], style: .tag)
                 mark.anchorPoint.x = 0.5
@@ -415,8 +404,6 @@ final class BirdPanel: PixelPanel {
                 $0.addChild(mark)
             }
         }
-
-        let textures = BirdArt.textures(colors)
 
         return SKSpriteNode(texture: textures[1]).then {
             if isFlapping {
@@ -451,25 +438,26 @@ final class BirdPanel: PixelPanel {
         content.addChild(touchBox)
     }
 
+    /// Something chosen: a light box with an outline.
+    private func addFrame(at position: CGPoint, size: CGSize, inset: CGFloat) {
+        addBox(Theme.color(.bubbleOutline), at: position, size: size, inset: inset, zPosition: 0.3)
+        addBox(Theme.color(.bubbleFill), at: position, size: size, inset: inset + 2, zPosition: 0.6)
+    }
+
     private func addBox(
         _ color: PixelColor,
         at position: CGPoint,
         size: CGSize,
         inset: CGFloat,
-        zPosition: CGFloat? = nil
+        zPosition: CGFloat
     ) {
         content.addChild(
             SKSpriteNode(
-                color: SKColor(
-                    red: CGFloat(color.red) / 255,
-                    green: CGFloat(color.green) / 255,
-                    blue: CGFloat(color.blue) / 255,
-                    alpha: 1
-                ),
+                color: color.color,
                 size: CGSize(width: size.width - inset * 2, height: size.height - inset * 2)
             ).then {
                 $0.position = position
-                $0.zPosition = zPosition ?? (color == .outline ? 0.3 : 0.6)
+                $0.zPosition = zPosition
             }
         )
     }
@@ -493,11 +481,6 @@ final class BirdPanel: PixelPanel {
         content.addChild(label)
         return label.size.width
     }
-}
-
-private extension PixelColor {
-    static let outline: PixelColor = 0x523A47
-    static let light: PixelColor = 0xFAFAFA
 }
 
 private extension BirdColors {
